@@ -144,6 +144,13 @@ for r in rows:
     t = _MOVE.get(r[0])
     if t and t[0] in sidx and t[1] in sections[sidx[t[0]]]['cats']:
         r[3] = sorted({x for x in r[3] if x // 1000 not in _BIZ} | {sidx[t[0]] * 1000 + sections[sidx[t[0]]]['cats'].index(t[1])})
+# BKCB6 libraries: every branch at a BKCB6 address (Pacific Library, 25 Fourth Avenue) plus the Central Library and Brooklyn Heights,
+# which sit just outside the district and are used by people in it; a library elsewhere (Library for Arts & Culture, 10 Lafayette Avenue) is not one
+_LB = sidx.get('BKCB6 libraries')
+if _LB is not None:
+    for r in rows:
+        if r[1] in ('/library-branch/bpl-brooklyn-central-library', '/library-branch/bpl-brooklyn-heights', '/library-branch/bpl-pacific'): r[3] = sorted(set(r[3]) | {_LB * 1000})
+        elif r[0] == 'Library for Arts & Culture': r[3] = [x for x in r[3] if x // 1000 != _LB]
 # hand-checked classifications (data/cb6-audit/reclass.json): a BKCB6 listing named there sits under exactly those BKCB6 headings
 _RC = json.load(open(P('data/cb6-audit/reclass.json')))
 _B6 = {i for i, x in enumerate(sections) if x['n'].startswith('BKCB6')}
