@@ -151,6 +151,11 @@ if _LB is not None:
     for r in rows:
         if r[1] in ('/library-branch/bpl-brooklyn-central-library', '/library-branch/bpl-brooklyn-heights', '/library-branch/bpl-pacific'): r[3] = sorted(set(r[3]) | {_LB * 1000})
         elif r[0] == 'Library for Arts & Culture': r[3] = [x for x in r[3] if x // 1000 != _LB]
+# subway stations outside the district (Borough Hall, Prospect Av) are not BKCB6 transit
+_TR = sidx.get('BKCB6 transit')
+if _TR is not None:
+    for r in rows:
+        if r[1] in ('/subway/borough-hall.html', '/subway/prospect-av.html') or (r[0] in ('Borough Hall', 'Prospect Av') and 'subway station' in r[14]): r[3] = [x for x in r[3] if x // 1000 != _TR]
 # hand-checked classifications (data/cb6-audit/reclass.json): a BKCB6 listing named there sits under exactly those BKCB6 headings
 _RC = json.load(open(P('data/cb6-audit/reclass.json')))
 _B6 = {i for i, x in enumerate(sections) if x['n'].startswith('BKCB6')}
