@@ -139,7 +139,8 @@ for r in rows:
 _MOVE = {'Berkeley Carroll School': ('BKCB6 schools', 'Private and parochial schools'), 'Park Slope Christian Academy': ('BKCB6 schools', 'Private and parochial schools'),
          'P.S. 676 - The Harbor Middle School': ('BKCB6 schools', 'Middle schools'), 'La Maternelle de Park Slope': ('BKCB6 child care', 'Child care and pre-K'),
          'Smith Street Maternelle': ('BKCB6 child care', 'Child care and pre-K'), 'Park Slope Little Learners': ('BKCB6 child care', 'Child care and pre-K'),
-         'Brooklyn Apple Academy': ('BKCB6 child care', 'Child care and pre-K'), 'Park Slope Center for Successful Aging': ('BKCB6 community groups', 'Senior centers and services')}
+         'Brooklyn Apple Academy': ('BKCB6 child care', 'Child care and pre-K'), 'Park Slope Center for Successful Aging': ('BKCB6 community groups', 'Senior centers and services'),
+         'Friends of Carroll Park': ('BKCB6 community groups', 'Parks, gardens and the environment')}
 for r in rows:
     t = _MOVE.get(r[0])
     if t and t[0] in sidx and t[1] in sections[sidx[t[0]]]['cats']:
