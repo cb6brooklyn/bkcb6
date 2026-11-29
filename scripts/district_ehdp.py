@@ -7,7 +7,7 @@ Usage: python3 scripts/district_ehdp.py [path to an EHDP-data clone]"""
 import glob, json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
-E = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/nychealth/EHDP-data'
+E = sys.argv[1] if len(sys.argv) > 1 else '/home/cb6/nychealth/EHDP-data'
 meta = json.load(open(os.path.join(E, 'indicators/metadata/metadata.json')))
 tps = {t['TimePeriodID']: t['TimePeriod'] for t in json.load(open(os.path.join(E, 'indicators/metadata/TimePeriods.json')))}
 topic = {}

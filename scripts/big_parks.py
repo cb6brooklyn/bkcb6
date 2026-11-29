@@ -27,7 +27,7 @@ def main():
     f = 'app/data/civic/orgs/orgs-profiles.json'; raw = open(f, encoding='utf-8').read(); D = json.loads(raw)
     D['profiles'] = [p for p in D['profiles'] if not p['slug'].startswith('ppa-')]
     os.makedirs('prospect-park', exist_ok=True)
-    RL = json.load(open('data/cb6-audit/real-logos.json')); src = '/home/claude/work/real-logo-src'
+    RL = json.load(open('data/cb6-audit/real-logos.json')); src = '/home/cb6/work/real-logo-src'
     for name, addr, lat, lng, what in PPA:
         s = bsp.slugify(name); slug = 'ppa-' + s; path = f'/prospect-park/{s}.html'
         p = {'slug': slug, 'type': slug, 'name': name, 'seat': 'Prospect Park', 'desc': f'{name}. {what}', 'lat': lat, 'lng': lng, 'addr': addr, 'zip': '',

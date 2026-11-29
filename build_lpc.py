@@ -21,7 +21,7 @@ from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
 
 UP = '/mnt/user-data/uploads'
-OUT = '/home/claude/out/assets/lpc'
+OUT = '/home/cb6/out/assets/lpc'
 os.makedirs(OUT, exist_ok=True)
 
 BORO = {'1': 'MN', '2': 'BX', '3': 'BK', '4': 'QN', '5': 'SI'}

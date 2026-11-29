@@ -1,7 +1,7 @@
 import urllib.request, json, os, time, collections
 UA={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36'}
 B='https://raw.githubusercontent.com/nychealth/EHDP-data/production/indicators/'
-C='/home/claude/ehdp/'
+C='/home/cb6/ehdp/'
 os.makedirs(C,exist_ok=True)
 def gj(p, cache=True):
     k=C+p.replace('/','_')
@@ -16,7 +16,7 @@ def gj(p, cache=True):
             if a==2: return None
             time.sleep(2*(a+1))
 
-meta=json.load(open('/home/claude/ehdp_meta.json'))
+meta=json.load(open('/home/cb6/ehdp_meta.json'))
 want={}
 for ind in meta:
     for me in ind.get('Measures') or []:

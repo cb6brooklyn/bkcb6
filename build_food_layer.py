@@ -3,7 +3,7 @@ from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
 
 U='/mnt/user-data/uploads/'
-R='/home/claude/repo/'
+R='/home/cb6/repo/'
 src=json.load(open(R+'data/food-places.json'))
 
 def load(fn,key):

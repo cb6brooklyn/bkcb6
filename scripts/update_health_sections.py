@@ -1,5 +1,5 @@
 import json, re, glob, os
-R='/home/claude/repo/'
+R='/home/cb6/repo/'
 SLUG={'bk':'3','mn':'1','qn':'4','bx':'2','si':'5'}
 BORO={'1':'Manhattan','2':'Bronx','3':'Brooklyn','4':'Queens','5':'Staten Island'}
 idx=json.load(open(R+'data/health/index.json'))

@@ -11,7 +11,7 @@ cannot establish what they stand for.
 """
 import json, re, glob
 
-R='/home/claude/repo/'
+R='/home/cb6/repo/'
 src=json.load(open(R+'Parks_Properties_20260414.geojson'))
 P={f['properties']['gispropnum']: f['properties'] for f in src['features']}
 

@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from cb6_photo_tiles import EM, DEFAULT, glyph
 
 A = 'data/cb6-audit'; LOGOS = 'app/data/civic/orgs/logos'; PROF = 'app/data/civic/orgs/orgs-profiles.json'
-SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/work/real-logo-src'
+SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/cb6/work/real-logo-src'
 
 
 def square(im, dark=False):

@@ -12,7 +12,7 @@ Usage: python3 scripts/district_dash_extras.py [path to a respiratory-illness-da
 import csv, json, os, sys, urllib.parse, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
-RESP = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/nychealth/respiratory-illness-data'
+RESP = sys.argv[1] if len(sys.argv) > 1 else '/home/cb6/nychealth/respiratory-illness-data'
 CHP = ['Overall_Pop', 'Life_Expectancy', 'Flu_Vaccination', 'Poverty', 'Rent_Burden']
 BORO = {'Manhattan': '1', 'Bronx': '2', 'Brooklyn': '3', 'Queens': '4', 'Staten Island': '5'}
 

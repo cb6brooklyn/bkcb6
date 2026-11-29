@@ -6,7 +6,7 @@ import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from shapely.geometry import Polygon, MultiPolygon, shape
 from shapely.ops import unary_union
-R = '/home/claude/bkcb6'
+R = '/home/cb6/bkcb6'
 d = json.load(gzip.open(R + '/app/data/civic/lots/306.json.gz'))
 idx = {r[0]: i for i, r in enumerate(d['lots'])}
 LOTS = ['3002810001', '3005150061']

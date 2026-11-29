@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 from district_overlaps import clean
-NYCH = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/nychealth'
+NYCH = sys.argv[1] if len(sys.argv) > 1 else '/home/cb6/nychealth'
 R = os.path.join(NYCH, 'respiratory-illness-data/data')
 M = lambda x, y, z=None: (x * 84300.0, y * 111000.0)
 geom = lambda gj: (lambda g: transform(M, g if g.is_valid else g.buffer(0)))(shape(clean(gj)))

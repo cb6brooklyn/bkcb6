@@ -18,11 +18,11 @@ import json, os, datetime
 from shapely.geometry import shape, mapping
 from shapely.ops import unary_union
 
-OUT = '/home/claude/out/assets/lpc'
+OUT = '/home/cb6/out/assets/lpc'
 os.makedirs(OUT, exist_ok=True)
 BORO = {'1': 'MN', '2': 'BX', '3': 'BK', '4': 'QN', '5': 'SI'}
 
-hd = json.load(open('/home/claude/hd.geojson'))
+hd = json.load(open('/home/cb6/hd.geojson'))
 cds = json.load(open('/mnt/user-data/uploads/Community_Districts_20260826.geojson'))
 
 hds = []

@@ -1,7 +1,7 @@
 // mac-mcp.js — zero-dependency MCP server exposing a shell on this Mac.
 // Run:  node mac-mcp.js
 // Then expose with:  npx -y cloudflared tunnel --url http://localhost:8787
-// Connector URL for Claude:  https://<tunnel-host>/mcp/<TOKEN>
+// Connector URL:  https://<tunnel-host>/mcp/<TOKEN>
 const http = require("http");
 const { exec } = require("child_process");
 const fs = require("fs");

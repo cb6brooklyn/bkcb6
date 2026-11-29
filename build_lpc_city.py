@@ -20,7 +20,7 @@ specific building.
 """
 import json, os, glob
 
-OUT = '/home/claude/out/assets/lpc'
+OUT = '/home/cb6/out/assets/lpc'
 BORONAME = {'MN': 'Manhattan', 'BX': 'Bronx', 'BK': 'Brooklyn',
             'QN': 'Queens', 'SI': 'Staten Island'}
 

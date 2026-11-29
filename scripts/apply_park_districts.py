@@ -2,8 +2,8 @@
 agency's fields; every value here came from geometry."""
 import json, re, glob, os
 
-R='/home/claude/repo/'
-D=json.load(open('/home/claude/park_all_districts.json'))
+R='/home/cb6/repo/'
+D=json.load(open('/home/cb6/park_all_districts.json'))
 BORO={'1':'Manhattan','2':'The Bronx','3':'Brooklyn','4':'Queens','5':'Staten Island'}
 ORDER=['1','2','3','4','5']
 JIA={'164':'Central Park','226':'Van Cortlandt Park','227':'Bronx Park','228':'Pelham Bay Park',

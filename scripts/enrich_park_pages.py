@@ -8,8 +8,8 @@ sign name are printed exactly as the department records them.
 """
 import json, re, glob, os
 
-R='/home/claude/repo/'
-D=json.load(open('/home/claude/park_all_districts.json'))
+R='/home/cb6/repo/'
+D=json.load(open('/home/cb6/park_all_districts.json'))
 src=json.load(open(R+'Parks_Properties_20260414.geojson'))
 P={f['properties']['gispropnum']: f['properties']
    for f in src['features'] if f['properties'].get('gispropnum')}

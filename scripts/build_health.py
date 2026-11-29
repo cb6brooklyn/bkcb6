@@ -1,7 +1,7 @@
 import json, os, collections
-C='/home/claude/ehdp/'
-R='/home/claude/repo/'
-meta=json.load(open('/home/claude/ehdp_meta.json'))
+C='/home/cb6/ehdp/'
+R='/home/cb6/repo/'
+meta=json.load(open('/home/cb6/ehdp_meta.json'))
 tp={t['TimePeriodID']:t for t in json.load(open(C+'metadata_TimePeriods.json'))} \
    if os.path.exists(C+'metadata_TimePeriods.json') else None
 if tp is None:
@@ -13,13 +13,13 @@ if tp is None:
     json.dump(tpl,open(C+'metadata_TimePeriods.json','w'))
     tp={t['TimePeriodID']:t for t in tpl}
 
-topics=json.load(open('/home/claude/ehdp_topics.json')) if os.path.exists('/home/claude/ehdp_topics.json') else None
+topics=json.load(open('/home/cb6/ehdp_topics.json')) if os.path.exists('/home/cb6/ehdp_topics.json') else None
 if topics is None:
     import urllib.request
     topics=json.loads(urllib.request.urlopen(urllib.request.Request(
       'https://a816-dohbesp.nyc.gov/IndicatorPublic/IndicatorMetadata/topic_indicators.json',
       headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read().decode())
-    json.dump(topics,open('/home/claude/ehdp_topics.json','w'))
+    json.dump(topics,open('/home/cb6/ehdp_topics.json','w'))
 
 ind2topic={}
 for slug,t in topics.items():

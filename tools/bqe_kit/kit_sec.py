@@ -1,7 +1,7 @@
 # The Dean/Bergen feature set, generalized for the BQE pages. apply(html, scope) returns the page with the kit added.
 import json, html as H, os, datetime, re, importlib.util as _iu0
 _tsp = _iu0.spec_from_file_location('bqe_timeline', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timeline.py')); TL = _iu0.module_from_spec(_tsp); _tsp.loader.exec_module(TL)
-ROOT = '/home/claude/bkcb6'; HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = '/home/cb6/bkcb6'; HERE = os.path.dirname(os.path.abspath(__file__))
 def A(u, t): return '<a href="%s" target="_blank" rel="noopener">%s</a>' % (H.escape(u), t)
 def fmt(n): return f"{n:,}"
 CONG = {'7': 'velazquez', '8': 'jeffries', '9': 'clarke', '10': 'goldman'}

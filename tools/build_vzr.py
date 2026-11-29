@@ -2,9 +2,9 @@
 """Build data/vzr/*.json for /visionzero/ (Vision Zero Reimagined by CB & CD).
 
 Inputs (already downloaded):
-  /home/claude/crash/p*.csv      NYPD Motor Vehicle Collisions - Crashes (h9gi-nx95), injury or fatal, 2014-01-01 on, with coordinates
-  /home/claude/crash/nolat*.csv  same, rows without usable coordinates (counted, not mapped)
-  /home/claude/vzv/*.geojson     DOT Vision Zero View layers
+  /home/cb6/crash/p*.csv      NYPD Motor Vehicle Collisions - Crashes (h9gi-nx95), injury or fatal, 2014-01-01 on, with coordinates
+  /home/cb6/crash/nolat*.csv  same, rows without usable coordinates (counted, not mapped)
+  /home/cb6/vzv/*.geojson     DOT Vision Zero View layers
   data/community-districts.geojson (71 polygons incl. joint interest areas), data/council-districts.geojson (51)
   data/speed-limits/{borocd}.json  DOT VZV Speed Limits segments with street names, already split by CD
 """
@@ -78,7 +78,7 @@ def norm_street(s):
     s = re.sub(r'\b(\d+)(ST|ND|RD|TH)\b', r'\1', s)
     s = s.replace('BROOKLYN-QUEENS EXPRESSWAY', 'BROOKLYN QUEENS EXPRESSWAY')
     return s
-for fn in sorted(glob.glob('/home/claude/crash/p*.csv')):
+for fn in sorted(glob.glob('/home/cb6/crash/p*.csv')):
     for r in csv.DictReader(open(fn)):
         n_rows += 1
         y = r['crash_date'][:4]
@@ -109,7 +109,7 @@ for fn in sorted(glob.glob('/home/claude/crash/p*.csv')):
                 mode = 'pedestrian' if rec['pk'] else ('cyclist' if rec['ck'] else 'in a vehicle')
                 cb6_fatal.append({'date': d, 'on': a, 'cross': b, 'k': rec['k'], 'mode': mode,
                                   'lat': round(pt.y, 6), 'lng': round(pt.x, 6)})
-for fn in sorted(glob.glob('/home/claude/crash/nolat*.csv')):
+for fn in sorted(glob.glob('/home/cb6/crash/nolat*.csv')):
     for r in csv.DictReader(open(fn)):
         y = r['crash_date'][:4]
         unmapped[y]['crashes'] += 1; unmapped[y]['inj'] += I(r['number_of_persons_injured']); unmapped[y]['k'] += I(r['number_of_persons_killed'])
@@ -164,7 +164,7 @@ def nearest_street(pt, exclude=None, maxd=0.0004):
     return best
 
 # ---------- VZV layers ----------
-def load(id_): return json.load(open('/home/claude/vzv/%s.geojson' % id_))
+def load(id_): return json.load(open('/home/cb6/vzv/%s.geojson' % id_))
 def titlecase(s):
     s = (s or '').strip()
     small = {'and', 'of', 'the', 'at'}

@@ -1,5 +1,5 @@
 import json, re, os
-R='/home/claude/repo/'
+R='/home/cb6/repo/'
 liq=json.load(open(R+'data/liquor/index.json'))
 cert=json.load(open(R+'data/certified/index.json'))
 food=json.load(open(R+'data/certified/food.json'))

@@ -1,10 +1,10 @@
 import openpyxl, json, os
-R='/home/claude/repo/'
+R='/home/cb6/repo/'
 # The department labels CD 306 "Park Slope and Carroll Gardens". CB6 is six
 # neighbourhoods and the short label has been wrong on this site before.
 CB6_FULL = 'Park Slope, Carroll Gardens, Cobble Hill, Red Hook, Gowanus and the Columbia Street Waterfront District'
 
-wb=openpyxl.load_workbook('/home/claude/chp.xlsx', read_only=True, data_only=True)
+wb=openpyxl.load_workbook('/home/cb6/chp.xlsx', read_only=True, data_only=True)
 ws=wb['CHP_all_data']
 rows=list(ws.iter_rows(values_only=True))
 hdr=[str(c) if c is not None else '' for c in rows[1]]

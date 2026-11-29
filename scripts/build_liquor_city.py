@@ -3,7 +3,7 @@ from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
 
 U='/mnt/user-data/uploads/'
-R='/home/claude/repo/'
+R='/home/cb6/repo/'
 
 # same class map the CB6 page uses, so the two agree
 BEV={340:'Full Liquor',370:'Full Liquor',423:'Full Liquor',349:'Full Liquor',243:'Full Liquor',

@@ -12,9 +12,9 @@ import json, re, os, html, sys
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/agencydirectory.json'
-META = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/agency-meta.json'
-PILLS = sys.argv[3] if len(sys.argv) > 3 else '/home/claude/govhub-pills.json'
+SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/cb6/agencydirectory.json'
+META = sys.argv[2] if len(sys.argv) > 2 else '/home/cb6/agency-meta.json'
+PILLS = sys.argv[3] if len(sys.argv) > 3 else '/home/cb6/govhub-pills.json'
 
 NAVY = (13, 27, 75); ORANGE = (244, 121, 32); OFF = (248, 247, 244); LINE = (229, 226, 219); MUTED = (107, 103, 96)
 SANS = os.path.join(ROOT, 'assets/fonts/DMSans-Bold.ttf')

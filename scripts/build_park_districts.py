@@ -10,7 +10,7 @@ import json, collections, os
 from shapely.geometry import shape
 from shapely.strtree import STRtree
 
-R='/home/claude/repo/'; U='/mnt/user-data/uploads/'
+R='/home/cb6/repo/'; U='/mnt/user-data/uploads/'
 
 LAYERS=[
  ('cd',   U+'Community_Districts_20260826.geojson',      'boro_cd'),
@@ -85,7 +85,7 @@ for n,f in enumerate(src['features']):
     out[gid]=rec
     if n%400==0: print(f'   {n}/{len(src["features"])}', flush=True)
 
-json.dump(out, open('/home/claude/park_all_districts.json','w'))
+json.dump(out, open('/home/cb6/park_all_districts.json','w'))
 print('assigned:', len(out))
 for gid in ('B166','Q096','B385','M094'):
     if gid in out:

@@ -21,7 +21,7 @@ from shapely.strtree import STRtree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
-NYCH = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/nychealth'
+NYCH = sys.argv[1] if len(sys.argv) > 1 else '/home/cb6/nychealth'
 M = lambda x, y, z=None: (x * 84300.0, y * 111000.0)
 
 import sys as _s; _s.path.insert(0, os.path.join(ROOT, 'scripts'))

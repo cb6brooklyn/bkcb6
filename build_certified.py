@@ -79,7 +79,7 @@ out={'source':'NYC Department of Small Business Services, Certified Business Lis
      'subsectors':[k for k,_ in sorted(subs.items(),key=lambda kv:kv[1])],
      'biz':recs}
 import os
-os.makedirs('/home/claude/repo/data/certified',exist_ok=True)
-p='/home/claude/repo/data/certified/businesses.json'
+os.makedirs('/home/cb6/repo/data/certified',exist_ok=True)
+p='/home/cb6/repo/data/certified/businesses.json'
 json.dump(out,open(p,'w'),separators=(',',':'))
 print('bytes:',os.path.getsize(p))
