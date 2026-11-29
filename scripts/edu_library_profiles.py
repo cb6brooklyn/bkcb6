@@ -45,6 +45,7 @@ for r in SRC('libraries.json'):
     sysname, logo = SYS[r['system']]
     nm = r['name'].strip()
     name = nm if re.search(r'library', nm, re.I) else nm + ' Library'
+    name = r.get('display') or name   # the branch's current name where the city file still has an old one
     street = ' '.join(x for x in (r.get('housenum', '').strip(), r.get('streetname', '').strip()) if x)
     boro = BORO.get(r.get('borocode', ''), '')
     addr = '%s, %s %s' % (street, r.get('city', '').strip(), r.get('zip', '')) if street else ''
@@ -58,16 +59,20 @@ for r in SRC('libraries.json'):
 
 # ---- child care centers (DOHMH permits) ----
 GEO = SRC('childcare-geo.json')
+CCN = SRC('childcare-names.json')
 def ages(s):
     m = re.match(r'(\d+) YEARS? - (\d+) YEARS?', s or '')
     return 'Ages %s to %s' % (m.group(1), m.group(2)) if m else ''
 CCT = {'Child Care - Infants/Toddlers': 'Infants and toddlers', 'Child Care - Pre School': 'Preschool child care', 'Camp': 'Day camp'}
 seen = set()
 for r in SRC('dohmh-childcare.json'):
-    if r['dc_id'] in seen: continue
-    seen.add(r['dc_id'])
     kind = CCT.get(r.get('childcaretype', ''), 'Child care')
-    name = tc(r.get('centername', ''))
+    name = re.sub(r'[\s.,]+(L\.?\s?L\.?\s?C\.?|Inc\.?|Corp\.?|Corporation|Ltd\.?)[\s.,]*$', '', tc(r.get('centername', '')).strip(), flags=re.I).strip()
+    name = CCN.get(r['dc_id']) or re.sub(r'^MS\. ', 'Ms. ', name)   # the name on the door where the permit carries the company's
+    # one listing per place: a center holding two permits at one address (infant and preschool) is one place
+    k = (re.sub(r'[^a-z0-9]', '', name.lower()), re.sub(r'\s+', '', (r.get('building') or '') + (r.get('street') or '')).lower(), r.get('zipcode'))
+    if r['dc_id'] in seen or k in seen: continue
+    seen.add(r['dc_id']); seen.add(k)
     street = tc(' '.join(x for x in (r.get('building', ''), r.get('street', '')) if x))
     boro = BORO.get((r.get('borough') or '').upper(), '')
     addr = '%s, %s %s' % (street, boro, r.get('zipcode', '')) if street else ''

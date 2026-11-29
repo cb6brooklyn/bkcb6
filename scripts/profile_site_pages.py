@@ -17,6 +17,7 @@ LOOP = LOOP.replace("d = os.path.join(ROOT, o['slug'])\n    os.makedirs(d, exist
 assert "o['outfile']" in LOOP
 KINDS = [('hosp-', 'hospital', 'Health'), ('park-', 'park-place', 'Parks'), ('rx-', 'pharmacy', 'Health'), ('mkt-', 'supermarket', 'Food'), ('lib-', 'library-branch', 'Libraries'), ('cc-', 'child-care', 'Child care'), ('pk-', 'pre-k', 'Child care'), ('swdpre-', 'preschool-swd', 'Child care')]
 f = P('app/data/civic/orgs/orgs-profiles.json'); D = json.load(open(f, encoding='utf-8'))
+KEEP = json.load(open(P('data/directory-sources/site-page-names.json'))) if os.path.exists(P('data/directory-sources/site-page-names.json')) else {}
 made = 0
 for pre, folder, crumb in KINDS:
     os.makedirs(P(folder), exist_ok=True)
@@ -26,6 +27,7 @@ for pre, folder, crumb in KINDS:
         if not p['slug'].startswith(pre): continue
         name = re.sub(r'[^a-z0-9]+', '-', html.unescape(p['name']).lower()).strip('-')[:60]
         page = '%s-%s' % (name, p['slug'][len(pre):].lower()) if pre in ('hosp-', 'rx-', 'mkt-', 'cc-', 'pk-', 'swdpre-') else p['slug'][len(pre):]
+        page = KEEP.get(p['slug'].lower(), page)   # a page keeps its address when the listing's name is tidied
         url = 'https://bkcb6.app/%s/%s' % (folder, page)
         p['links'] = [l for l in p.get('links', []) if l[0] != 'Full page']
         street, _, city = (p.get('addr') or '').partition(', ')

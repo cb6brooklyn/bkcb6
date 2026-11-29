@@ -161,6 +161,10 @@ if _TR is not None:
 _NB = json.load(open(P('data/cb6-audit/not-bkcb6-href.json')))
 for r in rows:
     if r[1] in _NB: r[3] = [x for x in r[3] if not sections[x // 1000]['n'].startswith('BKCB6')]
+# a school is not a government agency: P.S. 15's own page stays under schools only
+_GA = sidx.get('Government agencies')
+for r in rows:
+    if r[1] == '/ps-15-patrick-f-daly/' and _GA is not None: r[3] = [x for x in r[3] if x // 1000 != _GA]
 # hand-checked classifications (data/cb6-audit/reclass.json): a BKCB6 listing named there sits under exactly those BKCB6 headings
 _RC = json.load(open(P('data/cb6-audit/reclass.json')))
 _B6 = {i for i, x in enumerate(sections) if x['n'].startswith('BKCB6')}
