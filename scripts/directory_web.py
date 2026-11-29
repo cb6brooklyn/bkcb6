@@ -156,6 +156,10 @@ _TR = sidx.get('BKCB6 transit')
 if _TR is not None:
     for r in rows:
         if r[1] in ('/subway/borough-hall.html', '/subway/prospect-av.html') or (r[0] in ('Borough Hall', 'Prospect Av') and 'subway station' in r[14]): r[3] = [x for x in r[3] if x // 1000 != _TR]
+# a second record of a place the BKCB6 Directory already lists (data/cb6-audit/not-bkcb6-href.json) leaves the BKCB6 headings
+_NB = json.load(open(P('data/cb6-audit/not-bkcb6-href.json')))
+for r in rows:
+    if r[1] in _NB: r[3] = [x for x in r[3] if not sections[x // 1000]['n'].startswith('BKCB6')]
 # hand-checked classifications (data/cb6-audit/reclass.json): a BKCB6 listing named there sits under exactly those BKCB6 headings
 _RC = json.load(open(P('data/cb6-audit/reclass.json')))
 _B6 = {i for i, x in enumerate(sections) if x['n'].startswith('BKCB6')}
