@@ -112,6 +112,7 @@ for p in PR:
     for u in paths:
         if u and not u.startswith('http'): site[u] = rows
 open(f, 'w', encoding='utf-8').write(json.dumps(D, ensure_ascii=False, indent=1) + '\n')
+for _k, (_r, _n) in json.load(open(P('data/guide/nys-agencies-2026-11-30.json'), encoding='utf-8')).items(): site['/agencies/nys/%s/' % _k] = [['What this agency does', _r], ['You may need to know this if', _n]]
 json.dump(site, open(P('profiles/glance.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('profiles with the guide at the top:', len(G_), '| site pages:', len(site))
 print('guide agencies with no profile:', len(miss), miss)
