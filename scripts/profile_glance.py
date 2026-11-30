@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mike's guide (Google Doc "NYC Agencies and Precincts: What They Do and Why You May Need to Know", Nov 15, 2026, updated Nov 16,
-saved as data/guide/what-it-does-2026-11-16.md) at the top of every matching Directory profile, in the apps and on the
+saved as data/guide/what-it-does-2026-11-30.md) at the top of every matching Directory profile, in the apps and on the
 site. Agencies: what it does and why you may need to know. Precincts and precinct councils: neighborhoods and when the
 council meets. School districts and CECs, community boards, and every elected official in the guide.
 Writes 'glance' on each profile in orgs-profiles.json (and puts it first in the profile's intro, for the apps) and
@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
 sys.path.insert(0, P('scripts'))
 import directory_grid as G
-src = open(P('data/guide/what-it-does-2026-11-16.md'), encoding='utf-8').read()
+src = open(P('data/guide/what-it-does-2026-11-30.md'), encoding='utf-8').read()
 src += '\n' + open(P('data/guide/additions-2026-11-16.md'), encoding='utf-8').read()   # rows Mike sent after the document
 def cells(l): return [re.sub(r'\\([\[\]])', r'\1', c.strip()) for c in l.strip().strip('|').split('|')]
 S = {}; sec = None
