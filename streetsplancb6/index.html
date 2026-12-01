@@ -485,6 +485,19 @@ details.onpage[open]>summary::before{content:"\2212"}
 .pmap .pkey{display:block;max-width:calc(100% - 24px);width:auto;height:auto;max-height:130px;margin:8px 12px 4px;object-fit:contain;object-position:left}
 .pmap .psrc{padding:4px 12px 10px;font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted)}
 .pmap .psrc a,.calpg a,.goal .gc a,.pc .pk a,.kp .k a{color:inherit}
+.spfind{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--border)}
+.spfind input{flex:1;min-width:0;padding:11px 12px;font-family:'DM Sans',sans-serif;font-size:.92rem;border:2px solid var(--navy);border-radius:10px;color:var(--navy)}
+.spfind button{flex:none;padding:0 16px;background:var(--orange);color:#fff;border:0;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:800;cursor:pointer}
+.spcard{margin:0;padding:14px 16px 12px;background:#fff8f2;border-bottom:4px solid var(--orange)}
+.spcard .st{font-size:1.05rem;font-weight:900;color:var(--navy);line-height:1.3}
+.spcard .ss{font-family:'DM Mono',monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-top:2px}
+.sprow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--border);margin-top:9px}
+.sprow i{flex:none;width:14px;height:14px;border-radius:4px;margin-top:3px;border:1px solid rgba(0,0,0,.15)}
+.sprow .sx{flex:1;min-width:0;font-size:.86rem;line-height:1.5;color:#333}
+.sprow .sx b{color:var(--navy)}
+.sprow button{flex:none;border:1.5px solid var(--navy);background:#fff;border-radius:16px;padding:5px 10px;font-family:'DM Mono',monospace;font-size:.62rem;font-weight:700;color:var(--navy);cursor:pointer;white-space:nowrap}
+.spblk{display:inline-block;margin-top:9px;padding:8px 13px;background:var(--navy);color:#fff;border-radius:18px;font-size:.78rem;font-weight:800;text-decoration:none}
+.spcard .spx{float:right;border:0;background:none;font-size:1.2rem;line-height:1;color:var(--muted);cursor:pointer;padding:0 0 6px 10px}
 .cal{padding:8px 16px 18px}
 .calrow{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
 .calrow:first-child{border-top:0}
@@ -503,6 +516,15 @@ details.onpage[open]>summary::before{content:"\2212"}
   <a class="planbanner" href="https://www.nyc.gov/html/dot/downloads/pdf/nyc-streets-plan.pdf" target="_blank" rel="noopener">
     <img src="/streetsplan-banner.jpg" width="1200" height="400" alt="Brooklyn Community Board 6. Around the World in 6,300 Miles, the 2027-2031 NYC Streets Plan. NYC Streets Plan in CB6.">
   </a>
+  <form class="spfind" id="spFind" autocomplete="off">
+    <input id="spQ" type="search" placeholder="Search an address, or tap any block" aria-label="Search an address in CB6">
+    <button type="submit">Search</button>
+  </form>
+  <div class="mapnote" id="vzKey">&nbsp;</div>
+  <div id="cb6Map"></div>
+  <div class="spcard" id="spCard" hidden></div>
+  <div class="lyrwrap" id="lyrCtl"></div>
+  <div class="lyrnote" id="lyrNote"></div>
   <div class="lede-in">
     <p><b>The Department of Transportation&rsquo;s second Streets Plan covers 2027 through 2031.</b> It is the five-year plan a 2019 local law requires, and the first written under Mayor Mamdani: nine parts, 28 actions, four long-term goals and six benchmarks set by law.</p>
     <p><b>Two roads here are in it by name.</b> Flatbush Avenue gets Bus Rapid Transit, built along its full length by 2030. The Brooklyn-Queens Expressway is one of three Reconnecting Communities corridors. Citywide the plan promises 25 Low Traffic Neighborhoods, School Streets at 250 more schools, hardened daylighting at 1,000 intersections a year, and safety work on every Vision Zero Priority Corridor by the end of 2029.</p>
@@ -523,10 +545,6 @@ details.onpage[open]>summary::before{content:"\2212"}
     <summary>On this page</summary>
     <div class="opgrid" id="opGrid"></div>
   </details>
-  <div class="lyrwrap" id="lyrCtl"></div>
-  <div class="mapnote" id="vzKey">&nbsp;</div>
-  <div id="cb6Map"></div>
-  <div class="lyrnote" id="lyrNote"></div>
   <div class="numbar" id="planNums"></div>
   <div class="kpis" id="cb6Kpis"></div>
 
@@ -1298,6 +1316,80 @@ details.onpage[open]>summary::before{content:"\2212"}
 
 
 
+    /* what the plan says at one spot */
+    (function(){
+      var PIN=null, NAMEDG=null, BLK=null, HL=null;
+      function blocks(){ return BLK?Promise.resolve(BLK):fetch('/data/streetsplan/cb6-blocks.json').then(function(r){return r.json();}).then(function(d){ BLK=d; return d; }); }
+      function named(){ return NAMEDG?Promise.resolve(NAMEDG):fetch('/data/streetsplan/cb6-named.geojson').then(function(r){return r.json();}).then(function(d){ NAMEDG=d; return d; }); }
+      function inRing(x,y,r){ var c=false; for(var i=0,j=r.length-1;i<r.length;j=i++){ var xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+      function inGeom(x,y,g){ var P=g.type==='Polygon'?[g.coordinates]:g.coordinates; return P.some(function(p){ if(!inRing(x,y,p[0])) return false; for(var h=1;h<p.length;h++){ if(inRing(x,y,p[h])) return false; } return true; }); }
+      var FX=84300, FY=111050;
+      function dPt(x,y,a){ var dx=(x-a[0])*FX, dy=(y-a[1])*FY; return Math.sqrt(dx*dx+dy*dy); }
+      function dSeg(x,y,a,b){ var ax=(a[0]-x)*FX, ay=(a[1]-y)*FY, bx=(b[0]-x)*FX, by=(b[1]-y)*FY, vx=bx-ax, vy=by-ay, l=vx*vx+vy*vy, t=l?Math.max(0,Math.min(1,-(ax*vx+ay*vy)/l)):0, px=ax+t*vx, py=ay+t*vy; return Math.sqrt(px*px+py*py); }
+      function dLines(x,y,g){ var m=1e9; g.coordinates.forEach(function(l){ for(var i=0;i<l.length-1;i++){ var d=dSeg(x,y,l[i],l[i+1]); if(d<m) m=d; } }); return m; }
+      function row(c,html,act){ return '<div class="sprow"><i style="background:'+c+'"></i><div class="sx">'+html+'</div>'+(act?'<button type="button" data-act="'+act+'">Action '+act+' \u2193</button>':'')+'</div>'; }
+      function at(lat,lng,label){
+        Promise.all([pmaps(),named(),blocks()]).then(function(a){
+          var d=a[0], nm=a[1], x=lng, y=lat, rows=[], turn=[];
+          var blk=null, bd=70; a[2].forEach(function(b){ var dd=dLines(x,y,{coordinates:b.g}); if(dd<bd){ bd=dd; blk=b; } });
+          var PTS=[[x,y]];
+          if(blk){ PTS=[]; blk.g.forEach(function(l){ for(var i=0;i<l.length-1;i++){ var n2=Math.max(1,Math.ceil(dSeg(l[i][0],l[i][1],l[i],l[i+1])+dPt(l[i][0],l[i][1],l[i+1])/15)); for(var s=0;s<=n2;s++){ PTS.push([l[i][0]+(l[i+1][0]-l[i][0])*s/n2, l[i][1]+(l[i+1][1]-l[i][1])*s/n2]); } } }); }
+          if(HL){ try{ cb6Map.removeLayer(HL); }catch(e){} HL=null; }
+          if(blk){ HL=L.geoJSON({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:blk.g}},{style:{color:'#f47920',weight:9,opacity:.95}}).addTo(cb6Map); }
+          var inside=cb6f.some(function(f){return inGeom(x,y,f.geometry);});
+          if(PIN){ try{ cb6Map.removeLayer(PIN); }catch(e){} }
+          PIN=L.marker([lat,lng],{icon:svgIcon(30,'<svg viewBox="0 0 32 32" width="100%" height="100%"><path d="M16 2C10 2 6 6.400 6 12c0 7 10 18 10 18s10-11 10-18c0-5.600-4-10-10-10z" fill="#0d1b4b" stroke="#fff" stroke-width="2"/><circle cx="16" cy="12" r="4" fill="#f47920"/></svg>')}).addTo(cb6Map);
+          var el=$('spCard'); el.hidden=false;
+          var bname=blk?(blk.n+', '+blk.f+' to '+blk.t):'';
+          var head='<button type="button" class="spx" data-close="1" aria-label="Close">\u00d7</button><div class="st">'+escH(label||bname||'The spot you tapped')+'</div><div class="ss">'+(label&&bname?(escH(bname)+' \u00b7 '):'')+'What the 2027-2031 Streets Plan shows on this block</div>'+(blk?'<a class="spblk" href="/block/'+blk.s+'/">Open the block card: parking, sanitation, zoning, who represents it \u2192</a>':'');
+          if(!inside){ el.innerHTML=head+row('#ccc','That spot is outside Brooklyn Community District 6.',''); return; }
+          var hit={};
+          d.features.forEach(function(f){ var p=f.properties;
+            if(f.geometry.type==='Point'){ if(PTS.some(function(q){return dPt(q[0],q[1],f.geometry.coordinates)<70;})){ (hit[p.k]=hit[p.k]||[]).push(p); } return; }
+            var cnt=0; PTS.forEach(function(q){ if(inGeom(q[0],q[1],f.geometry)) cnt++; });
+            if(cnt>=Math.max(1,PTS.length*0.5)){ p._n=cnt; (hit[p.k]=hit[p.k]||[]).push(p); } });
+          ['sos','pia','overlap'].forEach(function(k){ if(hit[k]) hit[k].sort(function(u,v){return v._n-u._n;}); });
+          function pgl(p){ return ' <a href="'+PDF+'#page='+p+'" target="_blank" rel="noopener">Page '+p+'</a>'; }
+          if(hit.vzint){ rows.push(row('#f47920','<b>At a Vision Zero Priority Intersection</b> on the plan&rsquo;s new list. DOT says priority intersections get hardened daylighting or better.'+pgl(33),'2.2')); turn.push('pvzint'); }
+          if(hit.vzcor){ rows.push(row('#08688c','<b>On or beside a Vision Zero Priority Corridor</b> on the plan&rsquo;s new list. Safety treatments on every one by the end of 2029.'+pgl(33),'2.1')); turn.push('pvzcor'); }
+          if(hit.vzarea){ rows.push(row('#7fc8d6','<b>Inside a Vision Zero Priority Area,</b> where deaths and severe injuries are most concentrated in Brooklyn.'+pgl(33),'2.1')); turn.push('pvzarea'); }
+          if(CORG){ var seen={}; CORG.features.forEach(function(f){ if(f.properties.cd.indexOf('306')<0||seen[f.properties.name]) return;
+              var g=f.geometry.type==='LineString'?{coordinates:[f.geometry.coordinates]}:f.geometry;
+              var near=PTS.filter(function(q){return dLines(q[0],q[1],g)<22;}).length;
+              if(near>=Math.max(1,PTS.length*0.5)){ seen[f.properties.name]=1; rows.push(row('#f47920','<b>'+escH(stName(f.properties.name))+' is a Vision Zero Priority Corridor</b> on the list DOT has published.','2.1')); } }); }
+          var dF=1e9,dB=1e9; nm.features.forEach(function(f){ var dd=Math.min.apply(null,PTS.map(function(q){return dLines(q[0],q[1],f.geometry);})); if(f.properties.k==='brt') dF=dd; else dB=dd; });
+          if(dF<(blk?25:150)){ rows.push(row('#1f4fa8','<b>On Flatbush Avenue.</b> Bus Rapid Transit, built along the full corridor by 2030.'+pgl(43),'3.2')); turn.push('brt'); }
+          if(dB<(blk?60:180)){ rows.push(row('#7c3aed','<b>Beside the BQE or Gowanus Expressway,</b> a Reconnecting Communities corridor: more comfortable crossings on foot, calmer traffic, more green.'+pgl(87),'8.2')); turn.push('bqe'); }
+          if(hit.bikegap){ rows.push(row('#18581c','<b>On or beside a 2027-2031 cycling priority gap,</b> a link DOT puts first for a high-comfort bike route.'+pgl(49),'4.1')); turn.push('pbike'); }
+          else if(hit.bikenet){ var ex=hit.bikenet.filter(function(p){return p.c==='#38980c';}).length; rows.push(row(ex?'#38980c':'#b898c8',ex?('<b>On or beside the existing high-comfort cycling network.</b>'+pgl(49)):('<b>On or beside a gap in the cycling network</b> that is on DOT&rsquo;s map but not in the 2027-2031 priority group.'+pgl(49)),'4.1')); turn.push('pbike'); }
+          if(hit.sos){ var s0=hit.sos[0]; rows.push(row(s0.c,'<b>'+escH(s0.t)+'.</b> School Streets go first to neighborhoods with many schools that have no outdoor space.'+pgl(65),'6.2')); }
+          if(hit.parkwalk){ rows.push(row('#c832c8','<b>Not in walking distance of a park,</b> on the plan&rsquo;s map. Also a priority for School Streets.'+pgl(65),'6.2')); turn.push('psos'); }
+          if(hit.ibz){ rows.push(row('#e8b8e8','<b>In an Industrial Business Zone.</b> DOT is researching safety treatments for truck-heavy zones and piloting overnight truck parking in them.'+pgl(76),'7.3')); turn.push('pfreight'); }
+          if(hit.landing){ rows.push(row('#0858e8','<b>At a proposed Blue Highways landing.</b> DOT says routes to the landings will be made safer for more freight.'+pgl(76),'7.3')); turn.push('pland'); }
+          if(hit.pia){ var t0=hit.pia[0]; rows.push(row(t0.c,'<b>'+escH(t0.t)+'.</b> At least 80% of Street Improvement Project miles are promised to Tiers 1 and 2.'+pgl(82),'8.1')); }
+          if(hit.overlap){ var o0=hit.overlap[0]; rows.push(row(o0.c,'<b>'+escH(o0.t)+'</b> on DOT&rsquo;s combined map of every priority in the plan.'+pgl(94),'')); }
+          if(hit.overlapcor){ rows.push(row('#e8a820','<b>On or beside a corridor where the plan&rsquo;s priorities overlap.</b>'+pgl(94),'')); turn.push('poverlap'); }
+          el.innerHTML=head+rows.join('');
+          Promise.all(turn.map(function(k){return show(k,true);})).then(after);
+        });
+      }
+      $('spCard').addEventListener('click',function(ev){
+        if(ev.target.closest('[data-close]')){ $('spCard').hidden=true; if(HL){ try{ cb6Map.removeLayer(HL); }catch(e){} HL=null; } if(PIN){ try{ cb6Map.removeLayer(PIN); }catch(e){} PIN=null; } return; }
+        var b=ev.target.closest('[data-act]'); if(b&&window.SPX) window.SPX.open(b.getAttribute('data-act'));
+      });
+      try{ cb6Map.on('click',function(e){ if(e&&e.latlng) at(e.latlng.lat,e.latlng.lng,null); }); }catch(e){}
+      $('spFind').addEventListener('submit',function(ev){
+        ev.preventDefault(); var q=($('spQ').value||'').trim(); if(!q) return;
+        fetch('https://geosearch.planninglabs.nyc/v2/search?size=5&boundary.rect.min_lat=40.655&boundary.rect.max_lat=40.700&boundary.rect.min_lon=-74.025&boundary.rect.max_lon=-73.965&text='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(g){
+          var f=(g.features||[])[0];
+          if(!f){ var el=$('spCard'); el.hidden=false; el.innerHTML='<div class="st">No match for &ldquo;'+escH(q)+'&rdquo;</div><div class="ss">Try a house number and street, like 250 Baltic Street</div>'; return; }
+          var c=f.geometry.coordinates; try{ cb6Map.setView([c[1],c[0]],16); }catch(e){}
+          at(c[1],c[0],f.properties.label?String(f.properties.label).replace(/, New York, NY, USA$/,''):q);
+        });
+      });
+      window.SPAT=at;
+    })();
+
     $('metLede').innerHTML='The '+pg(95,'plan&rsquo;s list of what DOT will track and report')+': '+PLAN.metrics.filter(function(m){return m.cat==='New';}).length+' of the '+PLAN.metrics.length+' are new with this plan.';
 
     /* on this page */
@@ -1450,6 +1542,7 @@ details.onpage[open]>summary::before{content:"\2212"}
     PG={};P.actions.forEach(function(x){PG[x.goal]=PG[x.goal]||0;});POS.forEach(function(p){window.SP.chOf(p,P.actions).forEach(function(c){PG[c]=(PG[c]||0)+1;});});
     try{var u=new URLSearchParams(location.search);ST.goal=u.get('part');ST.q=u.get('q')||'';ST.marq=u.get('key')==='1';ST.cb6=u.get('cb6')==='1';$('pxQ').value=ST.q;}catch(e){}
     bind();drawCharts();sync();ST.touched=true;
+    window.SPX={open:function(id){ST.goal=ST.ag=ST.posGoal=null;ST.q='';ST.marq=ST.cb6=false;ST.open={};ST.open['A'+id]=true;$('pxQ').value='';sync();var el=document.querySelector('#pxList .px-it[data-k="A'+id+'"]');if(el){try{el.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){el.scrollIntoView();}}}};
   }).catch(function(){$('pxStatus').textContent='The plan did not load. Refresh to try again.';});
 })();
 </script>
