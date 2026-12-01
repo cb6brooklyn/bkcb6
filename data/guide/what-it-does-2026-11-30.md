@@ -46,7 +46,7 @@ Nov 15, 2026 · @Mike
 | Mayor's Office of Criminal Justice (MOCJ) | Supports programs that promote safety, reduce incarceration and strengthen communities. | You run a program for people in the justice system, or need one. |
 | Department of Cultural Affairs (DCLA) | The city's arts funder. It makes sure nonprofit cultural organizations, big and small, get public money, and gives grants to artists and small nonprofits. | You run an arts group, or you're an artist, and you're looking for city funding. |
 | Cultural Institutions Retirement System (CIRS) | Retirement benefits for people who work at participating cultural institutions and child care centers. Since 1962. | You work at a cultural institution or a child care center. |
-| Cyber Command | Protects the city's systems from cyber attacks, across more than 100 agencies and offices. | You run technology for a city agency. |
+| Cyber Command | Protects the city's systems from cyber attacks, across more than 100 agencies and offices. |  |
 
 ## **City agencies, D to H**
 
@@ -169,48 +169,48 @@ These come from the bkcb6.app agency pages: who runs each one, who it answers to
 |  |  |  |
 | :-: | :-: | :-: |
 | Agency | What this agency does | You may need to know this if |
-| Mayor's Office of Administrative Services | Handles administration for the Mayor's Office itself. | You work in the Mayor's Office or do business with it. |
+| Mayor's Office of Administrative Services | Handles administration for the Mayor's Office itself. |  |
 | Bronx Borough President | Vanessa L. Gibson is the Bronx Borough President, elected by the whole borough. The Borough President appoints the borough's community board members, holds hearings and weighs in on land use, and puts capital money into the borough. | You want to join a Bronx community board, or you want the Borough President on your side. |
 | Brooklyn Borough President | Antonio Reynoso is the Brooklyn Borough President, elected by the whole borough. The Borough President appoints the members of Brooklyn's community boards, CB6 included, holds hearings and weighs in on land use, and puts capital money into the borough. | You want to join CB6 or another Brooklyn community board. Applications go through Borough Hall and are open until February 8, 2027. |
 | Manhattan Borough President | Brad Hoylman-Sigal is the Manhattan Borough President, elected by the whole borough. The Borough President appoints the borough's community board members, holds hearings and weighs in on land use, and puts capital money into the borough. | You want to join a Manhattan community board, or you want the Borough President on your side. |
 | Queens Borough President | Donovan J. Richards Jr. is the Queens Borough President, elected by the whole borough. The Borough President appoints the borough's community board members, holds hearings and weighs in on land use, and puts capital money into the borough. | You want to join a Queens community board, or you want the Borough President on your side. |
 | Staten Island Borough President | Vito J. Fossella is the Staten Island Borough President, elected by the whole borough. The Borough President appoints the borough's community board members, holds hearings and weighs in on land use, and puts capital money into the borough. | You want to join a Staten Island community board, or you want the Borough President on your side. |
 | Department of Buildings (DOB) | DOB determines whether buildings were built right. It reviews construction plans against the building code and zoning, issues work permits, inspects job sites, licenses the trades and enforces the code on private property. | You're renovating and need a permit. Or the job next door has no permit posted, is working off hours or looks unsafe. Look up the address on DOB's site, since every permit, complaint and violation is public, then call 311. |
-| Chief Counsel to the Mayor and City Hall | The Chief Counsel is the mayor's top lawyer inside City Hall. The city's oversight bodies and tribunals answer to this office: AJC, the Commission to Combat Police Corruption, the CCRB, the Conflicts of Interest Board, the Advisory Committee on the Judiciary and OATH. | You want to know who at City Hall the oversight boards and tribunals ultimately answer to. |
-| Chief of Staff to the Mayor | The Chief of Staff runs the mayor's office day to day. Event permitting, Appointments, Intergovernmental Affairs, International Affairs, Special Projects, Sports, the Mayor's Fund and the Gracie Mansion Conservancy answer to this office. | You're dealing with one of those offices and want to know who is over it. |
-| New York City Children's Cabinet | The Children's Cabinet is a mayoral office that answers to the First Deputy Mayor. Ahsia Badi is the Executive Director. | You work on children's programs that cross more than one agency and need them talking to each other. |
+| Chief Counsel to the Mayor and City Hall | The Chief Counsel is the mayor's top lawyer inside City Hall. The city's oversight bodies and tribunals answer to this office: AJC, the Commission to Combat Police Corruption, the CCRB, the Conflicts of Interest Board, the Advisory Committee on the Judiciary and OATH. |  |
+| Chief of Staff to the Mayor | The Chief of Staff runs the mayor's office day to day. Event permitting, Appointments, Intergovernmental Affairs, International Affairs, Special Projects, Sports, the Mayor's Fund and the Gracie Mansion Conservancy answer to this office. |  |
+| New York City Children's Cabinet | The Children's Cabinet is a mayoral office that answers to the First Deputy Mayor. Ahsia Badi is the Executive Director. |  |
 | Mayor's Office of Climate and Environmental Justice (MOCEJ) | Coordinates the city's climate and environmental justice work across agencies. | You're working on a climate or environmental justice issue. |
-| Deputy Mayor for Community Safety | Renita Francois is the Deputy Mayor for Community Safety. | You follow how the city handles community safety. |
+| Deputy Mayor for Community Safety | Renita Francois is the Deputy Mayor for Community Safety. |  |
 | Office of Data Analytics (ODA) | Coordinates data sharing and analysis across city agencies. The Chief Analytics Officer seat isn't filled in the city directory. | You want city data, or you work with it. |
 | Bronx District Attorney's Office | Darcel D. Clark is the Bronx District Attorney, elected by the whole borough. | You're a victim or a witness in a Bronx case. |
 | Queens District Attorney's Office | Melinda Katz is the Queens District Attorney, elected by the whole borough. | You're a victim or a witness in a Queens case. |
 | Staten Island District Attorney's Office | Michael E. McMahon is the Staten Island District Attorney, elected by the whole borough. | You're a victim or a witness in a Staten Island case. |
-| Deputy Mayor for Economic Justice | Julie Su is the Deputy Mayor for Economic Justice. She's over NYCEDC, SBS, DCWP, Talent and Workforce Development, M/WBE, NYC Opportunity, Cultural Affairs, MOME, TLC, Tourism + Conventions, Human Rights, Immigrant Affairs and Equity and Racial Justice. | You want to know who at City Hall those agencies answer to. |
+| Deputy Mayor for Economic Justice | Julie Su is the Deputy Mayor for Economic Justice. She's over NYCEDC, SBS, DCWP, Talent and Workforce Development, M/WBE, NYC Opportunity, Cultural Affairs, MOME, TLC, Tourism + Conventions, Human Rights, Immigrant Affairs and Equity and Racial Justice. |  |
 | Mayor's Office of Faith-Based and Community Partnerships (OFCP) | City Hall's link to houses of worship and community groups. | You lead a congregation and need to reach the city. |
-| Financial Information Services Agency (FISA) | Runs the city's financial computer systems. It answers to both the mayor and the Comptroller. | You work with the city's financial systems. |
-| First Deputy Mayor | Dean Fuleihan is the First Deputy Mayor. He coordinates the other Deputy Mayors and is over OMB, NYPD, Labor Relations, the public schools, the School Construction Authority, CUNY, Correction, Criminal Justice, Finance, Probation, BIC, CIDI and Child Care. | You want to know who at City Hall is over police, schools, the budget and labor. |
-| Deputy Mayor for Health and Human Services (DMHHS) | Helen Arteaga is the Deputy Mayor for Health and Human Services. She's over Health + Hospitals, Social Services, Health, ACS, DYCD, Aging, the Medical Examiner, ENDGBV, Veterans' Services, Community Mental Health, Food Policy and People with Disabilities. | You want to know who at City Hall is over the safety net. |
-| Deputy Mayor for Housing and Planning | Leila Bozorg is the Deputy Mayor for Housing and Planning. She's over NYCHA, HPD, Housing Recovery, the Office to Protect Tenants, City Planning, Buildings, Landmarks and the Public Design Commission. | You want to know who at City Hall is over housing, zoning, buildings and landmarks. |
+| Financial Information Services Agency (FISA) | Runs the city's financial computer systems. It answers to both the mayor and the Comptroller. |  |
+| First Deputy Mayor | Dean Fuleihan is the First Deputy Mayor. He coordinates the other Deputy Mayors and is over OMB, NYPD, Labor Relations, the public schools, the School Construction Authority, CUNY, Correction, Criminal Justice, Finance, Probation, BIC, CIDI and Child Care. |  |
+| Deputy Mayor for Health and Human Services (DMHHS) | Helen Arteaga is the Deputy Mayor for Health and Human Services. She's over Health + Hospitals, Social Services, Health, ACS, DYCD, Aging, the Medical Examiner, ENDGBV, Veterans' Services, Community Mental Health, Food Policy and People with Disabilities. |  |
+| Deputy Mayor for Housing and Planning | Leila Bozorg is the Deputy Mayor for Housing and Planning. She's over NYCHA, HPD, Housing Recovery, the Office to Protect Tenants, City Planning, Buildings, Landmarks and the Public Design Commission. |  |
 | Independent Budget Office (IBO) | The city lists it under boards and commissions. | You want budget numbers that don't come from the Mayor's Office. |
 | Mayor's Advisory Committee on the Judiciary (MACJ) | Screens candidates for the judgeships the mayor appoints: Criminal Court, Family Court and interim Civil Court seats. | You're a lawyer who wants to be a judge. |
 | Mayor's Office of Mass Engagement | The Civic Engagement Commission, Ethnic and Community Media, NYC Service, Faith-Based and Community Partnerships and the Public Engagement Unit all answer to this office. | You want to get involved and don't know which office to start with. |
-| Mayor's Office - Correspondence | The Mayor's Office unit for correspondence. | You wrote to the mayor. |
-| Mayor's Office - Director of Communications | The Director of Communications, Anna Bahr, runs the mayor's messaging. | You work in communications for an agency or an elected office and need City Hall's. |
+| Mayor's Office - Correspondence | The Mayor's Office unit for correspondence. |  |
+| Mayor's Office - Director of Communications | The Director of Communications, Anna Bahr, runs the mayor's messaging. |  |
 | Mayor's Office - Press Office | The mayor's press office. | You're a reporter. |
-| Mayor's Office - Senior Advisor for Policy and Strategy | Simonia Brown is the mayor's Senior Advisor for Policy and Strategy. | You're bringing a policy idea to City Hall and want to know who works on the mayor's agenda. |
+| Mayor's Office - Senior Advisor for Policy and Strategy | Simonia Brown is the mayor's Senior Advisor for Policy and Strategy. |  |
 | NYC HER Future | A division of the Office of Equity and Racial Justice, focused on girls and young women. | You work with girls and young women. |
-| Deputy Mayor for Operations (DMOPS) | Julia Kerson is the Deputy Mayor for Operations. She's over DEP, Sanitation, DOT, Parks, Design and Construction, DCAS, FDNY, Records, Climate and Environmental Justice, Emergency Management, the Office of Operations, OTI, Contract Services, Nonprofit Services and Data Analytics. | You want to know who at City Hall those agencies answer to. |
-| Mayor's Office of Pensions and Investments (MOPI) | Advises the mayor's trustees on the boards of the city's five pension funds and the deferred compensation plan. | You follow the city's pension money. |
+| Deputy Mayor for Operations (DMOPS) | Julia Kerson is the Deputy Mayor for Operations. She's over DEP, Sanitation, DOT, Parks, Design and Construction, DCAS, FDNY, Records, Climate and Environmental Justice, Emergency Management, the Office of Operations, OTI, Contract Services, Nonprofit Services and Data Analytics. |  |
+| Mayor's Office of Pensions and Investments (MOPI) | Advises the mayor's trustees on the boards of the city's five pension funds and the deferred compensation plan. |  |
 | Brooklyn Public Library (BPL) | Brooklyn's public library system. In CB6 that's the Park Slope, Carroll Gardens, Pacific and Red Hook branches. | You want a library card, a storytime or a class. |
 | New York Public Library (NYPL) | The city lists it as an affiliated nonprofit. | You want a library card. |
 | Queens Public Library (QPL) | The city lists it as an affiliated nonprofit. | You want a library card in Queens. |
-| Office of the Public Realm | A mayoral office. The Chief Public Realm Officer seat isn't filled in the city directory. | You care about streets, plazas and public space. |
+| Office of the Public Realm | A mayoral office. The Chief Public Realm Officer seat isn't filled in the city directory. |  |
 | Taskforce on Racial Inclusion and Equity (TRIE) | Set up in April 2020 because COVID hit communities of color hardest. The city lists it under boards and commissions. | You're tracking the city's equity bodies. |
-| Office of the Special Narcotics Prosecutor | Handles major drug cases across the five boroughs. It answers to the five District Attorneys. | You're involved in a major drug case. |
+| Office of the Special Narcotics Prosecutor | Handles major drug cases across the five boroughs. It answers to the five District Attorneys. |  |
 | Mayor's Office of Special Projects and Community Events (MOSPCE) | A mayoral office that answers to the Chief of Staff. | You want your community recognized at a City Hall event. |
 | Mayor's Office of Strategic Partnerships (OSP) | A mayoral office. The Executive Director seat isn't filled in the city directory. | You want to partner with the city. |
 | Teachers' Retirement System of the City of New York (TRS) | The pension fund for the city's public school teachers. | You're a teacher. |
-| Unity Project (UP) | The NYC Unity Project, a division of the Office of Equity and Racial Justice. | You're looking for a program under the Office of Equity and Racial Justice. |
+| Unity Project (UP) | The NYC Unity Project, a division of the Office of Equity and Racial Justice. |  |
 
 ## **Brooklyn precincts**
 
