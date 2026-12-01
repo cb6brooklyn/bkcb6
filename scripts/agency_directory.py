@@ -110,10 +110,10 @@ function search(){var t=q.value.trim().toLowerCase();if(!t){res.hidden=true;none
  hits.sort(function(a,b){var an=a[2].toLowerCase().indexOf(t)>=0||a[5].toLowerCase()==t,bn=b[2].toLowerCase().indexOf(t)>=0||b[5].toLowerCase()==t;return (bn?1:0)-(an?1:0);});
  main.hidden=true;none.hidden=hits.length>0;res.hidden=!hits.length;res.innerHTML='<ul class="rows">'+hits.map(function(e){return tile(e,true);}).join('')+'</ul>';}
 q.addEventListener('input',search);
-var m=/[?&]v=(issue|gov|all)/.exec(location.search),hash=location.hash.replace('#','');
+var m=/[?&]v=(issue|gov|all)/.exec(location.search),hash=location.hash.replace('#',''),qq=/[?&]q=([^&]+)/.exec(location.search);
 var govIds={};D.gov.forEach(function(g){g[2].forEach(function(s){govIds[s[0]]=1;});});
 if(hash&&govIds[hash])show('gov',hash);else if(hash&&hash.indexOf('issue-')==0)show('issue',hash);else show(m?m[1]:'issue');
-var qq=/[?&]q=([^&]+)/.exec(location.search);if(qq){q.value=decodeURIComponent(qq[1].replace(/\+/g,' '));search();}
+if(qq){q.value=decodeURIComponent(qq[1].replace(/\+/g,' '));search();}
 })();
 """
 page = ('<!DOCTYPE html>\n<html lang="en"><head><meta name="apple-itunes-app" content="app-id=6813967208"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n'
