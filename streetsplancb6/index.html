@@ -486,6 +486,12 @@ details.onpage[open]>summary::before{content:"\2212"}
 .pmap .psrc{padding:4px 12px 10px;font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted)}
 .pmap .psrc a,.calpg a,.goal .gc a,.pc .pk a,.kp .k a{color:inherit}
 .lygrpbar .gbadge{max-width:54px}
+.lybar{flex-wrap:wrap!important;overflow:visible!important;gap:6px!important;padding:8px 12px!important}
+.lygrpbar{flex-wrap:wrap!important;overflow:visible!important}
+.lychip>button.lytog{padding:7px 0!important;font-size:.74rem!important}
+.chipmark,.mapnote .keymark{width:auto!important;min-width:17px;flex:none;display:inline-flex;align-items:center}
+.chipmark .mtapin,.keymark .mtapin{position:static!important;display:inline-flex}
+.lymore{padding:6px 14px 0;font-family:'DM Mono',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted)}
 .lyrnote{font-family:'DM Sans',sans-serif!important;font-size:.92rem!important;line-height:1.5!important;color:var(--navy)!important}
 .mapnote{padding:7px 12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .mapnote .lg{margin-right:0;font-size:.62rem}
@@ -1083,7 +1089,8 @@ details.onpage[open]>summary::before{content:"\2212"}
       ['brt','Flatbush Ave Bus Rapid Transit by 2030','#0039A6'],
       ['bus','Bus routes','#2563eb'],
       ['busstops','Bus stops','#f59e0b'],
-      ['subway','Subway','#EE352E'],
+      ['subway','Subway stations','#EE352E'],
+      ['subline','Subway lines','#FF6319'],
       ['bike','Bike routes','#1d4ed8'],
       ['citi','Citi Bike','#0072CE'],
       ['schools','Schools','#0d1b4b'],
@@ -1181,6 +1188,12 @@ details.onpage[open]>summary::before{content:"\2212"}
         ptsF.forEach(function(f){ var p=f.properties, c=f.geometry.coordinates;
           L.marker([c[1],c[0]],{icon:svgIcon(26,p.k==='landing'?ICO.boat:ICO.xsect)}).bindTooltip('<b>'+escH(p.t)+'</b><br>Streets Plan, page '+p.p,{sticky:true,className:'vz-tip'}).addTo(g); });
         return g; });
+      if(k==='subline') return fetch('/data/cb6-subway-routes.geojson').then(function(r){return r.json();}).then(function(d){
+        var gg=L.layerGroup();
+        L.geoJSON(d,{interactive:false,style:function(){return {color:'#fff',weight:7,opacity:.9};}}).addTo(gg);
+        L.geoJSON(d,{style:function(f){return {color:f.properties.color,weight:4,opacity:1};},
+          onEachFeature:function(f,l){ l.bindTooltip('<b>'+escH(f.properties.route)+' train</b>',{sticky:true,className:'vz-tip'}); }}).addTo(gg);
+        return gg; });
       if(k==='bqe') return fetch('/data/bqe/bqe-lines.geojson').then(function(r){return r.json();}).then(function(d){
         var SEC={north:['BQE North, state-owned','#2563eb'],central:['BQE Central, city-owned','#be123c'],south:['BQE South, state-owned','#0f766e']};
         var fs=d.features.filter(function(f){var p=f.properties;return p.k==='main'&&SEC[p.sec]&&(p.cd==='302'||p.cd==='306'||p.cd==='307');});
@@ -1288,6 +1301,9 @@ details.onpage[open]>summary::before{content:"\2212"}
       on.forEach(function(x){
         if(x[0].indexOf('cor')===0){ if(!nc++) out.push('<span class="lg"><span class="keymark">'+markHTML(x[0],18)+'</span>Vision Zero priority corridor</span>'); return; }
         if(/^int\d/.test(x[0])){ if(!ni++) out.push('<span class="lg"><span class="keymark">'+markHTML(x[0],18)+'</span>Vision Zero priority intersection</span>'); return; }
+        var sub={speed:1,bike:1,truck:1}[x[0]]?LKEY2[x[0]]:(x[0]==='bqe'?[['#2563eb','BQE North'],['#be123c','BQE Central'],['#0f766e','BQE South']]:null);
+        if(sub){ var pre=x[0]==='speed'?'':(x[0]==='bike'?'Bike lane: ':x[0]==='truck'?'Truck ':'');
+          sub.forEach(function(e){ out.push('<span class="lg"><span class="keymark"><span style="display:inline-block;vertical-align:middle;width:18px;height:5px;border-radius:3px;background:'+e[0]+'"></span></span>'+escH(pre+e[1])+'</span>'); }); return; }
         out.push('<span class="lg"><span class="keymark">'+markHTML(x[0],18)+'</span>'+escH(x[1])+'</span>');
       });
       $('vzKey').innerHTML=out.join('');
@@ -1341,13 +1357,15 @@ details.onpage[open]>summary::before{content:"\2212"}
     var GROUPS=[
       ['The plan in CB6', CORS.concat(['ltn','brt','bqe']), CORS.concat(['ltn','brt','bqe']),
         'What the 2027-2031 Streets Plan puts in CB6: safety work on the four Vision Zero priority corridors within three years, Bus Rapid Transit on Flatbush Avenue by 2030, the BQE as a Reconnecting Communities corridor, and a Low Traffic Neighborhood program that matches what CB6 voted for in Gowanus.'],
+      ['The laws', ['speed','sammy','schools','ltn'], ['speed','sammy','schools'],
+        'A 2019 local law requires this plan and sets six benchmarks DOT has to meet. Under Sammy\u2019s Law, DOT can lower a street\u2019s limit to 20 mph with posted signs, and to 10 mph where it adds traffic calming. The city has committed to 15 mph school zones. CB6 voted in March 2026 for 20 mph on every street the law covers.'],
       ['Vision Zero', CORS.concat(INTS).concat(['deaths','pvzcor','pvzint','pvzarea']), CORS.concat(INTS),
         'Chapter 2. DOT commits to finish safety treatments on every Vision Zero priority corridor within three years. Four are in CB6: Court Street, 5th Avenue, 9th Street and Atlantic Avenue.'],
-      ['Buses and Subways', ['brt','bus','busstops','subway'], ['brt','bus','subway'],
-        'Chapter 3. DOT and the MTA commit to raise the average bus speed to 10 mph citywide and to build Bus Rapid Transit on Flatbush Avenue by 2030.'],
+      ['Buses and Subways', ['brt','bus','busstops','subway','subline'], ['brt','bus','subway','subline'],
+        'Chapter 3. DOT and the MTA commit to raise the average bus speed to 10 mph citywide and to build Bus Rapid Transit on Flatbush Avenue by 2030. Tap Bus stops to add every stop.'],
       ['Cycling', ['bike','citi','pbike'], ['bike','citi'],
         'Chapter 4. The goal is one million bike trips a day, with 75% of New Yorkers within a 90-second ride of a safe route by 2031.'],
-      ['Less Traffic', ['ltn','sammy','speed','schools','psos'], ['ltn','sammy'],
+      ['Less Traffic', ['ltn','sammy','speed','schools','psos'], ['ltn','sammy','schools'],
         'Chapters 5 and 6. Five Low Traffic Neighborhoods a year from 2027 to 2031, each paired with Sammy’s Law speed limits, and School Streets at 250 more schools. CB6 voted for a Gowanus Low Traffic Neighborhood on November 12, 2025.'],
       ['Freight and the BQE', ['truck','bqe','pfreight','pland'], ['truck','bqe'],
         'Chapter 7. A Low-Emission Delivery Zone program to cut daytime truck miles on local streets. The plan names the BQE as a Reconnecting Communities corridor.'],
@@ -1362,6 +1380,7 @@ details.onpage[open]>summary::before{content:"\2212"}
     function col(k){ var x=LYR.filter(function(y){return y[0]===k;})[0]; return x?x[2]:'#0d1b4b'; }
     function isDot(k){ return k.indexOf('int')===0||k==='deaths'||k==='schools'||k==='citi'||k==='subway'||k==='busstops'||k.indexOf('t311')===0||k==='pvzint'||k==='pland'||k==='dn'||k==='inter'; }
     var GRP='0';
+    var ALLK=['schools','citi','busstops','bus','subway','subline','speed','sammy','bike','truck','deaths','dn'];
 
     function markHTML(k,px){
       px=px||18;
@@ -1372,6 +1391,7 @@ details.onpage[open]>summary::before{content:"\2212"}
       if(k==='busstops') return '<span class="mtapin" style="height:'+px+'px">'+busBullets(['B61','B63'],{B61:'#00AEEF',B63:'#006CB7'},px)+'</span>';
       if(k==='deaths') return '<span style="'+box+'">'+ICO.crash+'</span>';
       if((k.indexOf('int')===0&&k!=='inter')||k==='pvzint') return '<span style="'+box+'">'+ICO.xsect+'</span>';
+      if(k==='subline') return '<span style="display:inline-block;vertical-align:middle;width:'+px+'px;height:5px;border-radius:3px;background:linear-gradient(90deg,#FF6319 0 25%,#6CBE45 25% 50%,#FCCC0A 50% 75%,#EE352E 75% 100%)"></span>';
       if(k==='bqe') return '<span style="display:inline-block;vertical-align:middle;width:'+px+'px;height:5px;border-radius:3px;background:linear-gradient(90deg,#0f766e 0 33%,#be123c 33% 66%,#2563eb 66% 100%)"></span>';
       var LG={brt:'/assets/map-icons/mta.png',bus:'/assets/map-icons/mta.png',inter:'/assets/crashcount-icon.png',deaths:'/assets/crashcount-icon.png',dn:'/cb6-logo-square.png',ltn:'/cb6-logo-square.png',psos:'/assets/map-icons/nyc-public-schools-logo.png',pland:'/site-icons/agencies/nycedc.png',t311parking:'/assets/map-icons/nyc311.png'};
       if(LG[k]) return '<img src="'+LG[k]+'" alt="" style="'+box+';border-radius:4px;object-fit:contain;background:#fff">';
@@ -1397,12 +1417,13 @@ details.onpage[open]>summary::before{content:"\2212"}
       $('lyrCtl').innerHTML=
         '<div class="lygrpbar">'+
           GROUPS.map(function(g,gi){
-            var BD={1:'/assets/map-icons/vision-zero.png',2:'/assets/map-icons/mta.png',6:'/cb6-logo-square.png',7:'/assets/crashcount-icon.png'};
+            var BD={2:'/assets/map-icons/vision-zero.png',3:'/assets/map-icons/mta.png',7:'/cb6-logo-square.png',8:'/assets/crashcount-icon.png'};
             var badge=BD[gi]?'<img class="gbadge" src="'+BD[gi]+'" alt="">':'';
             return '<button type="button" data-grp="'+gi+'" class="'+(GRP===String(gi)?'on':'')+'">'+badge+escH(g[0])+'</button>';}).join('')+
           '<button type="button" data-grp="all" class="'+(GRP==='all'?'on':'')+'">All layers</button><button type="button" class="act" data-act="clear">Clear</button></div>'+
         '<div class="lybar">'+keys.map(chipHTML).join('')+'</div>'+
-        '<div class="lyhint">Tap a part of the plan to see it in CB6. Tap a layer to add or remove it.</div>';
+        (GRP==='all'?'':'<div class="lymore">Also on this map</div><div class="lybar">'+ALLK.filter(function(k){return keys.indexOf(k)<0;}).map(chipHTML).join('')+'</div>')+
+        '<div class="lyhint">Tap a part of the plan to see it in CB6. Tap any layer to add or remove it.</div>';
       counts();
     }
     $('lyrCtl').addEventListener('click',function(ev){
