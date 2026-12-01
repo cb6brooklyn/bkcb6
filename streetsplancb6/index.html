@@ -1014,6 +1014,15 @@ details.onpage[open]>summary::before{content:"\2212"}
     var LYR=CORKEY.map(function(r){return [r[0],r[1],'#f47920'];})
       .concat(INTKEY.map(function(r){return [r[0],r[1],'#f47920'];}))
       .concat([
+      ['pvzcor','Priority corridors, new list','#08688c'],
+      ['pvzint','Priority intersections, new list','#f47920'],
+      ['pvzarea','Priority Areas','#7fc8d6'],
+      ['pbike','Cycling network and 2027-2031 gaps','#18581c'],
+      ['psos','Schools without open space','#0848a8'],
+      ['pland','Blue Highways landings, proposed','#0858e8'],
+      ['pfreight','Industrial Business Zones','#c890c8'],
+      ['ppia','Priority Investment Area tiers','#d8788a'],
+      ['poverlap','Where priorities meet','#882888'],
       ['deaths','Where people were killed','#b3202b'],
       ['speed','Speed limits','#4c78a8'],
       ['sammy',"Sammy's Law 15 mph school zones",'#27ae60'],
@@ -1033,6 +1042,15 @@ details.onpage[open]>summary::before{content:"\2212"}
     CORKEY.forEach(function(r){ LKEY[r[0]]=[['#f47920',r[1],'line']]; });
     INTKEY.forEach(function(r){ LKEY[r[0]]=[['#f47920',r[1],'dot']]; });
     var LKEY2={
+      pvzcor:[['#08688c','Vision Zero Priority Corridor, 2021 to 2025 list','line']],
+      pvzint:[['#f47920','Vision Zero Priority Intersection, 2021 to 2025 list','dot']],
+      pvzarea:[['#7fc8d6','Vision Zero Priority Area','line']],
+      pbike:[['#18581c','2027-2031 priority gap','line'],['#38980c','Existing network','line'],['#b898c8','Network gap','line']],
+      psos:[['#0848a8','More schools without outdoor space','line'],['#b8d4ee','Fewer','line'],['#c832c8','Not in walking distance of a park','line']],
+      pland:[['#0858e8','Proposed Blue Highways landing','dot']],
+      pfreight:[['#c890c8','Industrial Business Zone','line']],
+      ppia:[['#b82448','Tier 1','line'],['#d8788a','Tier 2','line'],['#f8c8cc','Tier 3','line']],
+      poverlap:[['#882888','Higher overlapping needs','line'],['#a858a8','Lower','line'],['#e8a820','Corridor needs','line']],
       brt:[['#1f4fa8','Bus Rapid Transit by 2030','line']],
       bqe:[['#7c3aed','Reconnecting Communities corridor','line']],
       deaths:[['#b3202b','Someone killed','dot']],
@@ -1061,11 +1079,25 @@ details.onpage[open]>summary::before{content:"\2212"}
       var t=String(p.route_type||'').toLowerCase();if(t==='sbs')return'#c1121f';if(t==='express')return'#6a1b9a';if(t==='limited')return'#f77f00';return'#2563eb';}
     function truckC(p){return String(p.routetype||'').toLowerCase()==='through'?'#0d9488':'#2563eb';}
     var ASPC={Mon:'#e41a1c',Tue:'#377eb8',Wed:'#4daf4a',Thu:'#984ea3',Fri:'#ff7f00',Sat:'#a65628',Sun:'#999999'};
-    var T311=null;
+    var T311=null, PM=null;
+    var PMAP={pvzcor:['vzcor'],pvzint:['vzint'],pvzarea:['vzarea'],pbike:['bikenet','bikegap'],psos:['sos','parkwalk'],pfreight:['ibz','ohd','truckadd'],pland:['landing'],ppia:['pia'],poverlap:['overlap','overlapcor']};
+    var PAREA={vzarea:1,sos:1,parkwalk:1,ibz:1,ohd:1,pia:1,overlap:1};
+    ICO.boat='<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#fff" stroke="#0858e8" stroke-width="2"/><path d="M8 17h16l-2.4 5.2H10.4z" fill="#0858e8"/><path d="M11 16V11h10v5zM14 10V7h4v3z" fill="#0858e8"/></svg>';
+    function pmaps(){ return PM?Promise.resolve(PM):fetch('/data/streetsplan/plan-maps.geojson').then(function(r){return r.json();}).then(function(d){ PM=d; return d; }); }
     function t311(){ return T311?Promise.resolve(T311):fetch('/data/vzr/cb6-311.json').then(function(r){return r.json();}).then(function(d){ T311=d; return d; }); }
     function trn(){ return TRN?Promise.resolve(TRN):fetch('/transport-data/cb-bk-6.json').then(function(r){return r.json();}).then(function(d){ TRN=d; return d; }); }
     function build(k){
       if(BASE[k]) return Promise.resolve(BASE[k]);
+      if(PMAP[k]) return pmaps().then(function(d){
+        var want=PMAP[k], g=L.layerGroup();
+        var fs=d.features.filter(function(f){return want.indexOf(f.properties.k)>-1;});
+        var polysF=fs.filter(function(f){return f.geometry.type!=='Point';}), ptsF=fs.filter(function(f){return f.geometry.type==='Point';});
+        L.geoJSON({type:'FeatureCollection',features:polysF},{style:function(f){var p=f.properties, area=PAREA[p.k];
+            return {color:p.c,weight:area?1:0.5,opacity:area?.7:1,fillColor:p.c,fillOpacity:area?.5:.95};},
+          onEachFeature:function(f,l){ l.bindTooltip('<b>'+escH(f.properties.t)+'</b><br>Streets Plan, page '+f.properties.p,{sticky:true,className:'vz-tip'}); }}).addTo(g);
+        ptsF.forEach(function(f){ var p=f.properties, c=f.geometry.coordinates;
+          L.marker([c[1],c[0]],{icon:svgIcon(26,p.k==='landing'?ICO.boat:ICO.xsect)}).bindTooltip('<b>'+escH(p.t)+'</b><br>Streets Plan, page '+p.p,{sticky:true,className:'vz-tip'}).addTo(g); });
+        return g; });
       if(k==='brt'||k==='bqe') return fetch('/data/streetsplan/cb6-named.geojson').then(function(r){return r.json();}).then(function(d){
         var fs=d.features.filter(function(f){return f.properties.k===k;});
         var tip=k==='brt'?'<b>Flatbush Avenue</b><br>Bus Rapid Transit, full corridor built by 2030':'<b>BQE and Gowanus Expressway</b><br>Reconnecting Communities corridor';
@@ -1187,8 +1219,9 @@ details.onpage[open]>summary::before{content:"\2212"}
       var onCor=CORKEY.filter(function(r){return ON[r[0]];}), onInt=INTKEY.filter(function(r){return ON[r[0]];});
       if(onCor.length) parts.push(onCor.length+' of the four Vision Zero priority corridors DOT lists here');
       if(onInt.length) parts.push(onInt.length+' of the three priority intersections');
+      var onP=Object.keys(PMAP).filter(function(k){return ON[k];}); if(onP.length) parts.push('Shapes traced from the maps in the 2027-2031 Streets Plan');
       if(ON.brt) parts.push('Flatbush Avenue along the edge of CB6, where DOT says Bus Rapid Transit will be built by 2030');
-      if(ON.bqe) parts.push('the BQE and Gowanus Expressway, one of three Reconnecting Communities corridors');
+      if(ON.bqe) parts.push('The BQE and Gowanus Expressway, one of three Reconnecting Communities corridors');
       if(ON.deaths) parts.push(n(CB6P.fatal.length)+' crashes in which someone was killed since 2014');
       if(ON.sammy) parts.push('504 street segments inside a Sammy&rsquo;s Law 15 mph school zone');
       if(ON.schools) parts.push('98 schools, each in its own logo');
@@ -1201,7 +1234,8 @@ details.onpage[open]>summary::before{content:"\2212"}
         : 'Nothing on the map. Tap any layer to draw it. Everything here is Brooklyn Community District 6 only.';
     }
     var GROUPS=[
-      ['Vision Zero', CORKEY.map(function(r){return r[0];}).concat(INTKEY.map(function(r){return r[0];})).concat(['deaths','speed','sammy']), true],
+      ['From the plan\u2019s maps', ['pvzcor','pvzint','pvzarea','brt','pbike','psos','pland','pfreight','ppia','poverlap','bqe'], true],
+      ['Vision Zero, DOT\u2019s published list', CORKEY.map(function(r){return r[0];}).concat(INTKEY.map(function(r){return r[0];})).concat(['deaths','speed','sammy']), true],
       ['Mass Transit', ['brt','bus','busstops','subway'], true],
       ['Cycling', ['bike','citi'], true],
       ['Less Traffic and Public Realm', ['sammy','schools','speed'], true],
@@ -1210,7 +1244,7 @@ details.onpage[open]>summary::before{content:"\2212"}
     ];
     function lab(k){ var x=LYR.filter(function(y){return y[0]===k;})[0]; return x?x[1]:k; }
     function col(k){ var x=LYR.filter(function(y){return y[0]===k;})[0]; return x?x[2]:'#0d1b4b'; }
-    function isDot(k){ return k.indexOf('int')===0||k==='deaths'||k==='schools'||k==='citi'||k==='subway'||k==='busstops'||k.indexOf('t311')===0; }
+    function isDot(k){ return k.indexOf('int')===0||k==='deaths'||k==='schools'||k==='citi'||k==='subway'||k==='busstops'||k.indexOf('t311')===0||k==='pvzint'||k==='pland'; }
     var GRP='all';
 
     function markHTML(k,px){
@@ -1221,7 +1255,8 @@ details.onpage[open]>summary::before{content:"\2212"}
       if(k==='subway') return '<span class="mtapin" style="height:'+px+'px">'+subBullets('F G R',px)+'</span>';
       if(k==='busstops') return '<span class="mtapin" style="height:'+px+'px">'+busBullets(['B61','B63'],{B61:'#00AEEF',B63:'#006CB7'},px)+'</span>';
       if(k==='deaths') return '<span style="'+box+'">'+ICO.crash+'</span>';
-      if(k.indexOf('int')===0) return '<span style="'+box+'">'+ICO.xsect+'</span>';
+      if(k.indexOf('int')===0||k==='pvzint') return '<span style="'+box+'">'+ICO.xsect+'</span>';
+      if(k==='pland') return '<span style="'+box+'">'+ICO.boat+'</span>';
       if(k==='t311parking') return '<span style="'+box+'">'+ICO.parking311+'</span>';
       if(k==='t311street') return '<span style="'+box+'">'+ICO.street311+'</span>';
       if(k==='t311signal') return '<span style="'+box+'">'+ICO.signal311+'</span>';
@@ -1242,7 +1277,7 @@ details.onpage[open]>summary::before{content:"\2212"}
       $('lyrCtl').innerHTML=
         '<div class="lygrpbar"><button type="button" data-grp="all" class="'+(GRP==='all'?'on':'')+'">All layers</button>'+
           GROUPS.map(function(g,gi){
-            var badge=gi===0?'<img class="gbadge" src="/assets/map-icons/vision-zero.png" alt="">':'';
+            var badge=gi===1?'<img class="gbadge" src="/assets/map-icons/vision-zero.png" alt="">':'';
             return '<button type="button" data-grp="'+gi+'" class="'+(GRP===String(gi)?'on':'')+'">'+badge+escH(g[0])+'</button>';}).join('')+
           '<button type="button" class="act" data-act="all">Everything on</button><button type="button" class="act" data-act="clear">Clear</button></div>'+
         '<div class="lybar">'+keys.map(chipHTML).join('')+'</div>'+
@@ -1259,7 +1294,7 @@ details.onpage[open]>summary::before{content:"\2212"}
       LYR.forEach(function(x){ var r=$('lyrCtl').querySelector('.lychip[data-row="'+x[0]+'"]'); if(r) r.classList.toggle('on',!!ON[x[0]]); });
     }
     drawBar();
-    Promise.all(CORKEY.map(function(r){return show(r[0],true);}).concat([show('brt',true),show('bqe',true)])).then(after);
+    Promise.all([show('pvzcor',true),show('pvzint',true),show('brt',true),show('bqe',true),show('pbike',true)]).then(after);
 
 
 
