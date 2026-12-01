@@ -1401,12 +1401,14 @@ details.onpage[open]>summary::before{content:"\2212"}
       function dPt(x,y,a){ var dx=(x-a[0])*FX, dy=(y-a[1])*FY; return Math.sqrt(dx*dx+dy*dy); }
       function dSeg(x,y,a,b){ var ax=(a[0]-x)*FX, ay=(a[1]-y)*FY, bx=(b[0]-x)*FX, by=(b[1]-y)*FY, vx=bx-ax, vy=by-ay, l=vx*vx+vy*vy, t=l?Math.max(0,Math.min(1,-(ax*vx+ay*vy)/l)):0, px=ax+t*vx, py=ay+t*vy; return Math.sqrt(px*px+py*py); }
       function dLines(x,y,g){ var m=1e9; g.coordinates.forEach(function(l){ for(var i=0;i<l.length-1;i++){ var d=dSeg(x,y,l[i],l[i+1]); if(d<m) m=d; } }); return m; }
-      var RL={cb6:'/cb6-logo-square.png',dot:'/site-icons/agencies/nyc-dot.png',cc:'/assets/crashcount-icon.png',bqe:'/assets/bqe/bqe-logo-square.jpg',mta:'/assets/map-icons/mta.png',sch:'/assets/map-icons/nyc-public-schools-logo.png',edc:'/site-icons/agencies/nycedc.png'};
+      var RL={cb6:'/cb6-logo-square.png',dot:'/site-icons/agencies/nyc-dot.png',cc:'/assets/crashcount-icon.png',bqe:'/assets/bqe/bqe-logo-square.jpg',mta:'/assets/map-icons/mta.png',sch:'/assets/map-icons/nyc-public-schools-logo.png',edc:'/site-icons/agencies/nycedc.png',citi:'/assets/map-icons/citibike.png'};
       function row(c,html,act,lg){ return '<div class="sprow">'+(lg?'<img class="splogo" src="'+RL[lg]+'" alt="">':'<i style="background:'+c+'"></i>')+'<div class="sx">'+html+'</div>'+(act?'<button type="button" data-act="'+act+'">Action '+act+' \u2193</button>':'')+'</div>'; }
-      function at(lat,lng,label){
-        Promise.all([pmaps(),named(),blocks(),dneeds(),slb()]).then(function(a){
+      function nrm(s){ return String(s||'').toUpperCase().replace(/(\d+)(ST|ND|RD|TH)\b/g,'$1').replace(/[^A-Z0-9]/g,''); }
+      function at(lat,lng,label,street){
+        Promise.all([pmaps(),named(),blocks(),dneeds(),slb(),trn(),fetch('/data/citibike_stations_cb6.geojson').then(function(r){return r.json();})]).then(function(a){
           var d=a[0], nm=a[1], x=lng, y=lat, rows=[], turn=[];
           var blk=null, bd=70; a[2].forEach(function(b){ var dd=dLines(x,y,{coordinates:b.g}); if(dd<bd){ bd=dd; blk=b; } });
+          if(street){ var sb=null, sd=130, want=nrm(street); a[2].forEach(function(b){ if(nrm(b.n)!==want) return; var dd=dLines(x,y,{coordinates:b.g}); if(dd<sd){ sd=dd; sb=b; } }); if(sb) blk=sb; }
           var PTS=[[x,y]];
           if(blk){ PTS=[]; blk.g.forEach(function(l){ for(var i=0;i<l.length-1;i++){ var n2=Math.max(1,Math.ceil(dSeg(l[i][0],l[i][1],l[i],l[i+1])+dPt(l[i][0],l[i][1],l[i+1])/15)); for(var s=0;s<=n2;s++){ PTS.push([l[i][0]+(l[i+1][0]-l[i][0])*s/n2, l[i][1]+(l[i+1][1]-l[i][1])*s/n2]); } } }); }
           if(HL){ try{ cb6Map.removeLayer(HL); }catch(e){} HL=null; }
@@ -1441,6 +1443,27 @@ details.onpage[open]>summary::before{content:"\2212"}
           var ints=CB6P.intersections.filter(function(x){ return PTS.some(function(q){return dPt(q[0],q[1],[x.lng,x.lat])<32;}); });
           if(ints.length){ rows.push(row('#2563eb','<b>Crashes since 2014 at this block\u2019s intersections.</b> '+ints.map(function(x){ return escH(stName(tc(x.n)))+': '+n(x.crashes)+' injury crash'+(x.crashes===1?'':'es')+', '+n(x.inj)+' injured'+(x.k?', '+x.k+' killed':''); }).join('. ')+'. <a href=\"https://crashcount.nyc/community-board/306/\" target=\"_blank\" rel=\"noopener\">CrashCount.nyc</a>','2.1','cc')); }
           else if(blk){ rows.push(row('#2563eb','<b>No injury crash recorded at this block\u2019s intersections since 2014.</b> <a href=\"https://crashcount.nyc/community-board/306/\" target=\"_blank\" rel=\"noopener\">CrashCount.nyc</a>','','cc')); }
+          if(blk){
+            var TR=a[5], CITI=a[6];
+            function gl(g){ return g.type==='LineString'?{coordinates:[g.coordinates]}:g; }
+            function along(f,tol){ var g=gl(f.geometry), c=0; PTS.forEach(function(q){ if(dLines(q[0],q[1],g)<tol) c++; }); return c>=Math.max(1,PTS.length*0.5); }
+            var bk={}; TR.bike.features.forEach(function(f){ var p=f.properties||{}; if(p.status&&p.status!=='Current') return; if(!along(f,14)) return;
+              [p.ft_facilit,p.tf_facilit].forEach(function(v){ if(v) bk[v]=1; }); if(p.grnwy) bk.Greenway=1; });
+            var kinds=Object.keys(bk);
+            var KN={'Protected':'protected lane','Conventional':'painted lane','Conventional Buffered':'painted lane with a buffer','Curbside':'curbside painted lane','Curbside Buffered':'curbside lane with a buffer','Shared':'shared lane, marked with sharrows','Signed Route':'signed route, no lane','Greenway':'greenway','Sidewalk':'path on the sidewalk','Ped Plaza':'through a pedestrian plaza'};
+            if(kinds.length) rows.push(row('#1d4ed8','<b>Bike route on this block:</b> '+kinds.map(function(k2){return escH(KN[k2]||k2.toLowerCase());}).join('; ')+'. The plan widens and hardens protected lanes and fills gaps in the network.','4.1','dot'));
+            else rows.push(row('#6b7280','<b>No bike lane on this block.</b> The plan aims to put 75% of New Yorkers within a 90-second ride of a high-comfort route by 2031.','4.1','dot'));
+            var tk={}; TR.truck.features.forEach(function(f){ if(along(f,14)) tk[String((f.properties||{}).routetype||'')]=1; });
+            var tkk=Object.keys(tk).filter(Boolean);
+            if(tkk.length) rows.push(row('#0d9488','<b>Truck route: '+escH(tkk.join(' and ').toLowerCase())+'.</b> '+(tk.Through?'Through routes carry trucks crossing the borough. ':'')+(tk.Local?'Local routes are for trucks with a delivery in the area. ':'')+'The plan redesigns truck routes for safety and aims to cut daytime truck miles on local residential streets. <a href="/truckroutes/">Truck routes map</a>','7.3','dot'));
+            var br={}; TR.bus.features.forEach(function(f){ var p=f.properties||{}; if(br[p.route_short_name]) return; if(along(f,16)) br[p.route_short_name]=1; });
+            var stops=TR.busstops.features.filter(function(f){ var c=f.geometry.coordinates; return PTS.some(function(q){return dPt(q[0],q[1],c)<24;}); });
+            var brk=Object.keys(br).sort();
+            if(brk.length||stops.length){ var sn={}; stops.forEach(function(f){ sn[tc(f.properties.stop_name)]=1; });
+              rows.push(row('#2563eb','<b>Buses on this block:</b> '+(brk.length?escH(brk.join(', ')):'none run along it')+'.'+(stops.length?(' Stop'+(Object.keys(sn).length===1?'':'s')+': '+escH(Object.keys(sn).join(', '))+'.'):'')+' The plan: faster buses on priority corridors, and seating, shelter and real-time arrivals at every stop.','3.3','mta')); }
+            var docks=CITI.features.filter(function(f){ var c=f.geometry.coordinates; return PTS.some(function(q){return dPt(q[0],q[1],c)<30;}); });
+            if(docks.length) rows.push(row('#0072CE','<b>Citi Bike dock:</b> '+escH(docks.map(function(f){return f.properties.name;}).join(', '))+'. The plan adds 2,000 public bike racks a year and 500 secure bike parking facilities.','4.4','citi'));
+          }
           if(hit.vzint){ rows.push(row('#f47920','<b>At a Vision Zero Priority Intersection</b> on the plan&rsquo;s new list. DOT says priority intersections get hardened daylighting or better.'+pgl(33),'2.2','dot')); turn.push('pvzint'); }
           if(hit.vzcor){ rows.push(row('#08688c','<b>On or beside a Vision Zero Priority Corridor</b> on the plan&rsquo;s new list. Safety treatments on every one by the end of 2029.'+pgl(33),'2.1','dot')); turn.push('pvzcor'); }
           if(hit.vzarea){ rows.push(row('#7fc8d6','<b>Inside a Vision Zero Priority Area,</b> where deaths and severe injuries are most concentrated in Brooklyn.'+pgl(33),'2.1','dot')); turn.push('pvzarea'); }
@@ -1482,7 +1505,7 @@ details.onpage[open]>summary::before{content:"\2212"}
           var f=(g.features||[])[0];
           if(!f){ var el=$('spCard'); el.hidden=false; el.innerHTML='<div class="st">No match for &ldquo;'+escH(q)+'&rdquo;</div><div class="ss">Try a house number and street, like 250 Baltic Street</div>'; return; }
           var c=f.geometry.coordinates; try{ cb6Map.setView([c[1],c[0]],16); }catch(e){}
-          at(c[1],c[0],f.properties.label?String(f.properties.label).replace(/, New York, NY, USA$/,''):q);
+          at(c[1],c[0],f.properties.label?String(f.properties.label).replace(/, New York, NY, USA$/,''):q,f.properties.street);
         });
       });
       window.SPAT=at;
