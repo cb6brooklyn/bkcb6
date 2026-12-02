@@ -77,6 +77,9 @@ PINJS = ('<!--apps-pins--><style>.apin{display:flex;flex-direction:column;align-
          'L.marker([a.lat,a.lng],{zIndexOffset:1000,icon:L.divIcon({className:"",html:\'<div class="apin"><img src="/site-icons/agencies/lpc-seal.png" alt="Landmarks Preservation Commission"><div class="lb">\'+t(a.a)+\'</div></div>\',iconSize:[200,84],iconAnchor:[100,84],popupAnchor:[0,-80]})})'
          '.addTo(map).bindPopup(\'<div style="font-family:DM Sans,sans-serif;font-size:.86rem;line-height:1.4"><b>\'+t(a.a)+\'</b><br>Current application, under review by CB6<br>\'+t(a.w)+\'<br><a href="/\'+a.s+\'/" style="color:#0d1b4b;font-weight:700">Application page →</a></div>\')})}go()})();</script><!--/apps-pins-->')
 
+LABELJS = ('<!--hd-label--><style>.hdlab{background:#953f28;color:#fff;font:700 15px/1.2 "DM Sans",sans-serif;padding:6px 12px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid #fff;display:inline-block;max-width:70vw;white-space:normal;text-align:center}</style>'
+           '<script>(function(){function go(){if(typeof map==="undefined"||!window.L)return setTimeout(go,300);var n=(document.querySelector("header h1")||{}).textContent||"";var C=L.Control.extend({options:{position:"topright"},onAdd:function(){var d=L.DomUtil.create("div","hdlab");d.textContent=n;return d}});new C().addTo(map)}go()})();</script><!--/hd-label-->')
+
 # ---------- data ----------
 lpc = json.load(open(os.path.join(ROOT, 'app/data/civic/lpc-permits.json')))
 slugs = {}
@@ -142,6 +145,8 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html')))
         t = t.replace('</body>', '<!--apps-data--><!--/apps-data-->\n' + JS + '\n</body>', 1)
     if '<div class="sgn">' in t:
         t, _ = cut(t, '<div class="sgn">')
+    if '<!--hd-label-->' not in t:
+        t = t.replace('</body>', LABELJS + '\n</body>', 1)
     if '<!--apps-pins-->' not in t:
         t = t.replace('</body>', PINJS + '\n</body>', 1)
     # data, every run
