@@ -68,6 +68,15 @@ if(L.length>N)h+='<button type="button" id="amore">Show all '+L.length+'</button
 box.innerHTML=h;var b=document.getElementById("amore");if(b)b.onclick=function(){N=L.length;draw();};}
 q.oninput=function(){N=25;draw();};draw();})();</script>'''
 
+PINJS = ('<!--apps-pins--><style>.apin{display:flex;flex-direction:column;align-items:center;cursor:pointer}'
+         '.apin img{width:44px;height:44px;border-radius:9px;border:3px solid #953f28;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}'
+         '.apin .lb{margin-top:3px;background:#953f28;color:#fff;font:700 12px/1.25 "DM Sans",sans-serif;padding:3px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35)}'
+         '.apin:after{content:"";border-left:7px solid transparent;border-right:7px solid transparent;border-top:8px solid #953f28;margin-top:-1px}</style>'
+         '<script>(function(){function go(){if(typeof map==="undefined"||!window.L){return setTimeout(go,300)}'
+         'var N=(window.APPS||{}).n||[];N.forEach(function(a){var t=function(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;"}[c]})};'
+         'L.marker([a.lat,a.lng],{zIndexOffset:1000,icon:L.divIcon({className:"",html:\'<div class="apin"><img src="/site-icons/agencies/lpc-seal.png" alt="Landmarks Preservation Commission"><div class="lb">\'+t(a.a)+\'</div></div>\',iconSize:[200,84],iconAnchor:[100,84],popupAnchor:[0,-80]})})'
+         '.addTo(map).bindPopup(\'<div style="font-family:DM Sans,sans-serif;font-size:.86rem;line-height:1.4"><b>\'+t(a.a)+\'</b><br>Current application, under review by CB6<br>\'+t(a.w)+\'<br><a href="/\'+a.s+\'/" style="color:#0d1b4b;font-weight:700">Application page →</a></div>\')})}go()})();</script><!--/apps-pins-->')
+
 # ---------- data ----------
 lpc = json.load(open(os.path.join(ROOT, 'app/data/civic/lpc-permits.json')))
 slugs = {}
@@ -81,6 +90,7 @@ for r in lpc:
     if r.get('hd'): lothd[(str(r['bl']).lstrip('0'), str(r['lt']).lstrip('0'))][r['hd']] += 1
 app_by_lot = {}
 cb6 = collections.defaultdict(list)
+current = collections.defaultdict(list)
 for slug, lots in PAGES.items():
     p = os.path.join(ROOT, slug, 'index.html')
     if not os.path.exists(p): continue
@@ -92,8 +102,14 @@ for slug, lots in PAGES.items():
     dates = re.findall(r'data-from="(\d{12,})"', t)
     import datetime
     v = datetime.datetime.fromtimestamp(max(int(d) for d in dates) / 1000, datetime.timezone.utc).strftime('%Y-%m-%d') if dates else ''
+    cur = None
+    if re.search(r'<div class="okb rv"><h3>Under review', t):
+        ll = re.search(r'var LAT=([-\d.]+),LNG=([-\d.]+)', t)
+        if ll: cur = dict(s=slug, a=addr, w=work, lat=float(ll.group(1)), lng=float(ll.group(2)))
     for b, l in lots:
         app_by_lot['3' + b.zfill(5) + l.zfill(4)] = slug
+        c0 = lothd.get((b, l))
+        if cur and c0: current[c0.most_common(1)[0][0]].append(cur)
         c = lothd.get((b, l))
         if c:
             cb6[c.most_common(1)[0][0]].append(dict(s=slug, a=addr, o=outcome, w=work, v=v, p=slugs.get('3' + b.zfill(5) + l.zfill(4), '')))
@@ -124,6 +140,10 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html')))
         t = t[:we] + '\n<section id="homes"><h2>Homes and LPC records in the ' + e(name) + '</h2>' + summ + wider + '</section>\n' + t[we:]
         t = t.replace('</head>', CSS + '</head>', 1)
         t = t.replace('</body>', '<!--apps-data--><!--/apps-data-->\n' + JS + '\n</body>', 1)
+    if '<div class="sgn">' in t:
+        t, _ = cut(t, '<div class="sgn">')
+    if '<!--apps-pins-->' not in t:
+        t = t.replace('</body>', PINJS + '\n</body>', 1)
     # data, every run
     L = []
     for r in lpc:
@@ -133,7 +153,7 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html')))
                       p=slugs.get(k, ''), s=app_by_lot.get(k, '')))
     L.sort(key=lambda r: (r['i'] or r['r']), reverse=True)
     C = sorted(cb6.get(name, []), key=lambda r: r['v'], reverse=True)
-    data = '<!--apps-data--><script>window.APPS=' + json.dumps({'c': C, 'l': L}, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/') + ';</script><!--/apps-data-->'
+    data = '<!--apps-data--><script>window.APPS=' + json.dumps({'c': C, 'l': L, 'n': current.get(name, [])}, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/') + ';</script><!--/apps-data-->'
     t = re.sub(r'<!--apps-data-->.*?<!--/apps-data-->', lambda m: data, t, count=1, flags=re.S)
     open(f, 'w').write(t)
     print(os.path.basename(os.path.dirname(f)), 'cb6 pages', len(C), 'lpc decisions', len(L))
