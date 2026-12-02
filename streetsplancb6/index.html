@@ -585,6 +585,11 @@ details.lymorew .lybar{padding:6px 0!important}
 details.grpmore{display:contents}
 details.grpmore>summary{list-style:none;flex:none;border:1.5px dashed var(--border);background:#fff;border-radius:16px;padding:6px 12px;font-family:'DM Mono',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);cursor:pointer}
 details.grpmore>summary::-webkit-details-marker{display:none}
+.maplab{display:flex;align-items:center;gap:5px;box-sizing:border-box;background:#fff;border:1.5px solid;border-radius:6px;padding:2px 5px;font-family:'DM Sans',sans-serif;font-size:10px;font-weight:700;line-height:12px;color:#0d1b4b;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap;overflow:hidden}
+.maplab img{width:14px;height:14px;flex:none;border-radius:3px;object-fit:contain}
+.maptip{margin:8px auto -36px!important;font-size:.7rem!important;padding:5px 11px!important}
+.jump{gap:3px!important;padding:6px!important}
+.jump a{font-size:.58rem!important;padding:6px 2px!important;min-width:0}
 .pgr{padding:14px 0;border-top:1px solid var(--border)}
 .pgr:first-child{border-top:0}
 .pgp{display:inline-block;font-family:'DM Mono',monospace;font-size:.66rem;font-weight:700;background:var(--navy);color:#fff;border-radius:12px;padding:3px 10px;text-decoration:none}
@@ -646,15 +651,15 @@ details.grpmore>summary::-webkit-details-marker{display:none}
   </a>
   <p class="uxintro">What the City&rsquo;s new street plan means for your block, and where CB6 stands on it.</p>
   <nav class="jump" id="jump" aria-label="Jump to">
-    <a href="#spFind">Map</a><a href="#story">At a glance</a><a href="#foldNeeds">CB6 + the plan</a><a href="#explore">28 actions</a><a href="#foldLaws">Laws</a><a href="#onpage">Everything</a>
+    <a href="#spFind">Map</a><a href="#story">Summary</a><a href="#foldNeeds">CB6</a><a href="#explore">Actions</a><a href="#foldLaws">Laws</a><a href="#onpage">Menu</a>
   </nav>
   <form class="spfind" id="spFind" autocomplete="off">
     <input id="spQ" type="search" placeholder="Search an address, or tap any block" aria-label="Search an address in CB6">
     <button type="submit">Search</button>
   </form>
   <div class="mapnote" id="vzKey">&nbsp;</div>
+  <div class="maptip" id="mapTip">Tap any street for what the plan means there</div>
   <div id="cb6Map"></div>
-  <div class="maptip" id="mapTip">Tap any street to see what the plan means for that block</div>
   <div class="spcard" id="spCard" hidden></div>
   <section class="story" id="story" aria-label="The Streets Plan in CB6 at a glance">
     <div class="sb-top">
@@ -1234,18 +1239,23 @@ details.grpmore>summary::-webkit-details-marker{display:none}
     var cb6f=CDG.features;
     L.geoJSON({type:'FeatureCollection',features:cb6f},{style:{color:'#0d1b4b',weight:2.5,fillColor:'#f47920',fillOpacity:.06}}).addTo(cb6Map);
     var BASE={}, CORKEY=[], INTKEY=[];
+    function mapLabel(lat,lng,text,color,logo,w,ax,ay){
+      var lines=String(text).split('|'), h=lines.length*12+7; ax=(ax==null)?.5:ax; ay=(ay==null)?.5:ay;
+      return L.marker([lat,lng],{icon:L.divIcon({className:'vzico',html:'<span class="maplab" style="border-color:'+color+';width:'+w+'px;height:'+h+'px">'+(logo?'<img src="'+logo+'" alt="">':'')+'<span>'+lines.map(escH).join('<br>')+'</span></span>',iconSize:[w,h],iconAnchor:[w*ax,h*ay]})});
+    }
     BASE.deaths=L.layerGroup();
     cb6cors.forEach(function(c,i){
       var k='cor'+i; CORKEY.push([k,corName(c),c]);
       BASE[k]=L.layerGroup();
     });
-    fetch('/data/vzr/priority-corridors.geojson').then(function(r){return r.json();}).then(function(g){
+    fetch('/data/streetsplan/cb6-corridors.geojson').then(function(r){return r.json();}).then(function(g){
       CORG=g;
       CORKEY.forEach(function(row){
         var k=row[0], c=row[2];
         var fs=g.features.filter(function(f){return f.properties.cd.indexOf('306')>-1 && f.properties.name===c.name;});
-        L.geoJSON({type:'FeatureCollection',features:fs},{style:{color:'#f47920',weight:5,opacity:.9},
+        L.geoJSON({type:'FeatureCollection',features:fs},{style:{color:'#f47920',weight:4,opacity:.95},
           onEachFeature:function(f,l){ l.bindTooltip('<b>'+esc(full(c))+'</b><br>'+c.mi.toFixed(2)+' mi in CB6',{sticky:true,className:'vz-tip'}); }}).addTo(BASE[k]);
+        if(fs[0]){ var nm=row[1], LP={'Court Street':[40.6858,-73.9942],'5 Avenue':[40.6752,-73.9814],'9 Street':[40.6722,-73.9925],'Atlantic Avenue':[40.6925,-73.9962]}[c.name]||[fs[0].properties.ly,fs[0].properties.lx]; mapLabel(LP[0],LP[1],nm,'#f47920',null,Math.round(nm.length*5.7+14)).bindTooltip('<b>'+esc(full(c))+'</b><br>One of Brooklyn’s most dangerous streets. The plan redesigns it by the end of 2029.',{sticky:true,className:'vz-tip'}).addTo(BASE[k]); }
       });
     });
     cb6.assets.intersections.forEach(function(x,i){
@@ -1369,6 +1379,7 @@ details.grpmore>summary::-webkit-details-marker{display:none}
         if(k==='ltn'){
           L.geoJSON({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[d.ltn.ring.concat([d.ltn.ring[0]])]}},{style:{color:'#7c3aed',weight:3,opacity:.95,fillColor:'#7c3aed',fillOpacity:.16},
             onEachFeature:function(f,l){ l.bindTooltip('<b>Gowanus Low Traffic Neighborhood pilot area</b><br>Baltic Street to 2nd Place, Smith Street to 3rd Avenue, as CB6 proposed on November 12, 2025',{sticky:true,className:'vz-tip'}); }}).addTo(g);
+          mapLabel(40.6806,-73.98968,'Low Traffic|Neighborhood','#7c3aed',null,78).bindTooltip('<b>Gowanus Low Traffic Neighborhood</b><br>The area CB6 proposed on November 12, 2025',{sticky:true,className:'vz-tip'}).addTo(g);
         } else {
           d.points.forEach(function(p){
             var ic;
@@ -1421,19 +1432,18 @@ details.grpmore>summary::-webkit-details-marker{display:none}
         var SEC={north:['BQE North, state-owned','#2563eb'],central:['BQE Central, city-owned','#be123c'],south:['BQE South, state-owned','#0f766e']};
         var fs=d.features.filter(function(f){var p=f.properties;return p.k==='main'&&SEC[p.sec]&&(p.cd==='302'||p.cd==='306'||p.cd==='307');});
         var gg=L.layerGroup(), fc={type:'FeatureCollection',features:fs};
-        L.geoJSON(fc,{interactive:false,style:function(){return {color:'#fff',weight:9,opacity:.95};}}).addTo(gg);
-        L.geoJSON(fc,{style:function(f){return {color:SEC[f.properties.sec][1],weight:4.5,opacity:1};},
+        L.geoJSON(fc,{interactive:false,style:function(){return {color:'#fff',weight:6.5,opacity:.95};}}).addTo(gg);
+        L.geoJSON(fc,{style:function(f){return {color:SEC[f.properties.sec][1],weight:3.5,opacity:1};},
           onEachFeature:function(f,l){ l.bindTooltip('<b>'+SEC[f.properties.sec][0]+'</b><br>Reconnecting Communities corridor in the Streets Plan',{sticky:true,className:'vz-tip'}); }}).addTo(gg);
-        L.marker([40.6872,-74.0001],{icon:L.divIcon({className:'vzico',html:'<img src="/assets/bqe/bqe-logo.jpg" alt="" style="height:26px;width:auto;border-radius:5px;background:#fff;padding:2px;box-shadow:0 1px 4px rgba(0,0,0,.35)">',iconSize:[54,30],iconAnchor:[27,15]})}).bindTooltip('<b>BQE</b><br>Reconnecting Communities corridor',{sticky:true,className:'vz-tip'}).addTo(gg);
+        mapLabel(40.6838,-74.0068,'BQE','#0f766e','/assets/bqe/bqe-logo-square.jpg',54).bindTooltip('<b>Brooklyn-Queens Expressway</b><br>Reconnecting Communities corridor in the Streets Plan',{sticky:true,className:'vz-tip'}).addTo(gg);
         return gg; });
       if(k==='brt') return fetch('/data/streetsplan/cb6-named.geojson').then(function(r){return r.json();}).then(function(d){
         var fs=d.features.filter(function(f){return f.properties.k===k;});
         var tip=k==='brt'?'<b>Flatbush Avenue</b><br>Bus Rapid Transit, full corridor built by 2030':'<b>BQE and Gowanus Expressway</b><br>Reconnecting Communities corridor';
         var gg=L.layerGroup();
-        L.geoJSON({type:'FeatureCollection',features:fs},{style:function(){return {color:k==='brt'?'#0039A6':'#111827',weight:k==='brt'?6:4,opacity:.95};},
+        L.geoJSON({type:'FeatureCollection',features:fs},{style:function(){return {color:k==='brt'?'#0039A6':'#111827',weight:k==='brt'?5:4,opacity:.95};},
           onEachFeature:function(f,l){ l.bindTooltip(tip,{sticky:true,className:'vz-tip'}); }}).addTo(gg);
-        var mp=k==='brt'?[40.6797,-73.9743]:[40.6872,-74.0001];
-        L.marker(mp,{icon:L.divIcon({className:'vzico',html:'<img src="'+(k==='brt'?'/assets/map-icons/mta.png':'/assets/bqe/bqe-logo.jpg')+'" alt="" style="height:26px;width:auto;border-radius:5px;background:#fff;padding:2px;box-shadow:0 1px 4px rgba(0,0,0,.35)">',iconSize:k==='brt'?[30,30]:[54,30],iconAnchor:k==='brt'?[15,15]:[27,15]})}).bindTooltip(tip,{sticky:true,className:'vz-tip'}).addTo(gg);
+        mapLabel(40.6815,-73.9662,'Flatbush Ave|Bus Rapid Transit','#0039A6','/assets/map-icons/mta.png',118).bindTooltip(tip,{sticky:true,className:'vz-tip'}).addTo(gg);
         return gg; });
       if(k==='sammy') return fetch('/data/cb6-sammys-15mph.geojson').then(function(r){return r.json();}).then(function(d){
         return L.geoJSON(d,{style:function(){return {color:'#27ae60',weight:3,opacity:.9};},onEachFeature:function(f,l){
