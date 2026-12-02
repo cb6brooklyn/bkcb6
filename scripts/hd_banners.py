@@ -58,6 +58,7 @@ JS = ('<script>(function(){var G=' + json.dumps(GROUPS) + ';'
       'w.innerHTML="<summary><span class=\\"bt\\">"+g.t+"</span><span class=\\"bb\\">"+g.b+"</span><span class=\\"bm\\">See more</span></summary><div class=\\"gin\\"></div>";'
       'M[0].parentNode.insertBefore(w,M[0]);var gin=w.querySelector(".gin");M.forEach(function(d){gin.appendChild(d)});'
       'w.addEventListener("toggle",function(){w.querySelector(".bm").textContent=w.open?"See less":"See more"})});'
+      'var f=document.querySelector("details.bng");if(f&&!document.getElementById("morehd")){var h=document.createElement("section");h.id="morehd";h.style.cssText="margin:34px 15px 0";h.innerHTML="<h2 class=\\"sec\\" style=\\"margin:0\\">Learn more</h2>";f.parentNode.insertBefore(h,f)}'
       '[].forEach.call(document.querySelectorAll("details"),function(d){if(d.classList.contains("bng")||d.classList.contains("hd")||d.classList.contains("nowd")||d.closest("#dists"))return;d.classList.add("rw")})}'
       'function start(){setTimeout(go,0)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();setTimeout(go,700)})();</script>')
 
