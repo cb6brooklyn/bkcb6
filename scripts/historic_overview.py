@@ -104,10 +104,13 @@ CSS = ('<style id="now-css">#now .cur{background:#fff;border:1px solid #e2dfd6;b
        '.apin .lb{margin-top:2px;background:rgba(149,63,40,.92);color:#fff;font:700 10px/1.2 "DM Sans",sans-serif;padding:2px 7px;border-radius:5px;white-space:nowrap;text-align:center}'
        '.apin .lb{display:none}.zin .apin .lb{display:block}.apin .lb small{display:block;font:600 9px/1.2 "DM Mono",monospace;text-transform:uppercase}'
        '.secd{background:#fff;border:1px solid #e2dfd6;border-radius:10px;margin:10px 15px;padding:0 14px}.secd>summary{list-style:none;cursor:pointer;padding:13px 30px 13px 0;position:relative;font:700 1.05rem "DM Sans",sans-serif;color:#06024D}.secd>summary::-webkit-details-marker{display:none}.secd>summary:after{content:"+";position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:1.3rem;color:#953f28}.secd[open]>summary:after{content:"\\2212"}.secd[open]{padding-bottom:12px}'
+       '#dists{margin:14px 15px}#dists .dl{padding-bottom:0 !important;margin-bottom:0}#dists .hd[open]>summary b:after{content:"  \\2212"}#dists .hd:not([open])>summary b:after{content:"  +"}'
+       '#dists .extl{margin:16px 0 4px !important;font:700 .72rem "DM Sans",sans-serif !important;letter-spacing:.08em;text-transform:uppercase;color:#7a2f1c}'
+       '#dists .hd.sub{margin:6px 0;border-color:#d9c6bf}#dists .hd.sub>summary{background:#c98a78}#dists .hd.sub>summary b{font-size:.98rem;padding:6px 12px 8px}'
        '@media(max-width:520px){#now .htl li{min-width:74px;font-size:.66rem}}</style>')
 
 MAPJS = r'''<script>(function(){function go(){if(typeof map==="undefined"||typeof DIST==="undefined"||!window.L)return setTimeout(go,300);
-if(typeof SGN!=="undefined")SGN.length=0;if(typeof sgnOn!=="undefined")sgnOn.forEach(function(m){map.removeLayer(m)});var NOW=window.HDNOW||[],AL=window.APPLOT||{},PS={},T=function(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+if(typeof openD!=="undefined"){var _o=openD;openD=function(slug){var d=document.getElementById('s-'+slug);var pp=d&&d.parentNode&&d.parentNode.closest?d.parentNode.closest('details.hd'):null;if(pp){pp.open=true;if(typeof load==='function')load(pp)}_o(slug)};window.openD=openD}if(typeof SGN!=="undefined")SGN.length=0;if(typeof sgnOn!=="undefined")sgnOn.forEach(function(m){map.removeLayer(m)});var NOW=window.HDNOW||[],AL=window.APPLOT||{},PS={},T=function(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 fetch("/lpc/slugs.json").then(function(r){return r.json()}).then(function(d){PS=d}).catch(function(){});
 /* district layers: rebuild with signs; extensions merge into their district until zoomed in or tapped */
 var polys={},exts=[],extOn=false;map.eachLayer(function(l){if(l instanceof L.Marker&&l.getElement&&l.getElement()&&l.getElement().querySelector(".lbl"))map.removeLayer(l)});
@@ -148,6 +151,33 @@ map.on("click",function(ev){geo("https://geosearch.planninglabs.nyc/v2/reverse?s
 SECJS = r'''<script>(function(){function wrap(title,nodes,ref){var d=document.createElement("details");d.className="secd";var sm=document.createElement("summary");sm.textContent=title;d.appendChild(sm);ref.parentNode.insertBefore(d,ref);nodes.forEach(function(n){d.appendChild(n)})}
 var ld=document.querySelector(".lead");if(ld&&!ld.closest(".secd"))wrap("What a historic district is",[ld],ld);
 [].slice.call(document.querySelectorAll("h2.sec")).forEach(function(h){if(h.closest("#now")||h.closest(".secd")||/^The districts$/.test(h.textContent.trim()))return;var ns=[],n=h.nextSibling;while(n&&!(n.nodeType===1&&(n.matches("h2.sec")||n.id==="map")))  {ns.push(n);n=n.nextSibling}wrap(h.textContent,ns,h);h.parentNode.removeChild(h)})})();</script>'''
+
+# ---------- districts list: right under the map, three districts, extensions inside their district ----------
+def districts_list(t):
+    hs = t.find('<h2 class="sec">The districts</h2>')
+    if hs < 0: return t
+    ds = t.find('<div class="dl">', hs); de = block(t, ds)
+    dl = t[ds:de]
+    se = t.find('<section id="dists">')
+    if se >= 0 and se < hs:
+        t = t[:se] + t[block(t, se):]
+    else:
+        t = t[:hs] + t[de:]
+    if 'class="hd sub"' not in dl:
+        items = {}
+        for m in re.finditer(r'<details class="hd" id="s-([a-z0-9-]+)"', dl):
+            items[m.group(1)] = dl[m.start():block(dl, m.start())]
+        out = []
+        for slug, h in items.items():
+            if 'extension' in slug: continue
+            subs = [items[k].replace('<details class="hd"', '<details class="hd sub"', 1) for k in items if k.startswith(slug + '-extension')]
+            if subs:
+                h = h[:h.rfind('</div></details>')] + '<p class="extl">Extensions</p>' + ''.join(subs) + '</div></details>'
+            out.append(h)
+        dl = '<div class="dl">' + ''.join(out) + '</div>'
+    sec = '<section id="dists"><h2 class="sec">The districts</h2>' + dl + '</section>'
+    me = block(t, t.find('<div id="map">', t.find('<!--map-moved-->')))
+    return t[:me] + '\n' + sec + t[me:]
 # ---------- write ----------
 t = re.sub(r'<section id="now">.*?</section>\n', '', t, flags=re.S)
 t = re.sub(r'<style id="now-css">.*?</style>', '', t, flags=re.S)
@@ -160,6 +190,7 @@ if '<!--map-moved-->' not in t:
     t = t[:mi] + t[me:]
     ni = block(t, t.find('<section id="now">'))
     t = t[:ni] + '\n<!--map-moved-->' + mp + t[ni:]
+t = districts_list(t)
 t = t.replace('</head>', CSS + '</head>', 1)
 data = ('<!--hd-now--><script>window.HDNOW=' + json.dumps([{k: c[k] for k in ('slug', 'addr', 'when', 'lat', 'lng')} for c in cards], ensure_ascii=False)
         + ';window.APPLOT=' + json.dumps(APPLOT) + ';</script>' + MAPJS + SECJS + '<!--/hd-now-->\n')
