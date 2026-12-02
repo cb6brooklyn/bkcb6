@@ -148,10 +148,19 @@ def build(app):
             head, kids, n, sk = v
         new.append({'gen': 'dir', 'kind': 'node', 'fold': True, 'open': False, 'id': 'dir-' + (sk + '-' if sk else '') + re.sub(r'[^a-z0-9]+', '-', head.lower()).strip('-'),
                     'title': head if n == 1 or head in NOCOUNT else '%s · %s' % (head, '{:,}'.format(n)), **({'icon': 'logo:cb306'} if head == 'Brooklyn Community Board 6' else {}),
-                    'node': {'type': 'v', 'spacing': 8, 'children': kids}})
+                    'node': {'type': 'v', 'spacing': 8, 'children': ([row('Map of BKCB6 community groups', 'node:dirmap-cb6-groups')] if app == 'cb6' and head == 'BKCB6 community groups' else []) + kids}})
     i = next((k + 1 for k, p in enumerate(keep) if p.get('id') == 'survey-button'), 0)
     S['screens']['directory'] = keep[:i] + new + keep[i:]
     nodes['dirmap'] = dirmap(app)
+    if app == 'cb6':
+        nodes['dirmap-cb6-groups'] = groupsmap()
+        cats = set(group_cats())
+        for lid in T:
+            if not lid.startswith('dir-cb6-groups-') or lid.endswith('-all'): continue
+            cat = titles.get(lid, {}).get('title')
+            n_ = nodes.get('dirl-' + lid)
+            if cat in cats and n_ and not (n_['children'] and n_['children'][0].get('type') == 'map'):
+                n_['children'] = [catmap(cat)] + n_['children']
     # written compact: the narrowing screens make this a big file, and every phone downloads it
     open(sf, 'w', encoding='utf-8').write(json.dumps(S, ensure_ascii=False, separators=(',', ':')) + '\n')
     return len(new) - 1
@@ -191,11 +200,35 @@ def mapfile(app):
             if not k:
                 k = {'Schools': 'schools-', 'Community groups': 'groups-', 'Local businesses': 'biz-',
                      'Schools, parks and facilities': 'places-', 'Business improvement districts': 'groups-'}.get(g, 'groups-') + b
+        props = {'k': k, 'c': cover[dest], 'd': dest}
+        if k == 'cb6-groups' and g == 'Community groups' and p.get('topic'): props['t'] = p['topic']   # its category, for the community groups map
         feats.append({'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [round(p['lng'], 6), round(p['lat'], 6)]},
-                      'properties': {'k': k, 'c': cover[dest], 'd': dest}})
+                      'properties': props})
     os.makedirs(P('app/data/civic/directory-map'), exist_ok=True)
     json.dump({'type': 'FeatureCollection', 'features': feats}, open(P('app/data/civic/directory-map', app + '.geojson'), 'w'), separators=(',', ':'))
     return {f['properties']['k'] for f in feats}, len(feats)
+
+def group_cats():
+    """The categories BKCB6 community groups are pinned under, in the Directory's order."""
+    fc = json.load(open(P('app/data/civic/directory-map', 'cb6.geojson')))['features']
+    have = {x['properties'].get('t') for x in fc if x['properties'].get('k') == 'cb6-groups'} - {None}
+    order = next((x['topics'] for x in json.load(open(P('app/data/civic/orgs/orgs-profiles.json'), encoding='utf-8')).get('groups', []) if x['name'] == 'Community groups'), [])
+    return [t for t in order if t in have] + sorted(have - set(order))
+
+def group_layer(cat, on=True, size=34):
+    return {'id': 'g-' + re.sub(r'[^a-z0-9]+', '-', cat.lower()).strip('-'), 'title': cat, 'on': on, 'file': 'civic/directory-map/cb6.geojson',
+            'where': {'k': 'cb6-groups', 't': cat}, 'pin': {'style': 'image', 'image': 'civic/icons/{c}.png', 'size': size, 'corner': 4}, 'dest': '{d}'}
+
+def groupsmap():
+    """BKCB6 community groups on a map: an address search and a switch for every category."""
+    m = {'type': 'map', 'height': 'full', 'corner': 0, 'center': [40.676, -73.995], 'distance': 9000, 'search': True, 'searchScope': '306',
+         'toggles': True, 'layers': [group_layer(c) for c in group_cats()]}
+    return {'type': 'v', 'title': 'Map of BKCB6 community groups', 'scroll': False, 'spacing': 0, 'children': [m, {'type': 'v', 'height': 96, 'children': []}]}
+
+def catmap(cat):
+    """The small map at the top of one category's screen: that category's groups, each pinned with its logo."""
+    return {'type': 'map', 'height': 260, 'corner': 12, 'center': [40.676, -73.995], 'distance': 9000, 'search': True, 'searchScope': '306',
+            'toggles': False, 'layers': [group_layer(cat)]}
 
 def dirmap(app):
     ks, n = MAPKS[app]
