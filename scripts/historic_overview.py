@@ -59,15 +59,15 @@ def card(c):
             f'<a class="cgo" href="/{c["slug"]}/">Application page, presentation, Zoom and comment form →</a></div>')
 
 DASH = ('<section id="now"><h2 class="sec">Now before CB6</h2><div class="dash">'
-        + (''.join(card(c) for c in cards) if cards else '<p class="none">No landmarks applications in a historic district are before CB6 right now.</p>')
-        + '<div class="how"><b>How an application moves</b><ol>'
+        + (('<details class="nowd"><summary><b>' + str(len(cards)) + (' applications' if len(cards) != 1 else ' application') + '</b><span>' + ' · '.join(e(c['addr']) for c in cards) + '</span><span class="sw">' + e(re.sub(r'<[^>]+>', '', cards[0]['when']).split(' · ')[0]) + '</span></summary>' + ''.join(card(c) for c in cards) + '</details>') if cards else '<p class="none">No landmarks applications in a historic district are before CB6 right now.</p>')
+        + '<details class="how"><summary>How an application moves</summary><ol>'
         '<li><b>Filed with Landmarks.</b> The owner applies to the Landmarks Preservation Commission (LPC).</li>'
         '<li><b>CB6 committee.</b> Work that needs a Certificate of Appropriateness comes to CB6\'s Landmarks, Land Use &amp; Housing Committee. The applicant presents and the public can comment. The committee votes on a recommendation.</li>'
         '<li><b>CB6 Full Board.</b> The board votes and sends CB6\'s recommendation to the LPC.</li>'
-        '<li><b>LPC decides.</b> The LPC holds a public hearing and approves, approves with changes, or denies.</li></ol></div>'
-        '<div class="how"><b>What the map shows</b><p>CB6\'s boundary in dark blue and its historic districts in brown, each marked with its Landmarks sign. '
+        '<li><b>LPC decides.</b> The LPC holds a public hearing and approves, approves with changes, or denies.</li></ol></details>'
+        '<details class="how"><summary>What the map shows</summary><p>CB6\'s boundary in dark blue and its historic districts in brown, each marked with its Landmarks sign. '
         'Zoom in, or tap Park Slope or Cobble Hill, to see the extensions. An LPC logo marks an application before CB6 now. '
-        'Search an address or tap anywhere on the map to see whether it is in a historic district and its Landmarks record.</p></div>'
+        'Search an address or tap anywhere on the map to see whether it is in a historic district and its Landmarks record.</p></details>'
         '<div class="srch"><input id="hq" type="search" autocomplete="off" placeholder="Search an address in CB6"><div id="hsug"></div></div>'
         '<div id="hres"></div></div></section>\n')
 
@@ -84,17 +84,24 @@ CSS = ('<style id="now-css">#now .cur{background:#fff;border:1px solid #e2dfd6;b
        '#now .htl li.n .dot img{opacity:.45}#now .htl b{display:block;color:#06024D;margin-top:4px;font-size:.72rem}#now .htl li.p b{color:#f47920}#now .htl span{display:block}'
        '#now .cgo{display:inline-block;margin-top:8px;font-weight:700;font-size:.86rem;color:#06024D;text-decoration:none;border-bottom:1.5px solid #953f28}'
        '#now .how{background:#fff;border:1px solid #e2dfd6;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.86rem;line-height:1.5}'
+       '#now details>summary{cursor:pointer;list-style:none}#now details>summary::-webkit-details-marker{display:none}'
+       '#now .nowd{background:#fff;border:1px solid #e2dfd6;border-left:4px solid #953f28;border-radius:10px;margin:10px 0}'
+       '#now .nowd>summary{padding:12px 40px 12px 14px;position:relative}#now .nowd>summary b{display:block;color:#953f28;font-size:1rem}#now .nowd>summary span{display:block;font-size:.88rem;color:#06024D;font-weight:600}#now .nowd>summary .sw{font-weight:400;color:#555;font-size:.8rem}'
+       '#now details>summary:after{content:"+";position:absolute;right:14px;top:50%;transform:translateY(-50%);font:700 1.3rem "DM Sans";color:#953f28}#now details[open]>summary:after{content:"\\2212"}'
+       '#now .nowd .cur{border:0;border-top:1px solid #eee;border-radius:0;margin:0}'
+       '#now .how>summary{font-weight:700;color:#06024D;position:relative;padding-right:30px}'
        '#now .how ol{margin:4px 0 0 18px;padding:0}#now .how li{margin:3px 0}#now .how p{margin:4px 0 0}'
        '#now .srch{position:relative;margin:10px 0 0}#now #hq{width:100%;box-sizing:border-box;padding:11px 12px;font:400 1rem "DM Sans",sans-serif;border:1.5px solid #953f28;border-radius:8px}'
        '#hsug{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #e2dfd6;border-radius:8px;z-index:1000;box-shadow:0 4px 14px rgba(0,0,0,.15)}#hsug:empty{display:none}'
        '#hsug div{padding:9px 12px;cursor:pointer;font-size:.9rem;border-top:1px solid #f0ede6}#hsug div:first-child{border-top:0}#hsug div:hover{background:#faf6f0}'
        '#hres:empty{display:none}#hres{background:#fff;border:1px solid #e2dfd6;border-left:4px solid #06024D;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.88rem;line-height:1.5}'
        '#hres b{color:#06024D}#hres a{color:#06024D;font-weight:700}#hres .ln{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}'
-       '.dsign{display:block;width:112px;height:auto;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.45);transform:translate(-50%,-50%);cursor:pointer}'
-       '.dsign.ex{width:92px}'
-       '.apin{display:flex;flex-direction:column;align-items:center;cursor:pointer}.apin img{width:34px;height:34px;border-radius:8px;border:3px solid #953f28;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}'
-       '.apin .lb{margin-top:2px;background:#953f28;color:#fff;font:700 11px/1.2 "DM Sans",sans-serif;padding:2px 7px;border-radius:5px;white-space:nowrap;text-align:center}'
-       '.apin .lb small{display:block;font:600 9px/1.2 "DM Mono",monospace;text-transform:uppercase}'
+       '.vsg{width:50px;background:#953f28;border:1.5px solid #fff;border-radius:3px;box-shadow:0 1px 5px rgba(0,0,0,.5);overflow:hidden;cursor:pointer;text-align:center;color:#fff}'
+       '.vsg .tp{background:#2c3440;font:700 4.6px/1.25 "DM Sans",sans-serif;padding:3px 2px;letter-spacing:.2px}.vsg img{display:block;width:26px;height:26px;margin:4px auto 2px;border-radius:50%;background:#fff}'
+       '.vsg .nm{font:700 8.4px/1.15 "DM Sans",sans-serif;letter-spacing:.3px;padding:2px 2px 5px;text-transform:uppercase}.vsg.ex{width:44px}.vsg.ex .nm{font-size:7.4px}'
+       '.apin{display:flex;flex-direction:column;align-items:center;cursor:pointer}.apin img{width:26px;height:26px;border-radius:50%;border:2px solid #953f28;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}'
+       '.apin .lb{margin-top:2px;background:rgba(149,63,40,.92);color:#fff;font:700 10px/1.2 "DM Sans",sans-serif;padding:2px 7px;border-radius:5px;white-space:nowrap;text-align:center}'
+       '.apin .lb{display:none}.zin .apin .lb{display:block}.apin .lb small{display:block;font:600 9px/1.2 "DM Mono",monospace;text-transform:uppercase}'
        '@media(max-width:520px){#now .htl li{min-width:74px;font-size:.66rem}}</style>')
 
 MAPJS = r'''<script>(function(){function go(){if(typeof map==="undefined"||typeof DIST==="undefined"||!window.L)return setTimeout(go,300);
@@ -103,16 +110,19 @@ fetch("/lpc/slugs.json").then(function(r){return r.json()}).then(function(d){PS=
 /* district layers: rebuild with signs; extensions merge into their district until zoomed in or tapped */
 var polys={},exts=[],extOn=false;map.eachLayer(function(l){if(l instanceof L.Marker&&l.getElement&&l.getElement()&&l.getElement().querySelector(".lbl"))map.removeLayer(l)});
 map.eachLayer(function(l){if(l instanceof L.Polygon&&l.options.fillColor==="#a7493e"){map.removeLayer(l)}});
-function ctr(r){var p=r;while(typeof p[0][0]!=="number")p=p[0];var a=0,b=0;p.forEach(function(q){a+=q[0];b+=q[1]});return[a/p.length,b/p.length]}
+function rg(r){return typeof r[0][0]==="number"?[r]:[].concat.apply([],r.map(rg))}function ctr(r){var p=r;while(typeof p[0][0]!=="number")p=p[0];var a=0,b=0;p.forEach(function(q){a+=q[0];b+=q[1]});return[a/p.length,b/p.length]}
 DIST.forEach(function(d){var ex=!!d[8];var p=L.polygon(d[3],ex?{color:"#a7493e",weight:0,fillColor:"#a7493e",fillOpacity:.75}:{color:"#2a2a2a",weight:1.5,fillColor:"#a7493e",fillOpacity:.75}).addTo(map);
 var pop='<div class="pop"><b>'+d[1]+'</b><div>Designated '+d[4]+'</div><a class="go" href="/historicdistricts/'+d[0]+'/">Open its page</a></div>';p.bindPopup(pop);
-var mk=L.marker(ctr(d[3]),{icon:L.divIcon({className:"",iconSize:[0,0],html:'<img class="dsign'+(ex?' ex':'')+'" style="width:'+(ex?104:128)+'px;height:auto" src="/historicdistricts/'+d[0]+'/sign-label.svg" alt="'+d[1]+'">'})}).bindPopup(pop);
+var R=[].concat.apply([],rg(d[3])),la0=1e9,la1=-1e9,lo0=1e9,lo1=-1e9;R.forEach(function(q){la0=Math.min(la0,q[0]);la1=Math.max(la1,q[0]);lo0=Math.min(lo0,q[1]);lo1=Math.max(lo1,q[1])});
+var nm=d[1].replace(/ Historic District.*/,"").split(" ").concat(["Historic","District"]);if(ex)nm.push(/extension-ii$/.test(d[0])?"Ext. II":"Ext.");
+var W=ex?44:50,pos,anc;if(/^carroll-gardens/.test(d[0])){pos=[la0,(lo0+lo1)/2];anc=[W/2,-6]}else if(/^cobble-hill-historic-district$/.test(d[0])){pos=[(la0+la1)/2,lo0];anc=[W+6,50]}else if(ex){pos=[(la0+la1)/2,lo0];anc=[W+6,50]}else{pos=[la0+(la1-la0)*.3,lo1];anc=[-6,50]}
+var mk=L.marker(pos,{icon:L.divIcon({className:"",iconSize:[W,0],iconAnchor:anc,html:'<div class="vsg'+(ex?' ex':'')+'"><div class="tp">NEW YORK CITY<br>LANDMARKS PRESERVATION COMMISSION</div><img src="/site-icons/agencies/lpc-seal.png" alt=""><div class="nm">'+nm.join("<br>")+'</div></div>'})}).bindPopup(pop);
 if(ex)exts.push({p:p,m:mk,parent:d[0].replace(/-extension(-ii)?$/,"")});else{mk.addTo(map);p.on("click",function(){tapped=true;showExt(d[0])})}polys[d[0]]=p});
 function showExt(parent){exts.forEach(function(x){if(!parent||x.parent===parent){x.p.setStyle({color:"#2a2a2a",weight:1.5,fillOpacity:.45});if(!map.hasLayer(x.m))x.m.addTo(map)}})}
 function hideExt(){exts.forEach(function(x){x.p.setStyle({color:"#a7493e",weight:0,fillOpacity:.75});if(map.hasLayer(x.m))map.removeLayer(x.m)})}
-var tapped=false;function zchk(){if(map.getZoom()>=15)showExt();else if(!tapped)hideExt()}window._hd={exts:exts,showExt:showExt};map.on("zoomend moveend viewreset",zchk);setInterval(zchk,800);
+var tapped=false;function zchk(){var mc=document.getElementById("map");if(mc)mc.classList.toggle("zin",map.getZoom()>=15);if(map.getZoom()>=15)showExt();else if(!tapped)hideExt()}window._hd={exts:exts,showExt:showExt};map.on("zoomend moveend viewreset",zchk);try{map.fitBounds(L.polygon(CB).getBounds(),{padding:[8,8]})}catch(_){}setInterval(zchk,800);
 /* current applications */
-NOW.forEach(function(a){if(a.lat==null)return;L.marker([a.lat,a.lng],{zIndexOffset:1000,icon:L.divIcon({className:"",html:'<div class="apin"><img src="/site-icons/agencies/lpc-seal.png" alt=""><div class="lb">'+T(a.addr)+'<small>Current application</small></div></div>',iconSize:[180,80],iconAnchor:[90,80],popupAnchor:[0,-76]})}).addTo(map).bindPopup('<div class="pop"><b>'+T(a.addr)+'</b><div>Current application before CB6</div><div>'+a.when+'</div><a class="go" href="/'+a.slug+'/">Application page</a></div>')});
+NOW.forEach(function(a){if(a.lat==null)return;L.marker([a.lat,a.lng],{zIndexOffset:1000,icon:L.divIcon({className:"",html:'<div class="apin"><img src="/site-icons/agencies/lpc-seal.png" alt=""><div class="lb">'+T(a.addr)+'</div></div>',iconSize:[120,46],iconAnchor:[60,46],popupAnchor:[0,-44]})}).addTo(map).bindPopup('<div class="pop"><b>'+T(a.addr)+'</b><div>Current application before CB6</div><div>'+a.when+'</div><a class="go" href="/'+a.slug+'/">Application page</a></div>')});
 /* address lookup */
 function inRing(lat,lng,p){var ins=false;for(var i=0,j=p.length-1;i<p.length;j=i++){var yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];if((yi>lat)!=(yj>lat)&&lng<(xj-xi)*(lat-yi)/(yj-yi)+xi)ins=!ins}return ins}
 function rings(r){return typeof r[0][0]==="number"?[r]:[].concat.apply([],r.map(rings))}function inPoly(lat,lng,r){return rings(r).some(function(q){return inRing(lat,lng,q)})}
