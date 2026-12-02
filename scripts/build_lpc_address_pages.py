@@ -38,12 +38,55 @@ TYPES = {
 }
 
 data = json.load(open(os.path.join(ROOT, 'app/data/civic/lpc-permits.json')))
+# Only addresses in Community District 6. A record counts if its tax block is a CB6 block
+# (data/cb6_blocks.json, from PLUTO). LPC sometimes files a wrong or missing block: those are
+# kept only if the address matches a CB6 address, or geocodes (NYC GeoSearch) to a CB6 block.
+import urllib.request, urllib.parse
+CB6B = set(json.load(open(os.path.join(ROOT, 'data/cb6_blocks.json')))['blocks'])
+GC_PATH = os.path.join(ROOT, 'data/lpc_geocode_cache.json')
+try: GC = json.load(open(GC_PATH))
+except Exception: GC = {}
+def geocode(a):
+    if a in GC: return GC[a]
+    try:
+        u = 'https://geosearch.planninglabs.nyc/v2/search?' + urllib.parse.urlencode({'text': a + ', Brooklyn', 'size': 1})
+        f = json.loads(urllib.request.urlopen(u, timeout=30).read())['features']
+        bbl = (f[0]['properties'].get('addendum', {}).get('pad', {}).get('bbl') or '') if f else ''
+        GC[a] = [bbl[1:6].lstrip('0'), bbl[6:].lstrip('0')] if bbl.startswith('3') else ['', '']
+    except Exception as ex:
+        print('geocode failed', a, ex); return ['', '']
+    return GC[a]
+def ring(x, y, rg):
+    ins = False; j = len(rg) - 1
+    for i in range(len(rg)):
+        xi, yi = rg[i][:2]; xj, yj = rg[j][:2]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi: ins = not ins
+        j = i
+    return ins
+_g = json.load(open(os.path.join(ROOT, 'cb6_boundary.geojson')))
+POLY = []
+for f in (_g['features'] if 'features' in _g else [_g]):
+    c = f['geometry']['coordinates']; POLY += [c] if f['geometry']['type'] == 'Polygon' else c
+def in_cb6(lon, lat): return any(ring(lon, lat, p[0]) for p in POLY)
+
+cb6addr = {r['a'].lower() for r in data if r.get('a') and str(r.get('bl') or '').lstrip('0') in CB6B}
 lots = collections.defaultdict(list)
 nolot = []
+dropped = []
 for r in data:
     b, l = str(r.get('bl') or '').lstrip('0'), str(r.get('lt') or '').lstrip('0')
-    if b and l: lots[(b, l)].append(r)
-    else: nolot.append(r)
+    if b in CB6B and l: lots[(b, l)].append(r); continue
+    a = r.get('a') or ''
+    if a and a.lower() in cb6addr: nolot.append(r); continue
+    if a:
+        gb, gl = geocode(a)
+        if gb in CB6B and gl: lots[(gb, gl)].append(r)
+        else: dropped.append(r)
+        continue
+    if r.get('lat') and r.get('lon') and in_cb6(r['lon'], r['lat']): nolot.append(r)
+    else: dropped.append(r)
+json.dump(GC, open(GC_PATH, 'w'), indent=0, sort_keys=True)
+print('outside CB6, left out:', len(dropped))
 # records LPC filed without a block and lot: attach by address, otherwise group by address
 byaddr = {}
 for k, rs in lots.items():
@@ -214,4 +257,4 @@ ih += (f'<div class="hd"><img src="{SEAL}" alt="Landmarks Preservation Commissio
        'var b=document.getElementById("mo");if(b)b.onclick=function(){N=R.length;draw();};}'
        'q.oninput=function(){N=200;draw();};draw();</script>\n</body>\n</html>\n')
 open(os.path.join(OUT, 'index.html'), 'w').write(ih)
-print('lpc address pages', len(entries), 'records', total)
+print('lpc address pages', len(entries), 'records', total, 'of', len(data), '; outside CB6', len(dropped))
