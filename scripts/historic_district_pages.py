@@ -69,16 +69,25 @@ box.innerHTML=h;var b=document.getElementById("amore");if(b)b.onclick=function()
 q.oninput=function(){N=25;draw();};draw();})();</script>'''
 
 PINJS = ('<!--apps-pins--><style>.apin{display:flex;flex-direction:column;align-items:center;cursor:pointer}'
-         '.apin img{width:44px;height:44px;border-radius:9px;border:3px solid #953f28;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}'
-         '.apin .lb{margin-top:3px;background:#953f28;color:#fff;font:700 12px/1.25 "DM Sans",sans-serif;padding:3px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35)}'
-         '.apin:after{content:"";border-left:7px solid transparent;border-right:7px solid transparent;border-top:8px solid #953f28;margin-top:-1px}</style>'
+         '.apin img{width:40px;height:40px;border-radius:9px;border:3px solid #953f28;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}'
+         '.apin .lb{margin-top:3px;background:#953f28;color:#fff;font:700 12px/1.25 "DM Sans",sans-serif;padding:3px 8px;border-radius:6px;white-space:nowrap;text-align:center;box-shadow:0 1px 5px rgba(0,0,0,.35)}'
+         '.apin .lb small{display:block;font:600 10px/1.2 "DM Mono",monospace;letter-spacing:.03em;text-transform:uppercase;opacity:.95}'
+         '.apin:after{content:"";border-left:7px solid transparent;border-right:7px solid transparent;border-top:8px solid #953f28;margin-top:-1px}'
+         '#curleg{margin:8px 16px 0;padding:9px 12px;border:1px solid #e2dfd6;border-left:4px solid #953f28;border-radius:8px;background:#fff;font:400 .86rem/1.45 "DM Sans",sans-serif;color:#222}'
+         '#curleg .r{display:flex;gap:10px;align-items:center}#curleg .r+.r{margin-top:8px}#curleg img{width:34px;height:34px;border-radius:7px;border:2px solid #953f28;flex-shrink:0}'
+         '#curleg b{color:#0d1b4b}#curleg a{color:#0d1b4b;font-weight:700}</style>'
          '<script>(function(){function go(){if(typeof map==="undefined"||!window.L){return setTimeout(go,300)}'
-         'var N=(window.APPS||{}).n||[];N.forEach(function(a){var t=function(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;"}[c]})};'
-         'L.marker([a.lat,a.lng],{zIndexOffset:1000,icon:L.divIcon({className:"",html:\'<div class="apin"><img src="/site-icons/agencies/lpc-seal.png" alt="Landmarks Preservation Commission"><div class="lb">\'+t(a.a)+\'</div></div>\',iconSize:[200,84],iconAnchor:[100,84],popupAnchor:[0,-80]})})'
-         '.addTo(map).bindPopup(\'<div style="font-family:DM Sans,sans-serif;font-size:.86rem;line-height:1.4"><b>\'+t(a.a)+\'</b><br>Current application, under review by CB6<br>\'+t(a.w)+\'<br><a href="/\'+a.s+\'/" style="color:#0d1b4b;font-weight:700">Application page →</a></div>\')})}go()})();</script><!--/apps-pins-->')
+         'var N=(window.APPS||{}).n||[];if(!N.length)return;var t=function(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;"}[c]})};'
+         'N.forEach(function(a){L.marker([a.lat,a.lng],{zIndexOffset:1000,icon:L.divIcon({className:"",html:\'<div class="apin"><img src="/site-icons/agencies/lpc-seal.png" alt="Landmarks Preservation Commission"><div class="lb">\'+t(a.a)+\'<small>Current application</small></div></div>\',iconSize:[200,96],iconAnchor:[100,96],popupAnchor:[0,-92]})})'
+         '.addTo(map).bindPopup(\'<div style="font-family:DM Sans,sans-serif;font-size:.86rem;line-height:1.4"><b>\'+t(a.a)+\'</b><br>Current application before CB6<br>\'+t(a.w)+\'<br><a href="/\'+a.s+\'/" style="color:#0d1b4b;font-weight:700">Application page, meeting and Zoom links →</a></div>\')});'
+         'var k=document.getElementById("key");if(k&&!document.getElementById("curleg")){var d=document.createElement("div");d.id="curleg";'
+         'd.innerHTML=N.map(function(a){return \'<div class="r"><img src="/site-icons/agencies/lpc-seal.png" alt=""><div><b>Current application: \'+t(a.a)+\'</b><br>\'+t(a.w)+\'. <a href="/\'+a.s+\'/">Details →</a></div></div>\'}).join("");'
+         'k.parentNode.insertBefore(d,k.nextSibling)}}go()})();</script><!--/apps-pins-->')
 
-LABELJS = ('<!--hd-label--><style>.hdlab{background:#953f28;color:#fff;font:700 15px/1.2 "DM Sans",sans-serif;padding:6px 12px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);border:2px solid #fff;display:inline-block;max-width:70vw;white-space:normal;text-align:center}</style>'
-           '<script>(function(){function go(){if(typeof map==="undefined"||!window.L)return setTimeout(go,300);var n=(document.querySelector("header h1")||{}).textContent||"";var C=L.Control.extend({options:{position:"topright"},onAdd:function(){var d=L.DomUtil.create("div","hdlab");d.textContent=n;return d}});new C().addTo(map)}go()})();</script><!--/hd-label-->')
+LABELJS = ('<!--hd-label--><style>.hdsign{display:block;width:190px;max-width:46vw;height:auto;border-radius:5px;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}</style>'
+           '<script>(function(){function go(){if(typeof map==="undefined"||!window.L)return setTimeout(go,300);'
+           'var C=L.Control.extend({options:{position:"topright"},onAdd:function(){var i=L.DomUtil.create("img","hdsign");i.src="sign-label.svg";i.alt=((document.querySelector("header h1")||{}).textContent||"")+" sign";return i}});'
+           'new C().addTo(map)}go()})();</script><!--/hd-label-->')
 
 # ---------- data ----------
 lpc = json.load(open(os.path.join(ROOT, 'app/data/civic/lpc-permits.json')))
@@ -145,10 +154,9 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html')))
         t = t.replace('</body>', '<!--apps-data--><!--/apps-data-->\n' + JS + '\n</body>', 1)
     if '<div class="sgn">' in t:
         t, _ = cut(t, '<div class="sgn">')
-    if '<!--hd-label-->' not in t:
-        t = t.replace('</body>', LABELJS + '\n</body>', 1)
-    if '<!--apps-pins-->' not in t:
-        t = t.replace('</body>', PINJS + '\n</body>', 1)
+    t = re.sub(r'<!--hd-label-->.*?<!--/hd-label-->\n?', '', t, flags=re.S)
+    t = re.sub(r'<!--apps-pins-->.*?<!--/apps-pins-->\n?', '', t, flags=re.S)
+    t = t.replace('</body>', LABELJS + '\n' + PINJS + '\n</body>', 1)
     # data, every run
     L = []
     for r in lpc:
