@@ -1,0 +1,150 @@
+"""Historic districts overview (historicdistricts/index.html).
+
+Top of the page: current CB6 landmarks applications in a historic district with a timeline of
+where each stands, what the map shows, and an address search / drop-a-pin lookup above the map.
+Map: LPC district signs for Cobble Hill, Park Slope and Carroll Gardens; the extensions show
+their own boundary and sign when zoomed in or when their district is tapped.
+Run daily (App pack workflow) after scripts/historic_district_pages.py.
+"""
+import json, os, re, html, collections
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+e = html.escape
+P = os.path.join(ROOT, 'historicdistricts/index.html')
+t = open(P).read()
+
+def block(t, start):
+    tag = re.match(r'<([a-zA-Z0-9]+)', t[start:]).group(1)
+    depth = 0
+    for mm in re.compile(r'<(/?)%s\b[^>]*?(/?)>' % tag).finditer(t, start):
+        if mm.group(1): depth -= 1
+        elif not mm.group(2): depth += 1
+        if depth == 0: return mm.end()
+    raise ValueError(tag)
+
+# ---------- current applications in a historic district ----------
+src = open(os.path.join(ROOT, 'scripts/application_lpc_permits.py')).read()
+PAGES = eval(re.search(r'PAGES = (\{.*?\n\})', src, re.S).group(1))
+lpc = json.load(open(os.path.join(ROOT, 'app/data/civic/lpc-permits.json')))
+lothd = collections.defaultdict(collections.Counter)
+for r in lpc:
+    if r.get('hd'): lothd[(str(r['bl']).lstrip('0'), str(r['lt']).lstrip('0'))][r['hd']] += 1
+APPLOT = {}
+cards = []
+for slug, lots in PAGES.items():
+    p = os.path.join(ROOT, slug, 'index.html')
+    if not os.path.exists(p): continue
+    a = open(p).read()
+    for b, l in lots: APPLOT['3' + b.zfill(5) + l.zfill(4)] = slug
+    m = re.search(r'<div class="okb rv"><h3>Under review[^<]*<small>(.*?)</small>', a)
+    if not m: continue
+    hd = ''
+    for b, l in lots:
+        c = lothd.get((b, l))
+        if c: hd = c.most_common(1)[0][0]
+    if not hd: continue
+    addr = re.sub(r'<[^>]+>', '', re.search(r'<h2>(.*?)</h2>', a).group(1))
+    work = re.sub(r'<[^>]+>', '', (re.search(r'<p class="pf-sum">(.*?)</p>', a, re.S) or re.search(r'()', '')).group(1)).strip()
+    stg = re.search(r'<ol class="stg">(.*?)</ol>', a, re.S).group(1)
+    steps = re.findall(r'<li[^>]*class="(\w)"[^>]*>.*?<img class="lg" src="([^"]+)" alt="([^"]*)"><b>(.*?)</b><span class="dt">(.*?)</span></li>', stg, re.S)
+    ll = re.search(r'var LAT=([-\d.]+),LNG=([-\d.]+)', a)
+    cards.append(dict(slug=slug, addr=addr, hd=hd, when=m.group(1), work=work, steps=steps,
+                      lat=float(ll.group(1)) if ll else None, lng=float(ll.group(2)) if ll else None))
+
+def card(c):
+    st = ''.join(f'<li class="{s}"><span class="dot"><img src="{img}" alt="{alt}"></span><b>{lab}</b><span>{dt}</span></li>' for s, img, alt, lab, dt in c['steps'])
+    return (f'<div class="cur"><div class="ch"><img src="/site-icons/agencies/lpc-seal.png" alt=""><div><b>{e(c["addr"])}</b>'
+            f'<span>{e(c["hd"])}</span></div></div>'
+            + (f'<p class="cw">{c["work"]}</p>' if c['work'] else '')
+            + f'<ol class="htl">{st}</ol><p class="cm">{c["when"]}</p>'
+            f'<a class="cgo" href="/{c["slug"]}/">Application page, presentation, Zoom and comment form →</a></div>')
+
+DASH = ('<section id="now"><h2 class="sec">Now before CB6</h2><div class="dash">'
+        + (''.join(card(c) for c in cards) if cards else '<p class="none">No landmarks applications in a historic district are before CB6 right now.</p>')
+        + '<div class="how"><b>How an application moves</b><ol>'
+        '<li><b>Filed with Landmarks.</b> The owner applies to the Landmarks Preservation Commission (LPC).</li>'
+        '<li><b>CB6 committee.</b> Work that needs a Certificate of Appropriateness comes to CB6\'s Landmarks, Land Use &amp; Housing Committee. The applicant presents and the public can comment. The committee votes on a recommendation.</li>'
+        '<li><b>CB6 Full Board.</b> The board votes and sends CB6\'s recommendation to the LPC.</li>'
+        '<li><b>LPC decides.</b> The LPC holds a public hearing and approves, approves with changes, or denies.</li></ol></div>'
+        '<div class="how"><b>What the map shows</b><p>CB6\'s boundary in dark blue and its historic districts in brown, each marked with its Landmarks sign. '
+        'Zoom in, or tap Park Slope or Cobble Hill, to see the extensions. An LPC logo marks an application before CB6 now. '
+        'Search an address or tap anywhere on the map to see whether it is in a historic district and its Landmarks record.</p></div>'
+        '<div class="srch"><input id="hq" type="search" autocomplete="off" placeholder="Search an address in CB6"><div id="hsug"></div></div>'
+        '<div id="hres"></div></div></section>\n')
+
+CSS = ('<style id="now-css">#now .cur{background:#fff;border:1px solid #e2dfd6;border-left:4px solid #953f28;border-radius:10px;padding:12px 14px;margin:10px 0}'
+       '#now .ch{display:flex;gap:10px;align-items:center}#now .ch img{width:40px;height:40px;border-radius:8px;border:2px solid #953f28}'
+       '#now .ch b{display:block;font-size:1.05rem;color:#06024D}#now .ch span{font-size:.8rem;color:#666}'
+       '#now .cw{font-size:.86rem;line-height:1.45;color:#222;margin:8px 0 0}#now .cm{font-size:.82rem;color:#444;margin:6px 0 0}'
+       '#now .htl{list-style:none;display:flex;margin:12px 0 0;padding:0;overflow-x:auto}'
+       '#now .htl li{flex:1;min-width:84px;position:relative;text-align:center;font-size:.72rem;line-height:1.25;color:#444;padding:0 2px}'
+       '#now .htl li:before{content:"";position:absolute;top:17px;left:-50%;width:100%;height:3px;background:#d9d4c8;z-index:0}#now .htl li:first-child:before{display:none}'
+       '#now .htl li.d:before,#now .htl li.p:before{background:#953f28}'
+       '#now .htl .dot{position:relative;z-index:1;display:inline-block;width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid #d9d4c8;overflow:hidden}'
+       '#now .htl .dot img{width:100%;height:100%;object-fit:cover}#now .htl li.d .dot{border-color:#953f28}#now .htl li.p .dot{border-color:#f47920;box-shadow:0 0 0 3px rgba(244,121,32,.3)}'
+       '#now .htl li.n .dot img{opacity:.45}#now .htl b{display:block;color:#06024D;margin-top:4px;font-size:.72rem}#now .htl li.p b{color:#f47920}#now .htl span{display:block}'
+       '#now .cgo{display:inline-block;margin-top:8px;font-weight:700;font-size:.86rem;color:#06024D;text-decoration:none;border-bottom:1.5px solid #953f28}'
+       '#now .how{background:#fff;border:1px solid #e2dfd6;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.86rem;line-height:1.5}'
+       '#now .how ol{margin:4px 0 0 18px;padding:0}#now .how li{margin:3px 0}#now .how p{margin:4px 0 0}'
+       '#now .srch{position:relative;margin:10px 0 0}#now #hq{width:100%;box-sizing:border-box;padding:11px 12px;font:400 1rem "DM Sans",sans-serif;border:1.5px solid #953f28;border-radius:8px}'
+       '#hsug{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #e2dfd6;border-radius:8px;z-index:1000;box-shadow:0 4px 14px rgba(0,0,0,.15)}#hsug:empty{display:none}'
+       '#hsug div{padding:9px 12px;cursor:pointer;font-size:.9rem;border-top:1px solid #f0ede6}#hsug div:first-child{border-top:0}#hsug div:hover{background:#faf6f0}'
+       '#hres:empty{display:none}#hres{background:#fff;border:1px solid #e2dfd6;border-left:4px solid #06024D;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.88rem;line-height:1.5}'
+       '#hres b{color:#06024D}#hres a{color:#06024D;font-weight:700}#hres .ln{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}'
+       '.dsign{display:block;width:112px;height:auto;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.45);transform:translate(-50%,-50%);cursor:pointer}'
+       '.dsign.ex{width:92px}'
+       '.apin{display:flex;flex-direction:column;align-items:center;cursor:pointer}.apin img{width:34px;height:34px;border-radius:8px;border:3px solid #953f28;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}'
+       '.apin .lb{margin-top:2px;background:#953f28;color:#fff;font:700 11px/1.2 "DM Sans",sans-serif;padding:2px 7px;border-radius:5px;white-space:nowrap;text-align:center}'
+       '.apin .lb small{display:block;font:600 9px/1.2 "DM Mono",monospace;text-transform:uppercase}'
+       '@media(max-width:520px){#now .htl li{min-width:74px;font-size:.66rem}}</style>')
+
+MAPJS = r'''<script>(function(){function go(){if(typeof map==="undefined"||typeof DIST==="undefined"||!window.L)return setTimeout(go,300);
+var NOW=window.HDNOW||[],AL=window.APPLOT||{},PS={},T=function(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+fetch("/lpc/slugs.json").then(function(r){return r.json()}).then(function(d){PS=d}).catch(function(){});
+/* district layers: rebuild with signs; extensions merge into their district until zoomed in or tapped */
+var polys={},exts=[],extOn=false;map.eachLayer(function(l){if(l instanceof L.Marker&&l.getElement&&l.getElement()&&l.getElement().querySelector(".lbl"))map.removeLayer(l)});
+map.eachLayer(function(l){if(l instanceof L.Polygon&&l.options.fillColor==="#a7493e"){map.removeLayer(l)}});
+function ctr(r){var p=r;while(typeof p[0][0]!=="number")p=p[0];var a=0,b=0;p.forEach(function(q){a+=q[0];b+=q[1]});return[a/p.length,b/p.length]}
+DIST.forEach(function(d){var ex=!!d[8];var p=L.polygon(d[3],ex?{color:"#a7493e",weight:0,fillColor:"#a7493e",fillOpacity:.75}:{color:"#2a2a2a",weight:1.5,fillColor:"#a7493e",fillOpacity:.75}).addTo(map);
+var pop='<div class="pop"><b>'+d[1]+'</b><div>Designated '+d[4]+'</div><a class="go" href="/historicdistricts/'+d[0]+'/">Open its page</a></div>';p.bindPopup(pop);
+var mk=L.marker(ctr(d[3]),{icon:L.divIcon({className:"",iconSize:[0,0],html:'<img class="dsign'+(ex?' ex':'')+'" src="/historicdistricts/'+d[0]+'/sign-label.svg" alt="'+d[1]+'">'})}).bindPopup(pop);
+if(ex)exts.push({p:p,m:mk,parent:d[0].replace(/-extension(-ii)?$/,"")});else{mk.addTo(map);p.on("click",function(){tapped=true;showExt(d[0])})}polys[d[0]]=p});
+function showExt(parent){exts.forEach(function(x){if(!parent||x.parent===parent){x.p.setStyle({color:"#2a2a2a",weight:1.5,fillOpacity:.45});if(!map.hasLayer(x.m))x.m.addTo(map)}})}
+function hideExt(){exts.forEach(function(x){x.p.setStyle({color:"#a7493e",weight:0,fillOpacity:.75});if(map.hasLayer(x.m))map.removeLayer(x.m)})}
+var tapped=false;function zchk(){if(map.getZoom()>=15)showExt();else if(!tapped)hideExt()}window._hd={exts:exts,showExt:showExt};map.on("zoomend moveend viewreset",zchk);setInterval(zchk,800);
+/* current applications */
+NOW.forEach(function(a){if(a.lat==null)return;L.marker([a.lat,a.lng],{zIndexOffset:1000,icon:L.divIcon({className:"",html:'<div class="apin"><img src="/site-icons/agencies/lpc-seal.png" alt=""><div class="lb">'+T(a.addr)+'<small>Current application</small></div></div>',iconSize:[180,80],iconAnchor:[90,80],popupAnchor:[0,-76]})}).addTo(map).bindPopup('<div class="pop"><b>'+T(a.addr)+'</b><div>Current application before CB6</div><div>'+a.when+'</div><a class="go" href="/'+a.slug+'/">Application page</a></div>')});
+/* address lookup */
+function inRing(lat,lng,p){var ins=false;for(var i=0,j=p.length-1;i<p.length;j=i++){var yi=p[i][0],xi=p[i][1],yj=p[j][0],xj=p[j][1];if((yi>lat)!=(yj>lat)&&lng<(xj-xi)*(lat-yi)/(yj-yi)+xi)ins=!ins}return ins}
+function rings(r){return typeof r[0][0]==="number"?[r]:[].concat.apply([],r.map(rings))}function inPoly(lat,lng,r){return rings(r).some(function(q){return inRing(lat,lng,q)})}
+var pin=null,res=document.getElementById("hres");
+function show(lat,lng,label,bbl){if(pin)map.removeLayer(pin);pin=L.marker([lat,lng]).addTo(map);map.setView([lat,lng],Math.max(map.getZoom(),16));
+var inD=DIST.filter(function(d){return inPoly(lat,lng,d[3])}),inCB=inPoly(lat,lng,CB);
+var h='<b>'+T(label)+'</b><div>'+(inD.length?'In the <a href="/historicdistricts/'+inD[0][0]+'/">'+inD[0][1]+'</a>. Exterior work here needs Landmarks approval.':(inCB?'Not in a historic district.':'Outside Community Board 6.'))+'</div><div class="ln">';
+if(bbl&&PS[bbl])h+='<a href="/lpc/'+PS[bbl]+'/">LPC permits at this address</a>';else if(bbl)h+='<span>No LPC permit records for this lot.</span>';
+if(bbl&&AL[bbl])h+='<a href="/'+AL[bbl]+'/">CB6 application page</a>';
+h+='</div>';res.innerHTML=h;pin.bindPopup('<b>'+T(label)+'</b>').openPopup()}
+function geo(url,cb){fetch(url).then(function(r){return r.json()}).then(cb).catch(function(x){console.log("geo",x&&x.stack)})}
+function feat(f){var p=f.properties,c=f.geometry.coordinates,b=((p.addendum||{}).pad||{}).bbl||"";return{label:p.label,lat:c[1],lng:c[0],bbl:b}}
+var q=document.getElementById("hq"),sug=document.getElementById("hsug"),tm;
+if(q)q.oninput=function(){clearTimeout(tm);var s=q.value.trim();if(s.length<3){sug.innerHTML="";return}tm=setTimeout(function(){geo("https://geosearch.planninglabs.nyc/v2/autocomplete?text="+encodeURIComponent(s+", Brooklyn"),function(d){var F=(d.features||[]).slice(0,6).map(feat);sug.innerHTML=F.map(function(f,i){return'<div data-i="'+i+'">'+T(f.label)+'</div>'}).join("");[].forEach.call(sug.children,function(el){el.onclick=function(){var f=F[+el.getAttribute("data-i")];sug.innerHTML="";q.value=f.label;show(f.lat,f.lng,f.label,f.bbl)}})})},250)};
+map.on("click",function(ev){geo("https://geosearch.planninglabs.nyc/v2/reverse?size=1&point.lat="+ev.latlng.lat+"&point.lon="+ev.latlng.lng,function(d){var f=(d.features||[])[0];if(f){f=feat(f);show(ev.latlng.lat,ev.latlng.lng,f.label,f.bbl)}else show(ev.latlng.lat,ev.latlng.lng,"Dropped pin","")})});
+}go()})();</script>'''
+
+# ---------- write ----------
+t = re.sub(r'<section id="now">.*?</section>\n', '', t, flags=re.S)
+t = re.sub(r'<style id="now-css">.*?</style>', '', t, flags=re.S)
+t = re.sub(r'<!--hd-now-->.*?<!--/hd-now-->\n?', '', t, flags=re.S)
+hi = t.find('</header>') + len('</header>')
+t = t[:hi] + '\n' + DASH + t[hi:]
+# map right after the dashboard
+if '<!--map-moved-->' not in t:
+    mi = t.find('<div id="map">'); me = block(t, mi); mp = t[mi:me]
+    t = t[:mi] + t[me:]
+    ni = block(t, t.find('<section id="now">'))
+    t = t[:ni] + '\n<!--map-moved-->' + mp + t[ni:]
+t = t.replace('</head>', CSS + '</head>', 1)
+data = ('<!--hd-now--><script>window.HDNOW=' + json.dumps([{k: c[k] for k in ('slug', 'addr', 'when', 'lat', 'lng')} for c in cards], ensure_ascii=False)
+        + ';window.APPLOT=' + json.dumps(APPLOT) + ';</script>' + MAPJS + '<!--/hd-now-->\n')
+t = t.replace('</body>', data + '</body>', 1)
+open(P, 'w').write(t)
+print('overview: current applications', [c['addr'] for c in cards])
