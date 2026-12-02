@@ -98,7 +98,7 @@ CSS = ('<style id="now-css">#now .cur{background:#fff;border:1px solid #e2dfd6;b
        '@media(max-width:520px){#now .htl li{min-width:74px;font-size:.66rem}}</style>')
 
 MAPJS = r'''<script>(function(){function go(){if(typeof map==="undefined"||typeof DIST==="undefined"||!window.L)return setTimeout(go,300);
-var NOW=window.HDNOW||[],AL=window.APPLOT||{},PS={},T=function(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+if(typeof SGN!=="undefined")SGN.length=0;if(typeof sgnOn!=="undefined")sgnOn.forEach(function(m){map.removeLayer(m)});var NOW=window.HDNOW||[],AL=window.APPLOT||{},PS={},T=function(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
 fetch("/lpc/slugs.json").then(function(r){return r.json()}).then(function(d){PS=d}).catch(function(){});
 /* district layers: rebuild with signs; extensions merge into their district until zoomed in or tapped */
 var polys={},exts=[],extOn=false;map.eachLayer(function(l){if(l instanceof L.Marker&&l.getElement&&l.getElement()&&l.getElement().querySelector(".lbl"))map.removeLayer(l)});
@@ -106,7 +106,7 @@ map.eachLayer(function(l){if(l instanceof L.Polygon&&l.options.fillColor==="#a74
 function ctr(r){var p=r;while(typeof p[0][0]!=="number")p=p[0];var a=0,b=0;p.forEach(function(q){a+=q[0];b+=q[1]});return[a/p.length,b/p.length]}
 DIST.forEach(function(d){var ex=!!d[8];var p=L.polygon(d[3],ex?{color:"#a7493e",weight:0,fillColor:"#a7493e",fillOpacity:.75}:{color:"#2a2a2a",weight:1.5,fillColor:"#a7493e",fillOpacity:.75}).addTo(map);
 var pop='<div class="pop"><b>'+d[1]+'</b><div>Designated '+d[4]+'</div><a class="go" href="/historicdistricts/'+d[0]+'/">Open its page</a></div>';p.bindPopup(pop);
-var mk=L.marker(ctr(d[3]),{icon:L.divIcon({className:"",iconSize:[0,0],html:'<img class="dsign'+(ex?' ex':'')+'" src="/historicdistricts/'+d[0]+'/sign-label.svg" alt="'+d[1]+'">'})}).bindPopup(pop);
+var mk=L.marker(ctr(d[3]),{icon:L.divIcon({className:"",iconSize:[0,0],html:'<img class="dsign'+(ex?' ex':'')+'" style="width:'+(ex?104:128)+'px;height:auto" src="/historicdistricts/'+d[0]+'/sign-label.svg" alt="'+d[1]+'">'})}).bindPopup(pop);
 if(ex)exts.push({p:p,m:mk,parent:d[0].replace(/-extension(-ii)?$/,"")});else{mk.addTo(map);p.on("click",function(){tapped=true;showExt(d[0])})}polys[d[0]]=p});
 function showExt(parent){exts.forEach(function(x){if(!parent||x.parent===parent){x.p.setStyle({color:"#2a2a2a",weight:1.5,fillOpacity:.45});if(!map.hasLayer(x.m))x.m.addTo(map)}})}
 function hideExt(){exts.forEach(function(x){x.p.setStyle({color:"#a7493e",weight:0,fillOpacity:.75});if(map.hasLayer(x.m))map.removeLayer(x.m)})}
