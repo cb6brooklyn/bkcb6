@@ -96,9 +96,10 @@ CSS = ('<style id="now-css">#now .cur{background:#fff;border:1px solid #e2dfd6;b
        '#hsug div{padding:9px 12px;cursor:pointer;font-size:.9rem;border-top:1px solid #f0ede6}#hsug div:first-child{border-top:0}#hsug div:hover{background:#faf6f0}'
        '#hres:empty{display:none}#hres{background:#fff;border:1px solid #e2dfd6;border-left:4px solid #06024D;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.88rem;line-height:1.5}'
        '#hres b{color:#06024D}#hres a{color:#06024D;font-weight:700}#hres .ln{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}'
-       '.vsg{width:50px;background:#953f28;border:1.5px solid #fff;border-radius:3px;box-shadow:0 1px 5px rgba(0,0,0,.5);overflow:hidden;cursor:pointer;text-align:center;color:#fff}'
-       '.vsg .tp{background:#2c3440;font:700 4.6px/1.25 "DM Sans",sans-serif;padding:3px 2px;letter-spacing:.2px}.vsg img{display:block;width:26px;height:26px;margin:4px auto 2px;border-radius:50%;background:#fff}'
-       '.vsg .nm{font:700 8.4px/1.15 "DM Sans",sans-serif;letter-spacing:.3px;padding:2px 2px 5px;text-transform:uppercase}.vsg.ex{width:44px}.vsg.ex .nm{font-size:7.4px}'
+       '.vsw{position:absolute;width:0;height:0;left:0;top:0}.vsw .vsg{position:absolute}.vsw.e .vsg{left:5px;top:0;transform:translateY(-50%)}.vsw.w .vsg{right:5px;top:0;transform:translateY(-50%)}.vsw.s .vsg{left:0;top:5px;transform:translateX(-50%)}'
+       '.vsg{font-size:6px;width:6.2em;background:#953f28;border:1px solid #fff;border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,.45);overflow:hidden;cursor:pointer;text-align:center;color:#fff}'
+       '.zin .vsg{font-size:8px}.vsg .tp{background:#2c3440;font:700 .55em/1.2 "DM Sans",sans-serif;padding:.3em .2em}.vsg img{display:block;width:3em;height:3em;margin:.4em auto .2em;border-radius:50%;background:#fff}'
+       '.vsg .nm{font:700 1em/1.15 "DM Sans",sans-serif;letter-spacing:.03em;padding:.2em .2em .5em;text-transform:uppercase}.vsg.ex{width:5.6em}.vsg.ex .nm{font-size:.9em}'
        '.apin{display:flex;flex-direction:column;align-items:center;cursor:pointer}.apin img{width:26px;height:26px;border-radius:50%;border:2px solid #953f28;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}'
        '.apin .lb{margin-top:2px;background:rgba(149,63,40,.92);color:#fff;font:700 10px/1.2 "DM Sans",sans-serif;padding:2px 7px;border-radius:5px;white-space:nowrap;text-align:center}'
        '.apin .lb{display:none}.zin .apin .lb{display:block}.apin .lb small{display:block;font:600 9px/1.2 "DM Mono",monospace;text-transform:uppercase}'
@@ -116,8 +117,8 @@ DIST.forEach(function(d){var ex=!!d[8];var p=L.polygon(d[3],ex?{color:"#a7493e",
 var pop='<div class="pop"><b>'+d[1]+'</b><div>Designated '+d[4]+'</div><a class="go" href="/historicdistricts/'+d[0]+'/">Open its page</a></div>';p.bindPopup(pop);
 var R=[].concat.apply([],rg(d[3])),la0=1e9,la1=-1e9,lo0=1e9,lo1=-1e9;R.forEach(function(q){la0=Math.min(la0,q[0]);la1=Math.max(la1,q[0]);lo0=Math.min(lo0,q[1]);lo1=Math.max(lo1,q[1])});
 var nm=d[1].replace(/ Historic District.*/,"").split(" ").concat(["Historic","District"]);if(ex)nm.push(/extension-ii$/.test(d[0])?"Ext. II":"Ext.");
-var W=ex?44:50,pos,anc;if(/^carroll-gardens/.test(d[0])){pos=[la0,(lo0+lo1)/2];anc=[W/2,-6]}else if(/^cobble-hill-historic-district$/.test(d[0])){pos=[(la0+la1)/2,lo0];anc=[W+6,50]}else if(ex){pos=[(la0+la1)/2,lo0];anc=[W+6,50]}else{pos=[la0+(la1-la0)*.3,lo1];anc=[-6,50]}
-var mk=L.marker(pos,{icon:L.divIcon({className:"",iconSize:[W,0],iconAnchor:anc,html:'<div class="vsg'+(ex?' ex':'')+'"><div class="tp">NEW YORK CITY<br>LANDMARKS PRESERVATION COMMISSION</div><img src="/site-icons/agencies/lpc-seal.png" alt=""><div class="nm">'+nm.join("<br>")+'</div></div>'})}).bindPopup(pop);
+var pos,side;if(/^carroll-gardens/.test(d[0])){pos=[la0,(lo0+lo1)/2];side="s"}else if(/^cobble-hill-historic-district$/.test(d[0])||ex){pos=[(la0+la1)/2,lo0];side="w"}else{pos=[la0+(la1-la0)*.3,lo1];side="e"}
+var mk=L.marker(pos,{icon:L.divIcon({className:"",iconSize:[1,1],iconAnchor:[0,0],html:'<div class="vsw '+side+'"><div class="vsg'+(ex?' ex':'')+'"><div class="tp">NEW YORK CITY<br>LANDMARKS PRESERVATION COMMISSION</div><img src="/site-icons/agencies/lpc-seal.png" alt=""><div class="nm">'+nm.join("<br>")+'</div></div></div>'})}).bindPopup(pop);
 if(ex)exts.push({p:p,m:mk,parent:d[0].replace(/-extension(-ii)?$/,"")});else{mk.addTo(map);p.on("click",function(){tapped=true;showExt(d[0])})}polys[d[0]]=p});
 function showExt(parent){exts.forEach(function(x){if(!parent||x.parent===parent){x.p.setStyle({color:"#2a2a2a",weight:1.5,fillOpacity:.45});if(!map.hasLayer(x.m))x.m.addTo(map)}})}
 function hideExt(){exts.forEach(function(x){x.p.setStyle({color:"#a7493e",weight:0,fillOpacity:.75});if(map.hasLayer(x.m))map.removeLayer(x.m)})}
