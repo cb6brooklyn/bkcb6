@@ -215,5 +215,7 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html')))
     C = sorted(cb6.get(name, []), key=lambda r: r['v'], reverse=True)
     data = '<!--apps-data--><script>window.APPS=' + json.dumps({'c': C, 'l': L, 'n': current.get(name, [])}, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/') + ';</script><!--/apps-data-->'
     t = re.sub(r'<!--apps-data-->.*?<!--/apps-data-->', lambda m: data, t, count=1, flags=re.S)
+    import hd_banners
+    t = hd_banners.apply(t)
     open(f, 'w').write(t)
     print(os.path.basename(os.path.dirname(f)), 'cb6 pages', len(C), 'lpc decisions', len(L))

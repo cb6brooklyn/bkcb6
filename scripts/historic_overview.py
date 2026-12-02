@@ -263,5 +263,7 @@ t = t.replace('</head>', CSS + '</head>', 1)
 data = ('<!--hd-now--><script>window.HDNOW=' + json.dumps([{k: c[k] for k in ('slug', 'addr', 'when', 'lat', 'lng')} for c in cards], ensure_ascii=False)
         + ';window.APPLOT=' + json.dumps(APPLOT) + ';</script>' + MAPJS + SECJS + '<!--/hd-now-->\n')
 t = t.replace('</body>', data + '</body>', 1)
+import hd_banners
+t = hd_banners.apply(t)
 open(P, 'w').write(t)
 print('overview: current applications', [c['addr'] for c in cards])
