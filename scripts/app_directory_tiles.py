@@ -495,7 +495,9 @@ for code, label in sorted(_ACT.items(), key=lambda kv: kv[1]):
     ps = byname([p for p in D['profiles'] if code in (p.get('acts') or [])])
     if ps: common.append(('Things to do in parks', label, 'dir-act-' + code.lower(), ps))
 # the community-based organizations: by borough, then by policy area
-CATS = [c for c, _ in sorted(__import__('collections').Counter(cat(p) for p in cbo).items(), key=lambda kv: -kv[1]) if c]
+# by the Directory's own categories (community_group_topics.py), in their order, not the workbook's category names
+cat = lambda p: p.get('topic') or ''
+CATS = [t for t in next((x['topics'] for x in D.get('groups', []) if x['name'] == 'Community groups'), []) if any(cat(p) == t for p in cbo)]
 for b in BORO + ['Outside NYC', '']:
     for c in CATS:
         ps = byname([p for p in cbo if (p.get('where') or '') == b and cat(p) == c])
