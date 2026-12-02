@@ -98,7 +98,7 @@ CSS = ('<style id="now-css">#now .cur{background:#fff;border:1px solid #e2dfd6;b
        '#hres b{color:#06024D}#hres a{color:#06024D;font-weight:700}#hres .ln{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}'
        '.vsw{position:absolute;width:0;height:0;left:0;top:0}.vsw .vsg{position:absolute}.vsw.e .vsg{left:5px;top:0;transform:translateY(-50%)}.vsw.w .vsg{right:5px;top:0;transform:translateY(-50%)}.vsw.s .vsg{left:0;top:5px;transform:translateX(-50%)}'
        '.vsg{font-size:6px;width:6.2em;background:#953f28;border:1px solid #fff;border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,.45);overflow:hidden;cursor:pointer;text-align:center;color:#fff}'
-       '.zin .vsg{font-size:8px}.vsg .tp{background:#2c3440;font:700 .55em/1.2 "DM Sans",sans-serif;padding:.3em .2em}.vsg img{display:block;width:3em;height:3em;margin:.4em auto .2em;border-radius:50%;background:#fff}'
+       '.vsw{display:none}.zin .vsw{display:block}.vsg{font-size:5.5px !important}.vsg .tp{background:#2c3440;font:700 .55em/1.2 "DM Sans",sans-serif;padding:.3em .2em}.vsg img{display:block;width:3em;height:3em;margin:.4em auto .2em;border-radius:50%;background:#fff}'
        '.vsg .nm{font:700 1em/1.15 "DM Sans",sans-serif;letter-spacing:.03em;padding:.2em .2em .5em;text-transform:uppercase}.vsg.ex{width:5.6em}.vsg.ex .nm{font-size:.9em}'
        '.apin{display:flex;flex-direction:column;align-items:center;cursor:pointer}.apin img{width:26px;height:26px;border-radius:50%;border:2px solid #953f28;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}'
        '.apin .lb{margin-top:2px;background:rgba(149,63,40,.92);color:#fff;font:700 10px/1.2 "DM Sans",sans-serif;padding:2px 7px;border-radius:5px;white-space:nowrap;text-align:center}'
