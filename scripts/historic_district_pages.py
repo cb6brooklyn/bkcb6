@@ -58,14 +58,16 @@ def apps_section(name):
 JS = r'''<script>(function(){var D=window.APPS||{c:[],l:[]},box=document.getElementById("alist"),q=document.getElementById("aq"),N=25;if(!box)return;
 var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];function f(d){if(!d)return"";var p=d.split("-");return M[+p[1]-1]+" "+(+p[2])+", "+p[0];}
 function x(t){return String(t||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-function draw(){var s=(q.value||"").trim().toLowerCase(),h="";
-var C=D.c.filter(function(r){return !s||(r.a+" "+r.o+" "+r.w).toLowerCase().indexOf(s)>=0;});
-var L=D.l.filter(function(r){return !s||(r.a+" "+r.w+" "+r.d+" "+r.t).toLowerCase().indexOf(s)>=0;});
-if(C.length){h+="<h3>Reviewed by CB6 ("+C.length+")</h3>";h+=C.map(function(r){return '<div class="ap cb6"><div class="dt">'+f(r.v)+'</div><div><b>'+x(r.a)+'</b> · '+x(r.o)+(r.w?'<div class="wk">'+x(r.w)+'</div>':'')+'<div class="ls"><a href="/'+r.s+'/">Application page</a>'+(r.p?'<a href="/lpc/'+r.p+'/">LPC permits at this address</a>':'')+'</div></div></div>';}).join("");}
-h+="<h3>LPC decisions: Certificates of Appropriateness and denials ("+L.length+")</h3>";
-h+=L.slice(0,N).map(function(r){return '<div class="ap"><div class="dt">'+f(r.i||r.r)+'</div><div><b>'+x(r.a)+'</b>'+(r.t==="Commission Denial"?'<span class="tag d">Denied</span>':'')+' <span class="dk">'+x(r.t)+' · '+x(r.d)+'</span>'+(r.w?'<div class="wk">'+x(r.w)+'</div>':'')+(r.p?'<div class="ls"><a href="/lpc/'+r.p+'/">LPC permits at this address</a>'+(r.s?'<a href="/'+r.s+'/">CB6 application page</a>':'')+'</div>':'')+'</div></div>';}).join("")||'<p>Nothing matches.</p>';
-if(L.length>N)h+='<button type="button" id="amore">Show all '+L.length+'</button>';
-box.innerHTML=h;var b=document.getElementById("amore");if(b)b.onclick=function(){N=L.length;draw();};}
+var CB={},used={};D.c.forEach(function(r){CB[r.s]=r;});
+var A=D.l.map(function(r){var c=r.s&&CB[r.s];if(c)used[r.s]=1;return{a:r.a,dt:r.i||r.r,t:r.t,d:r.d,w:r.w,p:r.p,s:r.s,o:c?c.o:""};});
+D.c.forEach(function(c){if(!used[c.s])A.push({a:c.a,dt:c.v,t:"",d:"",w:c.w,p:c.p,s:c.s,o:c.o});});
+A.sort(function(a,b){return (b.dt||"").localeCompare(a.dt||"");});
+function draw(){var s=(q.value||"").trim().toLowerCase();
+var R=A.filter(function(r){return !s||(r.a+" "+r.w+" "+r.d+" "+r.o).toLowerCase().indexOf(s)>=0;});
+var h="<h3>Certificates of Appropriateness reviewed by CB6 and decided by the LPC ("+R.length+")</h3>";
+h+=R.slice(0,N).map(function(r){return '<div class="ap'+(r.s?' cb6':'')+'"><div class="dt">'+f(r.dt)+'</div><div><b>'+x(r.a)+'</b>'+(r.t==="Commission Denial"?'<span class="tag d">Denied by LPC</span>':'')+(r.o?' · '+x(r.o):'')+(r.d?' <span class="dk">'+x(r.d)+'</span>':'')+(r.w?'<div class="wk">'+x(r.w)+'</div>':'')+'<div class="ls">'+(r.s?'<a href="/'+r.s+'/">Application page</a>':'')+(r.p?'<a href="/lpc/'+r.p+'/">LPC permits at this address</a>':'')+'</div></div></div>';}).join("")||'<p>Nothing matches.</p>';
+if(R.length>N)h+='<button type="button" id="amore">Show all '+R.length+'</button>';
+box.innerHTML=h;var b=document.getElementById("amore");if(b)b.onclick=function(){N=R.length;draw();};}
 q.oninput=function(){N=25;draw();};draw();})();</script>'''
 
 PINJS = ('<!--apps-pins--><style>.apin{display:flex;flex-direction:column;align-items:center;cursor:pointer}'
@@ -113,7 +115,12 @@ for slug, lots in PAGES.items():
     work = html.unescape(m.group(2)) if m else ''
     dates = re.findall(r'data-from="(\d{12,})"', t)
     import datetime
-    v = datetime.datetime.fromtimestamp(max(int(d) for d in dates) / 1000, datetime.timezone.utc).strftime('%Y-%m-%d') if dates else ''
+    ds = sorted(datetime.datetime.fromtimestamp(int(d) / 1000, __import__('zoneinfo').ZoneInfo('America/New_York')).strftime('%Y-%m-%d') for d in dates)
+    today = datetime.date.today().isoformat()
+    if re.search(r'<div class="okb rv"><h3>Under review', t):
+        v = next((d for d in ds if d >= today), ds[-1] if ds else '')  # next CB6 meeting
+    else:
+        v = ds[-1] if ds else ''
     cur = None
     if re.search(r'<div class="okb rv"><h3>Under review', t):
         ll = re.search(r'var LAT=([-\d.]+),LNG=([-\d.]+)', t)
