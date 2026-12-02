@@ -178,6 +178,73 @@ def districts_list(t):
     sec = '<section id="dists"><h2 class="sec">The districts</h2>' + dl + '</section>'
     me = block(t, t.find('<div id="map">', t.find('<!--map-moved-->')))
     return t[:me] + '\n' + sec + t[me:]
+
+# ---------- explainer additions: street sign rule, staff approvals, individual landmarks ----------
+def individual_landmarks():
+    f = os.path.join(ROOT, 'data/lpc_individual_cb6.json')
+    try:
+        import urllib.request, urllib.parse
+        q = urllib.parse.urlencode({'$limit': 5000, '$where': "cd='306'"})
+        rows = json.load(urllib.request.urlopen('https://data.cityofnewyork.us/resource/buis-pvji.json?' + q, timeout=60))
+        r = [dict(name=x['lpc_name'], lp=x['lpc_lpnumb'], address=x['address'], date=x['desdate'], bbl=x.get('bbl', ''),
+                  lat=float(x['latitude']), lon=float(x['longitude'])) for x in rows if x.get('latitude')]
+        if r:
+            r.sort(key=lambda x: (int(x['date'].split('/')[2]), int(x['date'].split('/')[0]), int(x['date'].split('/')[1])))
+            json.dump(r, open(f, 'w'), indent=0)
+    except Exception as ex:
+        print('individual landmarks: kept saved list', ex)
+    return json.load(open(f))
+MON = ['January','February','March','April','May','June','July','August','September','October','November','December']
+def lm_section():
+    L = individual_landmarks()
+    try: slugs = json.load(open(os.path.join(ROOT, 'lpc/slugs.json')))
+    except Exception: slugs = {}
+    rows = ''
+    for x in L:
+        m, dd, y = x['date'].split('/')
+        sl = slugs.get(x['bbl'])
+        link = f' <a href="/lpc/{sl}/">LPC permits</a>' if sl else ''
+        rows += (f'<li><b>{e(x["name"])}</b><span>{e(x["address"])} · designated {MON[int(m)-1]} {int(dd)}, {y}{link}</span></li>')
+    return ('<!--hd-ind--><h2 class="sec">Individual landmarks in CB6</h2>'
+            '<div class="indl"><p>A historic district protects a whole area, every building in it. An <b>individual landmark</b> is one building or site, '
+            'designated on its own, inside a historic district or outside one. The rules are the same: changing its outside needs LPC approval, '
+            'from staff or at a public hearing, and Certificates of Appropriateness come to CB6 first.</p>'
+            '<p>The other kinds of designation are <b>interior landmarks</b> (interiors customarily open to the public) and <b>scenic landmarks</b> '
+            '(city-owned parks and landscapes, such as Prospect Park).</p>'
+            f'<p class="indn">{len(L)} individual landmarks in CB6</p><ul>' + rows + '</ul></div><!--/hd-ind-->\n')
+SIGNS = ('<!--hd-signs--><div class="rsg"><div><span class="ss br">CARROLL ST</span><b>Brown</b> likely in a historic district</div>'
+         '<div><span class="ss gr">CARROLL ST</span><b>Green</b> likely not</div></div><!--/hd-signs-->')
+STAFF = ('<!--hd-staff--><div class="stf"><b class="h">Approved by LPC staff (most work, does not come to CB6)</b><ul>'
+         '<li><b>Certificate of No Effect.</b> Work, often inside, that does not affect the building\'s protected features.</li>'
+         '<li><b>Permit for Minor Work.</b> Exterior work that follows the Commission\'s rules, like restoring windows or a stoop.</li>'
+         '<li><b>FasTrack and Expedited Certificate of No Effect.</b> Faster versions for some kinds of work.</li>'
+         '<li><b>No permit needed</b> for routine upkeep: replacing broken glass in kind, new window and door hardware, re-caulking, touching up paint in the same color.</li>'
+         '</ul></div><!--/hd-staff-->')
+XCSS = ('<style id="hdx-css">.rsg{display:flex;gap:12px;margin:10px 0 4px;flex-wrap:wrap}.rsg>div{font-size:.84rem;color:#333;display:flex;align-items:center;gap:8px}'
+        '.rsg .ss{display:inline-block;color:#fff;font:800 .78rem/1 "DM Sans",sans-serif;letter-spacing:.06em;padding:6px 10px;border-radius:4px;border:2px solid #fff;outline:1px solid #bbb}'
+        '.rsg .br{background:#8b3a22}.rsg .gr{background:#1f6b3a}'
+        '.stf{background:#fff;border:1px solid #e2dfd6;border-left:4px solid #953f28;border-radius:8px;padding:10px 14px;margin:10px 0;font-size:.86rem;line-height:1.45}'
+        '.stf .h{display:block;color:#0d1b4b;margin-bottom:4px}.stf ul{margin:0 0 0 18px;padding:0}.stf li{margin:3px 0}'
+        '.indl{font-size:.88rem;line-height:1.5}.indl p{margin:0 0 8px}.indl .indn{font:700 .72rem "DM Sans",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#7a2f1c;margin-top:12px}'
+        '.indl ul{list-style:none;margin:0;padding:0}.indl li{padding:7px 0;border-top:1px solid #eee4da}.indl li b{display:block;color:#0d1b4b;font-size:.9rem}'
+        '.indl li span{font-size:.8rem;color:#555}.indl li a{color:#953f28;font-weight:700;margin-left:4px}</style>')
+def explainers(t):
+    t = re.sub(r'<!--hd-signs-->.*?<!--/hd-signs-->', '', t, flags=re.S)
+    t = re.sub(r'<!--hd-staff-->.*?<!--/hd-staff-->', '', t, flags=re.S)
+    t = re.sub(r'<!--hd-ind-->.*?<!--/hd-ind-->\n?', '', t, flags=re.S)
+    t = re.sub(r'<style id="hdx-css">.*?</style>', '', t, flags=re.S)
+    i = t.find('<h2 class="sec">How to tell you are in a historic district</h2>')
+    if i >= 0:
+        pass
+    i = t.find('<h2 class="sec">Certificates of Appropriateness and legalizations</h2>')
+    if i >= 0:
+        k = t.find('Not everything needs a hearing', i)
+        if k >= 0:
+            j = t.find('</p>', k) + 4
+            t = t[:j] + STAFF + t[j:]
+        n = t.find('<h2 class="sec">', i + 10)
+        t = t[:n] + lm_section() + t[n:]
+    return t.replace('</head>', XCSS + '</head>', 1)
 # ---------- write ----------
 t = re.sub(r'<section id="now">.*?</section>\n', '', t, flags=re.S)
 t = re.sub(r'<style id="now-css">.*?</style>', '', t, flags=re.S)
@@ -191,6 +258,7 @@ if '<!--map-moved-->' not in t:
     ni = block(t, t.find('<section id="now">'))
     t = t[:ni] + '\n<!--map-moved-->' + mp + t[ni:]
 t = districts_list(t)
+t = explainers(t)
 t = t.replace('</head>', CSS + '</head>', 1)
 data = ('<!--hd-now--><script>window.HDNOW=' + json.dumps([{k: c[k] for k in ('slug', 'addr', 'when', 'lat', 'lng')} for c in cards], ensure_ascii=False)
         + ';window.APPLOT=' + json.dumps(APPLOT) + ';</script>' + MAPJS + SECJS + '<!--/hd-now-->\n')
