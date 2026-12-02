@@ -25,6 +25,11 @@ try:
 except Exception as ex:
     print('no application map', ex)
 
+HDPAGES = {d: '/historicdistricts/' + d + '/' for d in os.listdir(os.path.join(ROOT, 'historicdistricts')) if os.path.isdir(os.path.join(ROOT, 'historicdistricts', d))}
+def hdlink(hd):
+    s = slugify(hd) if hd else ''
+    return HDPAGES.get(s)
+
 TYPES = {
  'Certificate of Appropriateness': 'Work decided by the Landmarks Preservation Commissioners at a public hearing. CB6 reviews these first.',
  'Permit for Minor Work': 'Restoration or minor exterior work approved by LPC staff.',
@@ -148,6 +153,9 @@ def page(x):
     desc = f'{addr}: every Landmarks Preservation Commission permit record, {n} in all.'
     h = HEAD.format(title=e(f'{addr} LPC permits'), desc=e(desc), slug=x['slug']+'/', maphead=MAPHEAD if x['ll'] else '')
     h += f'<div class="hd"><img src="{SEAL}" alt="Landmarks Preservation Commission"><div><div class="ty">LPC · Permit history</div><h2>{e(addr)}</h2><div class="bl">{where}</div></div></div>\n'
+    hl = hdlink(hd)
+    if hl:
+        h += f'<div class="cb6"><a class="hdl" href="{hl}">{e(hd)}: map and every property →</a></div>\n'
     apps = APPS.get((x['b'], x['l']), [])
     if apps:
         h += '<div class="cb6">' + ''.join(f'<a href="/{s}/"><img src="/cb6-landmarks-land-use-housing-committee-logo.png" alt="CB6 Landmarks, Land Use &amp; Housing Committee">CB6 reviewed an application here →</a>' for s in apps) + '</div>\n'
@@ -197,6 +205,7 @@ html,body{font-family:'DM Sans',sans-serif;background:#f8f7f4;color:#0d1b4b}
 .hd h2{font-size:1.35rem;line-height:1.15}.bl{font-family:'DM Mono',monospace;font-size:.72rem;color:#666}
 .cb6{padding:8px 18px 0;display:flex;flex-wrap:wrap;gap:8px}
 .cb6 a{display:inline-flex;align-items:center;gap:8px;font-size:.84rem;font-weight:700;color:#fff;background:#953f28;text-decoration:none;border-radius:6px;padding:6px 11px}
+.cb6 a.hdl{background:#0d1b4b}
 .cb6 img{width:26px;height:26px;border-radius:4px;background:#fff}
 .sum{padding:10px 18px 4px;font-size:.9rem;line-height:1.5;color:#222}
 .sec{border-top:1px solid #e5e2db;padding:14px 18px;margin-top:10px}
@@ -238,6 +247,8 @@ for s in os.listdir(OUT):
     if os.path.isdir(os.path.join(OUT, s)) and s not in keep:
         import shutil; shutil.rmtree(os.path.join(OUT, s))
 
+json.dump({('3' + x['b'].zfill(5) + x['l'].zfill(4)): x['slug'] for x in entries if x['b']}, open(os.path.join(OUT, 'slugs.json'), 'w'), separators=(',', ':'))
+
 # index
 idx = sorted(entries, key=lambda x: key(x['rs'][0]), reverse=True)
 items = [[x['slug'], x['addr'], x['hd'], len(x['rs']), (x['rs'][0].get('i') or x['rs'][0].get('rc') or '')] for x in idx]
@@ -245,6 +256,7 @@ total = sum(len(x['rs']) for x in entries)
 ih = HEAD.format(title='LPC permits in CB6', desc=f'Every address in Brooklyn Community Board 6 with Landmarks Preservation Commission permit records: {len(entries)} addresses, {total} records.', slug='', maphead='').replace('<a class="back" href="/lpc/">← All LPC addresses</a>', '<a class="back" href="/historicdistricts/">← Historic districts</a>')
 ih += (f'<div class="hd"><img src="{SEAL}" alt="Landmarks Preservation Commission"><div><div class="ty">LPC · Permits in CB6</div><h2>Every landmark address with LPC permits</h2>'
        f'<div class="bl">{len(entries)} addresses · {total} permit records</div></div></div>'
+       '<div class="cb6">' + ''.join(f'<a class="hdl" href="/historicdistricts/{d}/">' + e(' '.join(w.capitalize() if w not in ('ii',) else 'II' for w in d.split('-'))) + '</a>' for d in sorted(HDPAGES)) + '</div>'
        '<div class="sec"><input class="search" id="q" type="search" placeholder="Search an address or historic district"><div class="li" id="li"></div></div>'
        '</div></div>\n<div class="foot">Source: NYC Landmarks Preservation Commission permit applications (NYC Open Data), updated daily. Sorted by most recent permit. <a href="https://bkcb6.app">bkcb6.app</a></div>\n'
        '<script>var D=' + json.dumps(items, separators=(',', ':'), ensure_ascii=False) + ';'
