@@ -83,7 +83,7 @@ NEW = [
          'On the calendar: its public events, such as the Day of the Dead family celebration.'],
    kv=[['Founded', '1838'], ['Size', '478 acres'], ['National Historic Landmark', '2006']],
    links=[['Their site', 'https://www.green-wood.com', True], ['Events', 'https://www.green-wood.com/events/', True]],
-   group=('Community groups', 'Parks, gardens and the environment'),
+   group=('Community groups', 'Parks and gardens'),
    replaces=[], sources='Wikipedia, Green-Wood Cemetery')),
  ('dzieci', 'dzieci-theatre', '#3a2a5a', 'dzieci.png', dict(
    name='Dzieci Theatre', seat='Experimental theatre ensemble &middot; Park Slope, Brooklyn',

@@ -26,7 +26,7 @@ EM = {'Nonprofits': '🤝', 'Restaurants, cafes and food': '🍽', 'Health and m
       'Farmers markets': '🥕', 'Private and parochial schools': '🏫', 'Charter schools': '🏫', 'Special education schools': '🏫',
       'Public schools': '🏫', 'Preschool for students with disabilities': '🧸', 'Parks, gardens and the environment': '🌳',
       'Food and mutual aid': '🥫', 'Public safety': '🚨', 'International': '🌍', 'Jobs and workforce': '🧰',
-      'Community and support': '🤝', 'Museums': '🏛'}
+      'Community and support': '🤝', 'Parks and gardens': '🌳', 'Environment, waste and reuse': '♻️', 'Animals': '🐾', 'Education and youth': '📚', 'Sports and recreation': '⚽', 'Human services and food': '🤝', 'Veterans': '🎖', 'Museums': '🏛'}
 DEFAULT = '📍'
 _f = ImageFont.truetype(FONT, 109)
 _g = {}

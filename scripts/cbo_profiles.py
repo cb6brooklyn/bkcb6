@@ -24,9 +24,9 @@ E = html.escape
 orgs = J('data/cbo/orgs.json')
 geo = J('data/cbo/geo.json')
 BOROS = {'Manhattan': ('mn', 1), 'Bronx': ('bx', 2), 'Brooklyn': ('bk', 3), 'Queens': ('qn', 4), 'Staten Island': ('si', 5)}
-TOPIC = {'Arts & Culture': 'Arts and culture', 'Environment & Animals': 'Parks, gardens and the environment', 'Housing & Shelter': 'Housing and community development',
-         'Community & Economic Development': 'Housing and community development', 'Youth Development': 'Youth, schools and libraries',
-         'Education': 'Youth, schools and libraries', 'Food & Nutrition': 'Food and mutual aid', 'Sports & Recreation': 'Sports',
+TOPIC = {'Arts & Culture': 'Arts and culture', 'Environment & Animals': 'Environment, waste and reuse', 'Housing & Shelter': 'Housing and community development',
+         'Community & Economic Development': 'Housing and community development', 'Youth Development': 'Education and youth',
+         'Education': 'Education and youth', 'Food & Nutrition': 'Human services and food', 'Sports & Recreation': 'Sports and recreation',
          'Civil Rights & Advocacy': 'Civic and neighborhood groups', 'Public & Civic Benefit': 'Civic and neighborhood groups'}
 ASB = ('<script src="/assets/site-bar.js?v=1" defer></script><a id="asb" href="https://apps.apple.com/us/app/bkcb6/id6813967208" target="_blank" rel="noopener" '
        'style="display:block;background:#0d1b4b;text-align:center;padding:8px 0;line-height:0;text-decoration:none"><img src="/appstore-badge.png" '
@@ -196,14 +196,14 @@ for p in ('data/profile-index.json', 'app/data/civic/profile-index.json'):
     json.dump(t, open(P(p), 'w'), ensure_ascii=False, indent=0, sort_keys=True)
 
 # every one goes in the Directory (the apps' and the site's /profiles/), under its category
-TOPIC = {'Arts & Culture': 'Arts and culture', 'Human & Social Services': 'Human and social services', 'Education': 'Education',
+TOPIC = {'Arts & Culture': 'Arts and culture', 'Human & Social Services': 'Human services and food', 'Education': 'Education and youth',
          'Religious Organizations': 'Faith organizations', 'Community & Economic Development': 'Housing and community development',
-         'Health & Mental Health': 'Health and mental health', 'Youth Development': 'Youth, schools and libraries', 'Sports & Recreation': 'Sports',
-         'Housing & Shelter': 'Housing and community development', 'Environment & Animals': 'Parks, gardens and the environment',
-         'Philanthropy & Foundations': 'Philanthropy', 'Legal Services & Justice': 'Legal services and justice', 'Food & Nutrition': 'Food and mutual aid',
+         'Health & Mental Health': 'Health and mental health', 'Youth Development': 'Education and youth', 'Sports & Recreation': 'Sports and recreation',
+         'Housing & Shelter': 'Housing and community development', 'Environment & Animals': 'Environment, waste and reuse',
+         'Philanthropy & Foundations': 'Philanthropy', 'Legal Services & Justice': 'Legal services and justice', 'Food & Nutrition': 'Human services and food',
          'Civil Rights & Advocacy': 'Civic and neighborhood groups', 'Public Safety & Emergency Services': 'Public safety',
          'Public & Civic Benefit': 'Civic and neighborhood groups', 'Employment & Workforce': 'Jobs and workforce', 'International': 'International',
-         'Other': 'Community and support'}
+         'Other': 'Civic and neighborhood groups'}
 f = P('app/data/civic/orgs/orgs-profiles.json'); D = json.load(open(f, encoding='utf-8'))
 D['profiles'] = [p for p in D['profiles'] if not p['slug'].startswith('cbo-')]
 nk = lambda n: re.sub(r'[^a-z0-9]', '', re.sub(r'\b(inc|incorporated|corp|corporation|ltd|llc|the)\b', '', n.lower().replace('&', 'and')))
@@ -228,7 +228,7 @@ for o in orgs:
                  + (['In its own words, to the IRS: ' + mission] if mission else []),
         'does': [], 'kv': kv,
         'links': [['Full profile', 'https://bkcb6.app/cbo/%s/' % o['slug']]] + ([['Their website', web]] if web else []),
-        'logo': logo, 'cal': '', 'n': 0, 'kind': 'org', 'official': '', 'group': 'Community groups', 'topic': TOPIC.get(o['cat'], 'Community and support'), 'sort': 0,
+        'logo': logo, 'cal': '', 'n': 0, 'kind': 'org', 'official': '', 'group': 'Community groups', 'topic': TOPIC.get(o['cat'], 'Civic and neighborhood groups'), 'sort': 0,
         'where': boro or ('Outside NYC' if o['tab'] == 'Outside NYC' else ''), 'scope': ' '.join(x for x, ok in (('cb6', o.get('cd') == '306'), ('bk', boro == 'Brooklyn')) if ok)})
     added += 1
 open(f, 'w', encoding='utf-8').write(json.dumps(D, ensure_ascii=False, indent=1) + '\n')
