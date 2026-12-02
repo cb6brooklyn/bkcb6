@@ -154,6 +154,19 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html')))
         t = t.replace('</body>', '<!--apps-data--><!--/apps-data-->\n' + JS + '\n</body>', 1)
     if '<div class="sgn">' in t:
         t, _ = cut(t, '<div class="sgn">')
+    if '<details class="streets"' not in t and '<div class="signs">' in t:
+        t, sg = cut(t, '<div class="signs">')
+        sg = sg.replace('<div class="lab">Streets in this district. Tap a sign to see its properties.</div>', '<div class="lab">Tap a sign to see its properties.</div>', 1)
+        he = block(t, t.find('<section id="homes">'))
+        t = t[:he] + '\n<details class="streets"><summary>Streets in this district</summary>' + sg + '</details>\n' + t[he:]
+        t = t.replace('</head>', '<style>details.streets{max-width:900px;margin:18px auto 0;padding:0 16px}details.streets>summary{cursor:pointer;font:700 1.15rem/1.25 "DM Sans",sans-serif;color:#0d1b4b;padding:6px 0}</style></head>', 1)
+    if '<details class="streets"' not in t and '<div class="signs">' in t:
+        t, sg = cut(t, '<div class="signs">')
+        sg = sg.replace('<div class="lab">Streets in this district. Tap a sign to see its properties.</div>', '', 1)
+        he = block(t, t.find('<section id="homes">'))
+        t = (t[:he] + '\n<details class="streets" style="max-width:900px;margin:18px auto 0;padding:0 16px">'
+             '<summary style="cursor:pointer;font:700 1.15rem/1.25 \'DM Sans\',sans-serif;color:#0d1b4b;padding:6px 0">Streets in this district</summary>'
+             '<p style="font-size:.86rem;color:#444;margin:4px 0 8px">Tap a sign to see its properties.</p>' + sg + '</details>\n' + t[he:])
     t = re.sub(r'<!--hd-label-->.*?<!--/hd-label-->\n?', '', t, flags=re.S)
     t = re.sub(r'<!--apps-pins-->.*?<!--/apps-pins-->\n?', '', t, flags=re.S)
     t = t.replace('</body>', LABELJS + '\n' + PINJS + '\n</body>', 1)
