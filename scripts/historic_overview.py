@@ -102,6 +102,7 @@ CSS = ('<style id="now-css">#now .cur{background:#fff;border:1px solid #e2dfd6;b
        '.apin{display:flex;flex-direction:column;align-items:center;cursor:pointer}.apin img{width:26px;height:26px;border-radius:50%;border:2px solid #953f28;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}'
        '.apin .lb{margin-top:2px;background:rgba(149,63,40,.92);color:#fff;font:700 10px/1.2 "DM Sans",sans-serif;padding:2px 7px;border-radius:5px;white-space:nowrap;text-align:center}'
        '.apin .lb{display:none}.zin .apin .lb{display:block}.apin .lb small{display:block;font:600 9px/1.2 "DM Mono",monospace;text-transform:uppercase}'
+       '.secd{background:#fff;border:1px solid #e2dfd6;border-radius:10px;margin:10px 15px;padding:0 14px}.secd>summary{list-style:none;cursor:pointer;padding:13px 30px 13px 0;position:relative;font:700 1.05rem "DM Sans",sans-serif;color:#06024D}.secd>summary::-webkit-details-marker{display:none}.secd>summary:after{content:"+";position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:1.3rem;color:#953f28}.secd[open]>summary:after{content:"\\2212"}.secd[open]{padding-bottom:12px}'
        '@media(max-width:520px){#now .htl li{min-width:74px;font-size:.66rem}}</style>')
 
 MAPJS = r'''<script>(function(){function go(){if(typeof map==="undefined"||typeof DIST==="undefined"||!window.L)return setTimeout(go,300);
@@ -140,6 +141,9 @@ if(q)q.oninput=function(){clearTimeout(tm);var s=q.value.trim();if(s.length<3){s
 map.on("click",function(ev){geo("https://geosearch.planninglabs.nyc/v2/reverse?size=1&point.lat="+ev.latlng.lat+"&point.lon="+ev.latlng.lng,function(d){var f=(d.features||[])[0];if(f){f=feat(f);show(ev.latlng.lat,ev.latlng.lng,f.label,f.bbl)}else show(ev.latlng.lat,ev.latlng.lng,"Dropped pin","")})});
 }go()})();</script>'''
 
+SECJS = r'''<script>(function(){function wrap(title,nodes,ref){var d=document.createElement("details");d.className="secd";var sm=document.createElement("summary");sm.textContent=title;d.appendChild(sm);ref.parentNode.insertBefore(d,ref);nodes.forEach(function(n){d.appendChild(n)})}
+var ld=document.querySelector(".lead");if(ld&&!ld.closest(".secd"))wrap("What a historic district is",[ld],ld);
+[].slice.call(document.querySelectorAll("h2.sec")).forEach(function(h){if(h.closest("#now")||h.closest(".secd")||/^The districts$/.test(h.textContent.trim()))return;var ns=[],n=h.nextSibling;while(n&&!(n.nodeType===1&&(n.matches("h2.sec")||n.id==="map")))  {ns.push(n);n=n.nextSibling}wrap(h.textContent,ns,h);h.parentNode.removeChild(h)})})();</script>'''
 # ---------- write ----------
 t = re.sub(r'<section id="now">.*?</section>\n', '', t, flags=re.S)
 t = re.sub(r'<style id="now-css">.*?</style>', '', t, flags=re.S)
@@ -154,7 +158,7 @@ if '<!--map-moved-->' not in t:
     t = t[:ni] + '\n<!--map-moved-->' + mp + t[ni:]
 t = t.replace('</head>', CSS + '</head>', 1)
 data = ('<!--hd-now--><script>window.HDNOW=' + json.dumps([{k: c[k] for k in ('slug', 'addr', 'when', 'lat', 'lng')} for c in cards], ensure_ascii=False)
-        + ';window.APPLOT=' + json.dumps(APPLOT) + ';</script>' + MAPJS + '<!--/hd-now-->\n')
+        + ';window.APPLOT=' + json.dumps(APPLOT) + ';</script>' + MAPJS + SECJS + '<!--/hd-now-->\n')
 t = t.replace('</body>', data + '</body>', 1)
 open(P, 'w').write(t)
 print('overview: current applications', [c['addr'] for c in cards])
