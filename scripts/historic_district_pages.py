@@ -64,7 +64,7 @@ D.c.forEach(function(c){if(!used[c.s])A.push({a:c.a,dt:c.v,t:"",d:"",w:c.w,p:c.p
 A.sort(function(a,b){return (b.dt||"").localeCompare(a.dt||"");});
 function draw(){var s=(q.value||"").trim().toLowerCase();
 var R=A.filter(function(r){return !s||(r.a+" "+r.w+" "+r.d+" "+r.o).toLowerCase().indexOf(s)>=0;});
-var h="<h3>Certificates of Appropriateness reviewed by CB6 and decided by the LPC ("+R.length+")</h3>";
+var ac=document.getElementById("acount");if(ac)ac.textContent="("+A.length+")";var h=s?"<h3>"+R.length+" found</h3>":"";
 h+=R.slice(0,N).map(function(r){return '<div class="ap'+(r.s?' cb6':'')+'"><div class="dt">'+f(r.dt)+'</div><div><b>'+x(r.a)+'</b>'+(r.t==="Commission Denial"?'<span class="tag d">Denied by LPC</span>':'')+(r.o?' · '+x(r.o):'')+(r.d?' <span class="dk">'+x(r.d)+'</span>':'')+(r.w?'<div class="wk">'+x(r.w)+'</div>':'')+'<div class="ls">'+(r.s?'<a href="/'+r.s+'/">Application page</a>':'')+(r.p?'<a href="/lpc/'+r.p+'/">LPC permits at this address</a>':'')+'</div></div></div>';}).join("")||'<p>Nothing matches.</p>';
 if(R.length>N)h+='<button type="button" id="amore">Show all '+R.length+'</button>';
 box.innerHTML=h;var b=document.getElementById("amore");if(b)b.onclick=function(){N=R.length;draw();};}
@@ -182,6 +182,25 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html')))
         t = (t[:he] + '\n<details class="streets" style="max-width:900px;margin:18px auto 0;padding:0 16px">'
              '<summary style="cursor:pointer;font:700 1.15rem/1.25 \'DM Sans\',sans-serif;color:#0d1b4b;padding:6px 0">Streets in this district</summary>'
              '<p style="font-size:.86rem;color:#444;margin:4px 0 8px">Tap a sign to see its properties.</p>' + sg + '</details>\n' + t[he:])
+
+    # collapse the process box and the applications list by default
+    if '<details class="apd"' not in t:
+        t = t.replace('<div class="pro"><b>How an application goes through CB6 and the Landmarks Preservation Commission</b>',
+                      '<details class="pro"><summary>How an application goes through CB6 and the Landmarks Preservation Commission</summary>', 1)
+        i = t.find('<details class="pro">')
+        if i >= 0:
+            j = t.find('</div><input id="aq"', i)
+            if j >= 0: t = t[:j] + '</details>' + t[j + len('</div>'):]
+        t = re.sub(r'(<input id="aq"[^>]*>)<div id="alist"></div>',
+                   r'<details class="apd"><summary>Certificates of Appropriateness reviewed by CB6 and decided by the LPC <span id="acount"></span></summary>\1<div id="alist"></div></details>', t, count=1)
+        t = t.replace('</head>', '<style id="apd-css">#apps details>summary{cursor:pointer;list-style:none;position:relative;padding-right:28px}#apps details>summary::-webkit-details-marker{display:none}'
+                      '#apps details>summary:after{content:"+";position:absolute;right:4px;top:50%;transform:translateY(-50%);font:700 1.3rem "DM Sans",sans-serif;color:#953f28}#apps details[open]>summary:after{content:"\\2212"}'
+                      '#apps details.pro>summary{font-weight:700;color:#0d1b4b}#apps details.pro[open]>summary{margin-bottom:6px}'
+                      '#apps .apd{background:#fff;border:1px solid #e2dfd6;border-left:4px solid #953f28;border-radius:10px;padding:12px 14px;margin:0 0 12px}'
+                      '#apps .apd>summary{font:700 .95rem/1.3 "DM Sans",sans-serif;color:#0d1b4b}#apps .apd[open]>summary{margin-bottom:10px}#apps .apd #aq{margin-bottom:6px}</style></head>', 1)
+    t = t.replace('var h="<h3>Certificates of Appropriateness reviewed by CB6 and decided by the LPC (' + '"+R.length+")</h3>";',
+                  'var ac=document.getElementById("acount");if(ac)ac.textContent="("+A.length+")";var h=s?"<h3>"+R.length+" found</h3>":"";')
+    t = t.replace('<details open><summary>', '<details><summary>')
     t = re.sub(r'<!--hd-label-->.*?<!--/hd-label-->\n?', '', t, flags=re.S)
     t = re.sub(r'<!--apps-pins-->.*?<!--/apps-pins-->\n?', '', t, flags=re.S)
     t = t.replace('</body>', LABELJS + '\n' + PINJS + '\n</body>', 1)
