@@ -118,7 +118,15 @@ for slug, lots in PAGES.items():
     ds = sorted(datetime.datetime.fromtimestamp(int(d) / 1000, __import__('zoneinfo').ZoneInfo('America/New_York')).strftime('%Y-%m-%d') for d in dates)
     today = datetime.date.today().isoformat()
     if re.search(r'<div class="okb rv"><h3>Under review', t):
-        v = next((d for d in ds if d >= today), ds[-1] if ds else '')  # next CB6 meeting
+        # next CB6 meeting, from the timeline's meeting dates (e.g. data-short="Thu, Dec 3")
+        mons = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+        y = datetime.date.today().year; meet = []
+        for mo, dd in re.findall(r'data-short="\w{3}, (\w{3}) (\d{1,2})"', t):
+            if mo in mons:
+                d0 = datetime.date(y, mons.index(mo) + 1, int(dd))
+                if d0 < datetime.date.today() - datetime.timedelta(days=180): d0 = d0.replace(year=y + 1)
+                meet.append(d0.isoformat())
+        v = next((d for d in sorted(meet) if d >= today), (sorted(meet)[-1] if meet else (ds[-1] if ds else '')))
     else:
         v = ds[-1] if ds else ''
     cur = None
