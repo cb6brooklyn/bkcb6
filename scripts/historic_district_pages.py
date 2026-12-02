@@ -1,0 +1,139 @@
+"""Historic district pages (historicdistricts/<district>/index.html).
+
+1. Layout (once): the district sign and sign map first, then the interactive map, then
+   "Applications reviewed by CB6 and the LPC" (searchable, with the process explained),
+   then the property list, the explainers, and the housing numbers at the bottom.
+2. Data (every run): fills the applications list from
+   - CB6 application pages on a lot in the district (scripts/application_lpc_permits.py), and
+   - every Certificate of Appropriateness and Commission Denial the LPC has on record for
+     the district (app/data/civic/lpc-permits.json, refreshed daily).
+"""
+import json, os, re, html, glob, collections
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+e = html.escape
+
+def block(t, start):
+    tag = re.match(r'<([a-zA-Z0-9]+)', t[start:]).group(1)
+    depth = 0
+    for mm in re.compile(r'<(/?)%s\b[^>]*?(/?)>' % tag).finditer(t, start):
+        if mm.group(1): depth -= 1
+        elif not mm.group(2): depth += 1
+        if depth == 0: return mm.end()
+    raise ValueError('unbalanced ' + tag)
+
+def cut(t, marker):
+    i = t.find(marker)
+    if i < 0: raise ValueError(marker)
+    j = block(t, i)
+    return t[:i] + t[j:], t[i:j]
+
+CSS = ('<style id="apps-css">#apps{max-width:900px;margin:18px auto 6px;padding:0 16px}'
+       '#apps h2{font:700 1.15rem/1.25 "DM Sans",sans-serif;color:#0d1b4b;margin:0 0 8px}'
+       '#apps .pro{background:#fff;border:1px solid #e2dfd6;border-left:4px solid #953f28;border-radius:10px;padding:12px 14px;margin:0 0 12px}'
+       '#apps .pro ol{margin:6px 0 4px 20px;padding:0}#apps .pro li{font-size:.88rem;line-height:1.5;color:#222;margin:4px 0}'
+       '#apps .pro p{font-size:.86rem;line-height:1.5;color:#222;margin:6px 0 0}#apps .pro a{color:#0d1b4b;font-weight:700}'
+       '#apps input{width:100%;padding:10px 12px;font:400 .95rem "DM Sans",sans-serif;border:1.5px solid #953f28;border-radius:8px;margin:4px 0 8px;box-sizing:border-box}'
+       '#apps .ap{display:flex;gap:10px;padding:9px 0;border-top:1px solid #ece8de;font-size:.84rem;line-height:1.4;color:#222}'
+       '#apps .ap .dt{flex-shrink:0;width:96px;font:500 .72rem/1.4 "DM Mono",monospace;color:#0d1b4b}'
+       '#apps .ap b{color:#0d1b4b}#apps .ap .dk{font:400 .7rem "DM Mono",monospace;color:#666}#apps .ap .wk{color:#555;font-size:.78rem}'
+       '#apps .ap .ls{margin-top:3px;display:flex;flex-wrap:wrap;gap:10px}#apps .ap .ls a{font-size:.78rem;font-weight:700;color:#0d1b4b;text-decoration:none;border-bottom:1.5px solid #953f28}'
+       '#apps .ap.cb6{background:#fbf3ea;margin:0 -8px;padding:9px 8px;border-radius:8px}'
+       '#apps .tag{display:inline-block;font:600 .6rem/1.4 "DM Mono",monospace;letter-spacing:.04em;text-transform:uppercase;border-radius:9px;padding:1px 7px;margin-left:6px;vertical-align:1px;background:#953f28;color:#fff}'
+       '#apps .tag.d{background:#b42318}#apps h3{font:700 .8rem/1.2 "DM Sans",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#0d1b4b;margin:14px 0 4px}'
+       '#apps button{border:0;border-bottom:1.5px solid #953f28;background:none;font:700 .84rem "DM Sans",sans-serif;color:#0d1b4b;cursor:pointer;padding:0;margin-top:8px}'
+       '#homes{max-width:900px;margin:18px auto 0;padding:0 16px}#homes h2{font:700 1.15rem/1.25 "DM Sans",sans-serif;color:#0d1b4b;margin:0 0 8px}'
+       '@media(max-width:520px){#apps .ap{flex-direction:column;gap:1px}#apps .ap .dt{width:auto}}</style>')
+
+def apps_section(name):
+    return (f'<section id="apps"><h2>Applications reviewed by CB6 and the LPC</h2>'
+            '<div class="pro"><b>How an application goes through CB6 and the Landmarks Preservation Commission</b><ol>'
+            '<li>The owner applies to the Landmarks Preservation Commission (LPC). Most work, such as repairs, interior work and work that cannot be seen from the street, is approved by LPC staff with a permit and does not come to CB6.</li>'
+            '<li>Work the LPC commissioners must decide at a public hearing needs a <b>Certificate of Appropriateness</b>. Those applications come to CB6 first. The applicant presents to the Landmarks, Land Use &amp; Housing Committee and the public can comment. The committee votes on a recommendation.</li>'
+            '<li>The CB6 Full Board votes, and CB6 sends its recommendation to the LPC.</li>'
+            '<li>The LPC holds a public hearing and approves, approves with changes, or denies the application.</li></ol>'
+            '<p>Questions about an application, or want to comment: <a href="mailto:Mike@bkcb6.org">Mike@bkcb6.org</a>. More on <a href="#cb6part">CB6\'s part</a> below.</p></div>'
+            f'<input id="aq" type="search" autocomplete="off" placeholder="Search applications in the {e(name)} by address or work">'
+            '<div id="alist"></div></section>\n')
+
+JS = r'''<script>(function(){var D=window.APPS||{c:[],l:[]},box=document.getElementById("alist"),q=document.getElementById("aq"),N=25;if(!box)return;
+var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];function f(d){if(!d)return"";var p=d.split("-");return M[+p[1]-1]+" "+(+p[2])+", "+p[0];}
+function x(t){return String(t||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function draw(){var s=(q.value||"").trim().toLowerCase(),h="";
+var C=D.c.filter(function(r){return !s||(r.a+" "+r.o+" "+r.w).toLowerCase().indexOf(s)>=0;});
+var L=D.l.filter(function(r){return !s||(r.a+" "+r.w+" "+r.d+" "+r.t).toLowerCase().indexOf(s)>=0;});
+if(C.length){h+="<h3>Applications on bkcb6.app ("+C.length+")</h3>";h+=C.map(function(r){return '<div class="ap cb6"><div class="dt">'+f(r.v)+'</div><div><b>'+x(r.a)+'</b> · '+x(r.o)+(r.w?'<div class="wk">'+x(r.w)+'</div>':'')+'<div class="ls"><a href="/'+r.s+'/">Application page</a>'+(r.p?'<a href="/lpc/'+r.p+'/">LPC permits at this address</a>':'')+'</div></div></div>';}).join("");}
+h+="<h3>Certificates of Appropriateness and denials on LPC record ("+L.length+")</h3>";
+h+=L.slice(0,N).map(function(r){return '<div class="ap"><div class="dt">'+f(r.i||r.r)+'</div><div><b>'+x(r.a)+'</b>'+(r.t==="Commission Denial"?'<span class="tag d">Denied</span>':'')+' <span class="dk">'+x(r.t)+' · '+x(r.d)+'</span>'+(r.w?'<div class="wk">'+x(r.w)+'</div>':'')+(r.p?'<div class="ls"><a href="/lpc/'+r.p+'/">LPC permits at this address</a>'+(r.s?'<a href="/'+r.s+'/">CB6 application page</a>':'')+'</div>':'')+'</div></div>';}).join("")||'<p>Nothing matches.</p>';
+if(L.length>N)h+='<button type="button" id="amore">Show all '+L.length+'</button>';
+box.innerHTML=h;var b=document.getElementById("amore");if(b)b.onclick=function(){N=L.length;draw();};}
+q.oninput=function(){N=25;draw();};draw();})();</script>'''
+
+# ---------- data ----------
+lpc = json.load(open(os.path.join(ROOT, 'app/data/civic/lpc-permits.json')))
+slugs = {}
+try: slugs = json.load(open(os.path.join(ROOT, 'lpc/slugs.json')))
+except Exception: pass
+def bbl(r): return '3' + str(r.get('bl') or '').lstrip('0').zfill(5) + str(r.get('lt') or '').lstrip('0').zfill(4)
+src = open(os.path.join(ROOT, 'scripts/application_lpc_permits.py')).read()
+PAGES = eval(re.search(r'PAGES = (\{.*?\n\})', src, re.S).group(1))
+lothd = collections.defaultdict(collections.Counter)
+for r in lpc:
+    if r.get('hd'): lothd[(str(r['bl']).lstrip('0'), str(r['lt']).lstrip('0'))][r['hd']] += 1
+app_by_lot = {}
+cb6 = collections.defaultdict(list)
+for slug, lots in PAGES.items():
+    p = os.path.join(ROOT, slug, 'index.html')
+    if not os.path.exists(p): continue
+    t = open(p).read()
+    addr = re.sub(r'<[^>]+>', '', re.search(r'<h2>(.*?)</h2>', t).group(1))
+    m = re.search(r'<div class="okb[^"]*"><h3>(.*?)<small>(.*?)</small>', t)
+    outcome = html.unescape(re.sub(r'<[^>]+>', '', m.group(1))).replace('✓', '').strip() if m else ''
+    work = html.unescape(m.group(2)) if m else ''
+    dates = re.findall(r'data-from="(\d{12,})"', t)
+    import datetime
+    v = datetime.datetime.fromtimestamp(max(int(d) for d in dates) / 1000, datetime.timezone.utc).strftime('%Y-%m-%d') if dates else ''
+    for b, l in lots:
+        app_by_lot['3' + b.zfill(5) + l.zfill(4)] = slug
+        c = lothd.get((b, l))
+        if c:
+            cb6[c.most_common(1)[0][0]].append(dict(s=slug, a=addr, o=outcome, w=work, v=v, p=slugs.get('3' + b.zfill(5) + l.zfill(4), '')))
+
+def clean_w(w): return ', '.join(x for x in (w or '').split(', ') if x and x != 'Filing any work')
+
+for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html'))):
+    t = open(f).read()
+    name = html.unescape(re.search(r'<header><div class="hs"><div class="k">[^<]*</div><h1>(.*?)</h1>', t).group(1))
+    if 'id="apps"' not in t:
+        # layout, once
+        t = t.replace('The boundary, every property, its LPC records and its homes.',
+                      'The district map, every property and its Landmarks permits, and the applications CB6 and the LPC have reviewed.')
+        t = t.replace(': map, businesses and properties</title>', ': map, properties and applications</title>')
+        t, sgn = cut(t, '<div class="sgn">')
+        t, signs = cut(t, '<div class="signs">')
+        t, summ = cut(t, '<div class="sum">')
+        i = t.find('The wider argument'); s = t.rfind('<details', 0, i)
+        wider = t[s:block(t, s)]; t = t[:s] + t[s + len(wider):]
+        t = t.replace('<summary>Brooklyn Community Board 6\'s part', '<summary id="cb6part">Brooklyn Community Board 6\'s part', 1)
+        mi = t.find('<div id="map">')
+        t = t[:mi] + sgn + '\n' + signs + '\n' + t[mi:]
+        ki = t.find('<div class="key" id="key">'); ke = block(t, ki)
+        t = t[:ke] + '\n' + apps_section(name) + t[ke:]
+        we = block(t, t.find('<div class="wrap">'))
+        ee = block(t, t.find('<div class="exp">'))
+        assert ee < we
+        t = t[:we] + '\n<section id="homes"><h2>Homes and LPC records in the ' + e(name) + '</h2>' + summ + wider + '</section>\n' + t[we:]
+        t = t.replace('</head>', CSS + '</head>', 1)
+        t = t.replace('</body>', '<!--apps-data--><!--/apps-data-->\n' + JS + '\n</body>', 1)
+    # data, every run
+    L = []
+    for r in lpc:
+        if r.get('hd') != name or r.get('rt') not in ('Certificate of Appropriateness', 'Commission Denial'): continue
+        k = bbl(r)
+        L.append(dict(a=r.get('a') or '', t=r['rt'], d=r.get('d') or '', i=r.get('i') or '', r=r.get('rc') or '', w=clean_w(r.get('w')),
+                      p=slugs.get(k, ''), s=app_by_lot.get(k, '')))
+    L.sort(key=lambda r: (r['i'] or r['r']), reverse=True)
+    C = sorted(cb6.get(name, []), key=lambda r: r['v'], reverse=True)
+    data = '<!--apps-data--><script>window.APPS=' + json.dumps({'c': C, 'l': L}, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/') + ';</script><!--/apps-data-->'
+    t = re.sub(r'<!--apps-data-->.*?<!--/apps-data-->', lambda m: data, t, count=1, flags=re.S)
+    open(f, 'w').write(t)
+    print(os.path.basename(os.path.dirname(f)), 'cb6 pages', len(C), 'lpc decisions', len(L))
