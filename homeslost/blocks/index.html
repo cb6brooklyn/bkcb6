@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-itunes-app" content="app-id=6813967208">
+<title>Homes lost to consolidation in CB6, block by block | BKCB6</title>
+<meta name="description" content="Tap any block in Brooklyn Community Board 6 to see how many homes it lost to consolidation, 2010 to 2026, with the Cobble Hill, Park Slope and Carroll Gardens historic districts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js"></script>
+<script src="/assets/mapkit-leaflet.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f7f4;color:#0d1b4b;font-family:'DM Sans',sans-serif}
+header{background:#06024D;color:#fff;padding:16px 16px 14px;border-bottom:3px solid #f47920}
+header h1{margin:0;font-size:1.25rem;font-weight:700}
+header p{margin:6px 0 0;font-size:.9rem;opacity:.9}
+header a{color:#fff;opacity:.8;font:400 .78rem 'DM Mono',monospace;text-decoration:none;display:inline-block;margin-bottom:6px}
+.tiles{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 14px 4px}
+.tile{background:#fff;border:1.5px solid #e5e2db;border-radius:10px;padding:9px 10px;cursor:pointer;text-align:left;font-family:inherit;color:inherit}
+.tile.on{border-color:#953f28;background:#fbf3ef}
+.tile b{display:block;font-size:1.3rem;color:#953f28}.tile span{display:block;font:500 .6rem/1.3 'DM Mono',monospace;letter-spacing:.04em;text-transform:uppercase;color:#6b6760}
+.tile em{display:block;font-style:normal;font-weight:700;font-size:.8rem;margin-bottom:2px}
+.hint{max-width:900px;margin:0 auto;padding:6px 14px 0;font-size:.84rem;color:#555}
+#map{height:68vh;min-height:440px;width:100%;background:#e9e7e1;margin-top:8px}
+#map .lb{display:none}#map.zin .lb{display:block}
+.key{max-width:900px;margin:0 auto;padding:8px 14px 0;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.76rem;color:#4a5578}
+.key i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:4px;vertical-align:-2px;border:1px solid rgba(0,0,0,.2)}
+.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;font:700 12px/1 'DM Sans',sans-serif;color:#fff;text-shadow:0 0 2px #2a0d06,0 0 2px #2a0d06,0 0 3px #2a0d06}
+.lb.p{color:#c2410c;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff}
+.pop{font:400 .84rem/1.4 'DM Sans',sans-serif;color:#0d1b4b;max-height:260px;overflow:auto}
+.pop b.h{display:block;font-size:1rem}.pop .big{font-size:1.15rem;font-weight:700;color:#953f28;margin:2px 0 4px}
+.pop table{border-collapse:collapse;width:100%;margin-top:4px}.pop td{padding:3px 4px 3px 0;border-top:1px solid #eee;font-size:.8rem}.pop td.n{text-align:right;font-weight:700;color:#953f28}
+.pop .d{font:500 .66rem 'DM Mono',monospace;letter-spacing:.04em;text-transform:uppercase;color:#a7493e}
+.pop a{color:#0d1b4b;font-weight:700}
+.wrap{max-width:900px;margin:0 auto;padding:6px 14px 60px}
+h2{font-size:1.1rem;margin:22px 0 8px;padding-bottom:6px;border-bottom:2px solid #953f28}
+table.t{width:100%;border-collapse:collapse;font-size:.9rem}
+table.t td,table.t th{padding:7px 6px;border-bottom:1px solid #e5e2db;text-align:left}
+table.t th{font:500 .68rem 'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:#6b6760}
+table.t td.n{text-align:right;font-weight:700;color:#953f28}
+tr.c{cursor:pointer}tr.c:hover{background:#f3ece8}
+.st{font-size:.78rem;color:#555}
+details{border:1px solid #e5e2db;border-left:4px solid #953f28;border-radius:10px;background:#fff;margin:8px 0;padding:0 10px}
+details>summary{cursor:pointer;list-style:none;padding:11px 0;font-weight:700}
+details>summary::-webkit-details-marker{display:none}
+details>summary:after{content:'+';float:right;color:#953f28;font-size:1.1rem}details[open]>summary:after{content:'\2212'}
+.note{font-size:.8rem;line-height:1.5;color:#555;margin-top:16px}.note a{color:#0d1b4b}
+@media(max-width:520px){.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><a href="/homeslost/">&larr; Year by year timelapse</a><h1>Homes lost to consolidation in CB6, block by block</h1><p>Every block in Community Board 6 and its historic districts, 2010 to 2026.</p></header>
+<div class="tiles" id="tiles"></div>
+<p class="hint">Tap any block to see how many homes it lost and where. Zoom in to see each building. Tap a box above to go to a historic district.</p>
+<div id="map"></div>
+<div class="key"><span><i style="background:#f4f1ec"></i>None</span><span><i style="background:#f3d9cf"></i>1 to 2 homes lost</span><span><i style="background:#dd9a82"></i>3 to 5</span><span><i style="background:#b4553a"></i>6 to 10</span><span><i style="background:#6e2414"></i>11 or more</span><span><i style="background:transparent;border:2.5px solid #06024D"></i>Historic district</span></div>
+<div class="wrap">
+<h2 id="th">Blocks that lost the most homes</h2>
+<table class="t"><thead><tr><th>Block</th><th>Buildings</th><th>Streets</th><th style="text-align:right">Homes lost</th></tr></thead><tbody id="tk"></tbody></table>
+<div id="bs"></div>
+<details><summary id="psum">Filed, not completed</summary><table class="t"><thead><tr><th>Address</th><th>Now &rarr; planned</th><th style="text-align:right">Would lose</th></tr></thead><tbody id="tp"></tbody></table></details>
+<p class="note">Source: NYC Department of Buildings job filings, as used on the <a href="/cb6lots/">Every lot in CB6</a> map. Counted: alteration jobs completed from 2010 through June 2026 that left a building with fewer homes. Demolitions are not counted. Filed, not completed: alteration jobs on file that would leave fewer homes but have not been completed; some are old filings that may never proceed. Each historic district includes its Landmarks extensions. A block is shown in the district most of its lots are in.</p>
+</div>
+<script>
+fetch('data.json').then(function(r){return r.json()}).then(function(D){
+var NAMES={'':'All of CB6'};D.dist.forEach(function(d){NAMES[d[0]]=d[1]});
+function hm(n){return n+(n===1?' home':' homes')}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function cen(r){var la=0,lo=0;r.forEach(function(q){la+=q[0];lo+=q[1]});return [la/r.length,lo/r.length]}
+function street(a){return a.replace(/^[\d\-]+[A-Za-z]?(\s½)?\s+/,'')}
+function num(a){return parseInt(a,10)||0}
+var map=L.map('map',{scrollWheelZoom:false}).setView([40.678,-73.99],14);
+var cbp=L.polygon(D.CB,{color:'#06024D',weight:2,fill:false,interactive:false}).addTo(map);
+// per lot and per block totals
+var BK={};D.blocks.forEach(function(b){BK[b[0]]={n:b[0],poly:b[1],d:b[2]||'',u:0,k:0,items:[],s:{}}});
+var LOTS=D.lots.map(function(l){var lost=0;l[3].forEach(function(j){lost+=j[0]-j[1]});return {a:l[0],poly:l[2],done:l[3],prog:l[4],b:l[5],d:l[6]||'',pt:l[7],lost:lost}});
+LOTS.forEach(function(o){var b=BK[o.b];if(!b)return;if(o.lost>0){b.u+=o.lost;b.k++;b.items.push(o);b.s[street(o.a)]=1}});
+var T={'':[0,0]};D.dist.forEach(function(d){T[d[0]]=[0,0]});
+LOTS.forEach(function(o){if(o.lost>0){T[''][0]+=o.lost;T[''][1]++;if(o.d){T[o.d][0]+=o.lost;T[o.d][1]++}}});
+function bcol(u){return u<=0?'#f4f1ec':u<=2?'#f3d9cf':u<=5?'#dd9a82':u<=10?'#b4553a':'#6e2414'}
+var bl=[];
+Object.keys(BK).forEach(function(k){var b=BK[k];
+  var p=L.polygon(b.poly,{color:'#8a877f',weight:.8,fillColor:bcol(b.u),fillOpacity:.85}).addTo(map);
+  b.items.sort(function(x,y){return y.lost-x.lost||(street(x.a)<street(y.a)?-1:1)||num(x.a)-num(y.a)});
+  var h='<div class="pop">'+(b.d?'<div class="d">'+NAMES[b.d]+' Historic District</div>':'')+'<b class="h">Block '+b.n+'</b><div class="big">'+(b.u?hm(b.u)+' lost':'No homes lost')+'</div>';
+  if(b.k){h+=(b.k===1?'1 building':b.k+' buildings')+'<table>';b.items.forEach(function(o){h+='<tr><td>'+esc(o.a)+'</td><td>'+o.done[0][0]+'&rarr;'+o.done[o.done.length-1][1]+'</td><td class="n">'+o.lost+'</td></tr>'});h+='</table>'}
+  else h+='since 2010';
+  p.bindPopup(h+'</div>');b.layer=p;bl.push(p)});
+// districts on top
+var DB={};D.dist.forEach(function(d){var mn=[90,180],mx=[-90,-180];d[2].forEach(function(poly){L.polygon(poly,{color:'#06024D',weight:2.5,fill:false,interactive:false}).addTo(map);
+  (Array.isArray(poly[0][0])?poly:[poly]).forEach(function(r){r.forEach(function(q){mn[0]=Math.min(mn[0],q[0]);mn[1]=Math.min(mn[1],q[1]);mx[0]=Math.max(mx[0],q[0]);mx[1]=Math.max(mx[1],q[1])})})});DB[d[0]]=[mn,mx]});
+// buildings, drawn when zoomed in
+var C={1:'#f3d9cf',2:'#c46a4e',3:'#7a2a18'};var lotL=[];
+LOTS.forEach(function(o){if(!o.poly)return;
+  var st=o.lost>0?{color:'#2a0d06',weight:1,fillColor:C[Math.min(3,o.lost)],fillOpacity:.95}:{color:'#c2410c',weight:1.5,dashArray:'4 3',fillColor:'#fff',fillOpacity:.9};
+  var p=L.polygon(o.poly,st);var h='<div class="pop"><b class="h">'+esc(o.a)+'</b>Block '+o.b+'<br>';
+  if(o.lost>0)h+=hm(o.done[0][0])+' before, '+hm(o.done[o.done.length-1][1])+' after: <b>'+hm(o.lost)+' lost</b><br>Completed '+o.done.map(function(j){return j[2].slice(0,4)}).join(', ');
+  if(o.prog)h+=(o.lost>0?'<br>':'')+'Filed, not completed: '+hm(o.prog[0])+' now, '+hm(o.prog[1])+' planned';
+  p.bindPopup(h+'</div>');
+  var m=L.marker(cen(o.poly[0]),{interactive:false,icon:L.divIcon({className:'',iconSize:[1,1],iconAnchor:[0,0],html:'<span class="lb'+(o.lost>0?'':' p')+'">'+(o.lost>0?o.lost:o.prog[0]-o.prog[1])+'</span>'})});
+  lotL.push(p,m)});
+var me=document.getElementById('map'),zin=null;
+function zchk(){var z;try{z=map.getZoom()}catch(e){return}var on=z>=17;if(on===zin)return;zin=on;me.classList.toggle('zin',on);
+  lotL.forEach(function(x){on?x.addTo(map):map.removeLayer(x)});bl.forEach(function(p){p.setStyle({fillOpacity:on?.35:.85})})}
+map.on('zoomend',zchk);setInterval(zchk,700);
+// tiles and lists
+var cur=null;var tiles=document.getElementById('tiles');
+['','cobble-hill','park-slope','carroll-gardens'].forEach(function(k){var b=document.createElement('button');b.className='tile';b.dataset.k=k;
+  b.innerHTML='<em>'+NAMES[k]+'</em><b>'+T[k][0].toLocaleString()+'</b><span>homes lost in '+T[k][1]+' buildings</span>';b.onclick=function(){pick(k,true)};tiles.appendChild(b)});
+function go(pt,z){map.setView(pt,z);me.scrollIntoView({behavior:'smooth'})}
+function pick(k,move){cur=k;[].forEach.call(tiles.children,function(t){t.classList.toggle('on',t.dataset.k===k)});
+  if(move){if(k)try{map.fitBounds(DB[k],{padding:[8,8]})}catch(e){}else try{map.fitBounds(cbp.getBounds(),{padding:[6,6]})}catch(e){}me.scrollIntoView({behavior:'smooth'})}
+  document.getElementById('th').textContent='Blocks that lost the most homes: '+NAMES[k]+(k?' Historic District':'');
+  var tk=document.getElementById('tk');tk.innerHTML='';
+  Object.keys(BK).map(function(n){return BK[n]}).filter(function(b){return b.u>0&&(!k||b.d===k)}).sort(function(a,b){return b.u-a.u||a.n-b.n}).slice(0,15).forEach(function(b){
+    var tr=document.createElement('tr');tr.className='c';tr.innerHTML='<td><b>'+b.n+'</b></td><td>'+b.k+'</td><td class="st">'+Object.keys(b.s).join(', ')+'</td><td class="n">'+b.u+'</td>';
+    tr.onclick=function(){go(cen(b.poly),17.3);setTimeout(function(){try{b.layer.openPopup()}catch(e){}},900)};tk.appendChild(tr)});
+  var bs=document.getElementById('bs');bs.innerHTML='';var byS={};
+  LOTS.forEach(function(o){if(o.lost>0&&(!k||o.d===k)){var s=street(o.a);(byS[s]=byS[s]||[]).push(o)}});
+  var h2=document.createElement('h2');h2.textContent='Every building that lost homes, by street';bs.appendChild(h2);
+  Object.keys(byS).sort(function(a,b){var ua=byS[a].reduce(function(t,o){return t+o.lost},0),ub=byS[b].reduce(function(t,o){return t+o.lost},0);return ub-ua||(a<b?-1:1)}).forEach(function(s){
+    var L2=byS[s].sort(function(a,b){return num(a.a)-num(b.a)}),u=L2.reduce(function(t,o){return t+o.lost},0);
+    var d=document.createElement('details');d.innerHTML='<summary>'+esc(s)+' &middot; '+hm(u)+' lost in '+L2.length+(L2.length===1?' building':' buildings')+'</summary><table class="t"><thead><tr><th>Address</th><th>Before &rarr; after</th><th>Completed</th><th style="text-align:right">Lost</th></tr></thead><tbody></tbody></table>';
+    var tb=d.querySelector('tbody');L2.forEach(function(o){var tr=document.createElement('tr');tr.className='c';tr.innerHTML='<td>'+esc(o.a)+'</td><td>'+o.done[0][0]+' &rarr; '+o.done[o.done.length-1][1]+'</td><td>'+o.done.map(function(j){return j[2].slice(0,4)}).join(', ')+'</td><td class="n">'+o.lost+'</td>';tr.onclick=function(){go(o.poly?cen(o.poly[0]):o.pt,18.3)};tb.appendChild(tr)});
+    bs.appendChild(d)});
+  var P=LOTS.filter(function(o){return o.prog&&!(o.lost>0)&&(!k||o.d===k)}).sort(function(a,b){return street(a.a)<street(b.a)?-1:street(a.a)>street(b.a)?1:num(a.a)-num(b.a)});
+  document.getElementById('psum').textContent='Filed, not completed: alterations that would leave fewer homes ('+P.length+' buildings)';
+  var tp=document.getElementById('tp');tp.innerHTML='';P.forEach(function(o){var tr=document.createElement('tr');tr.className='c';tr.innerHTML='<td>'+esc(o.a)+'</td><td>'+o.prog[0]+' &rarr; '+o.prog[1]+'</td><td class="n">'+(o.prog[0]-o.prog[1])+'</td>';tr.onclick=function(){go(o.poly?cen(o.poly[0]):o.pt,18.3)};tp.appendChild(tr)});
+}
+var q=(location.search.match(/[?&]d=([a-z\-]+)/)||[])[1]||'';if(!NAMES[q])q='';
+pick(q,false);
+setTimeout(function(){try{q?map.fitBounds(DB[q],{padding:[8,8]}):map.fitBounds(cbp.getBounds(),{padding:[6,6]})}catch(e){}},300);
+});
+</script>
+</body>
+</html>
