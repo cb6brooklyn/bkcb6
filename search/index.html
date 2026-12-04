@@ -36,6 +36,7 @@
   .sec a.r:hover{background:#f3f5fb}
   .sec .t{font-weight:600;font-size:15px}
   .sec .d{font-size:13px;color:var(--muted);margin-top:2px}
+  .sec .d b{color:var(--ink);background:#fff1e4}
   .sec .u{font-family:"DM Mono",ui-monospace,monospace;font-size:11px;color:#8a92a8;margin-top:3px;word-break:break-all}
   .sec button.more{display:block;width:100%;border:0;background:#f3f5fb;color:var(--navy);font:600 13px "DM Sans",system-ui,sans-serif;padding:10px;cursor:pointer}
   .hubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0 0}
@@ -50,7 +51,7 @@
 <body>
 <main>
   <h1>Search bkcb6.app</h1>
-  <p class="lead">Every page on the site, or any address in New York City.</p>
+  <p class="lead">Every page on the site, the minutes of every CB6 meeting, or any address in New York City.</p>
   <form class="big" id="f" action="/search/" method="get" autocomplete="off">
     <input type="search" name="q" id="q" placeholder="Try: early voting, Gowanus, PS 29, 250 Baltic Street" aria-label="Search" enterkeyhint="search" autofocus>
     <button type="submit">Search</button>
@@ -71,22 +72,62 @@
     h+='<a href="/blocks/">Blocks<span>every block, by address</span></a></div>';
     return h;
   }
+  // Full text of every set of minutes (data/minutes-text.json, built by tools/build_minutes_text.py), loaded on the first search.
+  var MIN=null, minP=null, runSeq=0;
+  var SYN={'ltn':['low traffic neighborhood'],'low traffic neighborhood':['ltn']};
+  function norm(s){ return String(s).toLowerCase().replace(/[\u2010-\u2015\-\/]/g,' ').replace(/[\u2018\u2019]/g,"'"); }
+  function loadMinutes(){
+    if(!minP) minP=fetch('/data/minutes-text.json').then(function(r){return r.ok?r.json():[]}).then(function(d){
+      MIN=(d||[]).map(function(r){return {u:r[0],t:r[1],raw:r[2],x:norm(r[2])}}); return MIN;
+    }).catch(function(){ MIN=[]; return MIN; });
+    return minP;
+  }
+  function minutesHits(q){
+    if(!MIN) return [];
+    var qn=norm(q).replace(/\s+/g,' ').trim(); if(qn.length<2) return [];
+    // an abbreviation and its long form find each other (LTN and low traffic neighborhood)
+    var terms=[qn].concat(SYN[qn.replace(/s$/,'')]||[]);
+    var res=terms.map(function(t){ return new RegExp('(^|[^a-z0-9])('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')+')'); });
+    var out=[];
+    MIN.forEach(function(m){
+      var r=null; for(var k=0;k<res.length&&!r;k++) r=res[k].exec(m.x); if(!r) return;
+      var a=r.index+r[1].length, b=a+r[2].length, hit=m.raw.slice(a,b);
+      var s0=Math.max(0,a-110), s1=Math.min(m.raw.length,b+150);
+      if(s0>0){ var sp=m.raw.indexOf(' ',s0); if(sp>-1&&sp<a) s0=sp+1; }
+      if(s1<m.raw.length){ var sp2=m.raw.lastIndexOf(' ',s1); if(sp2>b) s1=sp2; }
+      var snip=(s0>0?'… ':'')+esc(m.raw.slice(s0,a))+'<b>'+esc(hit)+'</b>'+esc(m.raw.slice(b,s1))+(s1<m.raw.length?' …':'');
+      out.push({u:m.u,t:m.t,hit:hit,snip:snip});
+    });
+    return out;
+  }
   function run(q){
     q=(q||'').trim(); inp.value=q;
     document.title=q?('“'+q+'” · Search bkcb6.app'):'Search bkcb6.app';
     try{history.replaceState(null,'',q?'/search/?q='+encodeURIComponent(q):'/search/')}catch(e){}
     if(!S){out.innerHTML='<div class="note">Search is not available on this page.</div>';return}
     out.innerHTML='<div class="note">Loading the site index…</div>';
-    S.load().then(function(idx){
+    var seq=++runSeq;
+    Promise.all([S.load(), q?loadMinutes():Promise.resolve(null)]).then(function(r){
+      if(seq!==runSeq) return;
+      var idx=r[0];
       if(!idx){out.innerHTML='<div class="note">The site index could not be loaded. Check the connection and try again.</div>';return}
       if(!q){out.innerHTML='<div class="count">'+idx.pages.length.toLocaleString()+' pages, by section</div>'+hubs(idx);return}
       var h='';
       if(S.isAddress(q)) h+='<a class="addr" href="/citywide-search.html?address='+encodeURIComponent(q)+'"><b>Look up the address</b> '+esc(q)+'<small>Community board, election district, zoning, who represents it, parks, transit and schools nearby</small></a>';
-      var res=S.search(q,400);
-      if(!res.length){ out.innerHTML=h+'<div class="note">No page matches “'+esc(q)+'”. Try one word, a neighborhood, a school, a street, or an address.</div>'+hubs(idx); return; }
+      var res=S.search(q,400), mins=minutesHits(q);
+      if(!res.length && !mins.length){ out.innerHTML=h+'<div class="note">No page matches “'+esc(q)+'”. Try one word, a neighborhood, a school, a street, or an address.</div>'+hubs(idx); return; }
       var groups={},order=[];
       res.forEach(function(p){ if(!groups[p.s]){groups[p.s]=[];order.push(p.s)} groups[p.s].push(p); });
-      h+='<div class="count">'+res.length+(res.length>=400?'+':'')+' pages for “'+esc(q)+'”</div>';
+      var cnt=[];
+      if(res.length) cnt.push(res.length+(res.length>=400?'+':'')+(res.length===1?' page':' pages'));
+      if(mins.length) cnt.push(mins.length+(mins.length===1?' meeting’s minutes':' meetings’ minutes'));
+      h+='<div class="count">'+cnt.join(' and ')+' for “'+esc(q)+'”</div>';
+      if(mins.length){
+        h+='<div class="sec" data-s="Minutes"><h2>Minutes that mention “'+esc(q)+'” <span>'+mins.length+'</span><a href="/minutes.html">All minutes ›</a></h2>';
+        mins.forEach(function(m,i){ h+='<a class="r" href="'+esc(m.u)+'#:~:text='+encodeURIComponent(m.hit)+'"'+(i>=PER?' hidden':'')+'><div class="t">'+esc(m.t)+'</div><div class="d">'+m.snip+'</div><div class="u">bkcb6.app'+esc(m.u)+'</div></a>'; });
+        if(mins.length>PER) h+='<button class="more" type="button">Show all '+mins.length+' meetings</button>';
+        h+='</div>';
+      }
       order.forEach(function(s){
         var g=groups[s];
         h+='<div class="sec" data-s="'+esc(s)+'"><h2>'+esc(s)+' <span>'+g.length+'</span><a href="'+esc(S.hubOf(s))+'">All '+esc(s)+' ›</a></h2>';
