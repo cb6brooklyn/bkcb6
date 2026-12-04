@@ -38,15 +38,17 @@ PROC = {
 
 ITEMS = [
  ('A. Business Affairs &amp; Licenses', '/cb6-business-affairs-licenses-committee-logo.png', '#0b5b63',
-  'Motion anticipated on the following application to the State Liquor Authority for a new on-premises liquor license:',
+  'Committee motion to approve the following application to the State Liquor Authority for a new on-premises liquor license:',
   [('661sackett', '661 Sackett Street (between 4th and 5th Avenues), Dice Bar LLC (Dice)', '', '/assets/agency-logos/nysla.png', 'SLA · New on-premises liquor license', 'sla')]),
  ('B. Landmarks, Land Use &amp; Housing', '/cb6-landmarks-land-use-housing-committee-logo.png', '#953f28',
-  'Motion anticipated on the following application to the Department of City Planning (ULURP Nos. 270102ZMK and N270103ZRK) for a zoning map amendment and a zoning text amendment:',
+  'Committee motion to approve the following application to the Department of City Planning (ULURP Nos. 270102ZMK and N270103ZRK) for a zoning map amendment and a zoning text amendment:',
   [('424hoyt', '424 Hoyt Street (between 4th and 5th Streets), to rezone the site from M1-4 to M1-4/R8X', '', '/site-icons/agencies/dcp.png', 'ULURP · Rezoning', 'ulurp')]),
  (None, None, '#953f28',
-  'Motion anticipated on the following applications to the Landmarks Preservation Commission for a Certificate of Appropriateness:',
-  [('240berkeley', '240 Berkeley Place (Park Slope Historic District), to raise a portion of the roof, modify the parapet and install rooftop mechanical equipment', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc'),
-   ('138kane', '138 Kane Street (Cobble Hill Historic District), for a rear and rooftop addition', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc')]),
+  'Committee motion to approve the following application to the Landmarks Preservation Commission for a Certificate of Appropriateness:',
+  [('240berkeley', '240 Berkeley Place (Park Slope Historic District), to raise a portion of the roof, modify the parapet and install rooftop mechanical equipment', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc')]),
+ (None, None, '#953f28',
+  'Committee motion to disapprove the following application to the Landmarks Preservation Commission for a Certificate of Appropriateness:',
+  [('138kane', '138 Kane Street (Cobble Hill Historic District), for a rear and rooftop addition', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc')]),
 ]
 
 n = 0
