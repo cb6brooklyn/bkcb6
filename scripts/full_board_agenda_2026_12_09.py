@@ -51,6 +51,8 @@ ITEMS = [
   [('138kane', '138 Kane Street (Cobble Hill Historic District), for a rear and rooftop addition', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc')]),
 ]
 
+VOTE = {'661sackett': ('Committee approved unanimously, Nov 30', 1), '424hoyt': ('Committee approved, Dec 3', 1),
+        '240berkeley': ('Committee approved, Dec 3', 1), '138kane': ('Committee disapproved, Dec 3', 0)}
 n = 0
 body = ''
 CC = {'A': '#0b5b63', 'B': '#953f28'}
@@ -65,7 +67,9 @@ for head, logo, col, intro, apps in ITEMS:
         a = rd(slug)
         pt, pb = PROC[proc]
         tc = '#111' if col == '#d96b27' else col
-        body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{tc}"><summary><span class="sx"><span class="mo">{intro}</span>'
+        vt, vy = VOTE[slug]
+        vb = f'<span class="vt {"y" if vy else "no"}">{"&#10003;" if vy else "&#10005;"} {vt}</span>'
+        body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{tc}"><summary><span class="sx">{vb}<span class="mo">{intro}</span>'
                  f'<span class="ad"><span class="num">{k}.</span><span>{addr}</span></span></span></summary>'
                  f'<div class="in">{okb(a)}'
                  f'<details class="pd"><summary>{pt}</summary>{pb}</details>'
@@ -127,6 +131,8 @@ h3.cmt img{{width:34px;height:34px;border-radius:6px;background:#fff}}
 details.it{{background:color-mix(in srgb,var(--c) 11%,#fff);border:1px solid color-mix(in srgb,var(--c) 35%,#fff);border-left:6px solid var(--c);border-radius:8px;padding:0 10px;margin:0 0 10px;scroll-margin-top:20px}}
 details.it>summary{{list-style:none;cursor:pointer;display:flex;gap:6px;padding:10px 0}}
 .sx{{display:block}}
+.vt{{display:inline-block;font-size:.84rem;font-weight:700;line-height:1.2;color:#fff;border-radius:999px;padding:5px 11px;margin-bottom:8px}}
+.vt.y{{background:#166534}}.vt.no{{background:#b42318}}
 .mo{{display:block;font-size:.9rem;font-weight:400;line-height:1.4;color:#222;margin-bottom:6px}}
 .ad{{display:flex;gap:6px;font-size:1.04rem;font-weight:700;line-height:1.35;color:var(--t)}}
 details.it>summary::-webkit-details-marker{{display:none}}
