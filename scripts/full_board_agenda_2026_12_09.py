@@ -41,7 +41,7 @@ ITEMS = [
   'Committee motion to approve the following application to the State Liquor Authority for a new on-premises liquor license:',
   [('661sackett', '661 Sackett Street (between 4th and 5th Avenues), Dice Bar LLC (Dice)', '', '/assets/agency-logos/nysla.png', 'SLA · New on-premises liquor license', 'sla')]),
  ('B. Landmarks, Land Use &amp; Housing', '/cb6-landmarks-land-use-housing-committee-logo.png', '#d96b27',
-  'Committee motion to approve the following application to the Department of City Planning (ULURP Nos. 270102ZMK and N270103ZRK) for a <a style="color:inherit;text-decoration:underline" href="/424hoyt/#usegroups">zoning map amendment and a zoning text amendment</a>:',
+  'Committee motion to conditionally approve the following application to the Department of City Planning (ULURP Nos. 270102ZMK and N270103ZRK) for a <a style="color:inherit;text-decoration:underline" href="/424hoyt/#usegroups">zoning map amendment and a zoning text amendment</a>:',
   [('424hoyt', '424 Hoyt Street (between 4th and 5th Streets), to rezone the site from <a style="color:inherit;text-decoration:underline" href="/424hoyt/#usegroups">M1-4 to M1-4/R8X</a>', '', '/site-icons/agencies/dcp.png', 'ULURP · Rezoning', 'ulurp')]),
  (None, None, '#953f28',
   'Committee motion to approve the following application to the Landmarks Preservation Commission for a <a style="color:inherit;text-decoration:underline" href="/historicdistricts/#coa">Certificate of Appropriateness</a>:',
@@ -51,8 +51,18 @@ ITEMS = [
   [('138kane', '138 Kane Street (Cobble Hill Historic District), for a rear and rooftop addition', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc')]),
 ]
 
-VOTE = {'661sackett': ('Committee approved unanimously, Nov 30', 1), '424hoyt': ('Committee approved, Dec 3', 1),
+MOTION = {'424hoyt': ('Motion to conditionally approve the Rezoning of 424 Hoyt Street, ULURP# 270102ZMK from a M1-4 to a M1-4/R8X with the following conditions to the proposal:',
+  ['Regardless of the final zoning district, provide affordable art spaces.',
+   'All housing that can be built if zoning floor area exceeds nearby R7-2 floor area must be deeply affordable at 30% AMI. And all of these units must be a minimum of 1-bedroom, no studios.',
+   'Any school proposed as part of the zoning floor area must be tuition-free and have District 15 enrollment preference.',
+   'All commercial and community facility spaces that can be built if zoning floor area exceeds R7-2 zoning floor area must be targeted for the low-income community.',
+   'A signed Community Benefits Agreement signed by Arts Gowanus, CB6, Fifth Avenue Committee and the local Council member detailing size and number/percentage of low income art studio must be executed prior to final zoning approval.'])}
+VOTE = {'661sackett': ('Committee approved unanimously, Nov 30', 1), '424hoyt': ('Committee conditionally approved, Dec 3', 1),
         '240berkeley': ('Committee approved, Dec 3', 1), '138kane': ('Committee disapproved, Dec 3', 0)}
+def mot(s):
+    if s not in MOTION: return ''
+    h, li = MOTION[s]
+    return '<span class="mt"><b>Motion</b>' + h + '<span class="ml">' + ''.join('<span>' + x + '</span>' for x in li) + '</span></span>'
 n = 0
 body = ''
 CC = {'A': '#0b5b63', 'B': '#953f28'}
@@ -69,8 +79,8 @@ for head, logo, col, intro, apps in ITEMS:
         tc = '#111' if col == '#d96b27' else col
         vt, vy = VOTE[slug]
         vb = f'<span class="vt {"y" if vy else "no"}">{"&#10003;" if vy else "&#10005;"} {vt}</span>'
-        body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{tc}"><summary><span class="sx">{vb}<span class="mo">{re.sub(r'^(Committee motion to (?:dis)?approve)', r'<b>\g<1></b>', intro)}</span>'
-                 f'<span class="ad"><span class="num">{k}.</span><span>{addr}</span></span></span></summary>'
+        body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{tc}"><summary><span class="sx">{vb}<span class="mo">{re.sub(r'^(Committee motion to (?:conditionally )?(?:dis)?approve)', r'<b>\g<1></b>', intro)}</span>'
+                 f'<span class="ad"><span class="num">{k}.</span><span>{addr}</span></span>{mot(slug)}</span></summary>'
                  f'<div class="in">{okb(a)}'
                  f'<details class="pd"><summary>{pt}</summary>{pb}</details>'
                  f'<a class="go" href="/{slug}/">Application page, presentation and comment form &rarr;</a></div></details>')
@@ -131,6 +141,9 @@ h3.cmt img{{width:34px;height:34px;border-radius:6px;background:#fff}}
 details.it{{background:color-mix(in srgb,var(--c) 11%,#fff);border:1px solid color-mix(in srgb,var(--c) 35%,#fff);border-left:6px solid var(--c);border-radius:8px;padding:0 10px;margin:0 0 10px;scroll-margin-top:20px}}
 details.it>summary{{list-style:none;cursor:pointer;display:flex;gap:6px;padding:10px 0}}
 .sx{{display:block}}
+.mt{{display:block;margin-top:8px;padding:9px 11px;background:#fff;border:1px solid color-mix(in srgb,var(--c) 40%,#fff);border-radius:8px;font-size:.88rem;font-weight:400;line-height:1.45;color:#222}}
+.mt b{{display:block;font:500 .66rem 'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:#6b6760;margin-bottom:3px}}
+.ml span{{display:block;padding-left:14px;text-indent:-12px;margin-top:5px}}.ml span:before{{content:'\\2013  '}}
 .vt{{display:inline-block;font-size:.84rem;font-weight:700;line-height:1.2;color:#fff;border-radius:999px;padding:5px 11px;margin-bottom:8px}}
 .vt.y{{background:#166534}}.vt.no{{background:#b42318}}
 .mo{{display:block;font-size:.9rem;font-weight:400;line-height:1.4;color:#222;margin-bottom:6px}}
