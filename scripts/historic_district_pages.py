@@ -110,14 +110,14 @@ for slug, lots in PAGES.items():
     if not os.path.exists(p): continue
     t = open(p).read()
     addr = re.sub(r'<[^>]+>', '', re.search(r'<h2>(.*?)</h2>', t).group(1))
-    m = re.search(r'<div class="okb[^"]*"><h3>(.*?)<small>(.*?)</small>', t)
+    m = re.search(r'<div class="okb[^"]*"><h3[^>]*>(.*?)<small>(.*?)</small>', t)
     outcome = html.unescape(re.sub(r'<[^>]+>', '', m.group(1))).replace('✓', '').strip() if m else ''
     work = html.unescape(m.group(2)) if m else ''
     dates = re.findall(r'data-from="(\d{12,})"', t)
     import datetime
     ds = sorted(datetime.datetime.fromtimestamp(int(d) / 1000, __import__('zoneinfo').ZoneInfo('America/New_York')).strftime('%Y-%m-%d') for d in dates)
     today = datetime.date.today().isoformat()
-    if re.search(r'<div class="okb rv"><h3>Under review', t):
+    if re.search(r'<div class="okb rv"><h3[^>]*>(?:&#10003; )?(?:Under review|Approved by CB6 committee|Disapproved by CB6 committee)', t):
         # next CB6 meeting, from the timeline's meeting dates (e.g. data-short="Thu, Dec 3")
         mons = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
         y = datetime.date.today().year; meet = []
@@ -130,9 +130,9 @@ for slug, lots in PAGES.items():
     else:
         v = ds[-1] if ds else ''
     cur = None
-    if re.search(r'<div class="okb rv"><h3>Under review', t):
+    if re.search(r'<div class="okb rv"><h3[^>]*>(?:&#10003; )?(?:Under review|Approved by CB6 committee|Disapproved by CB6 committee)', t):
         ll = re.search(r'var LAT=([-\d.]+),LNG=([-\d.]+)', t)
-        if ll: cur = dict(s=slug, a=addr, w=work, lat=float(ll.group(1)), lng=float(ll.group(2)))
+        if ll: cur = dict(s=slug, a=addr, w=(work if outcome.startswith('Under review') else outcome + ' ' + work), lat=float(ll.group(1)), lng=float(ll.group(2)))
     for b, l in lots:
         app_by_lot['3' + b.zfill(5) + l.zfill(4)] = slug
         c0 = lothd.get((b, l))

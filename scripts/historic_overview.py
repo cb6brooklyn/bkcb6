@@ -35,8 +35,10 @@ for slug, lots in PAGES.items():
     if not os.path.exists(p): continue
     a = open(p).read()
     for b, l in lots: APPLOT['3' + b.zfill(5) + l.zfill(4)] = slug
-    m = re.search(r'<div class="okb rv"><h3>Under review[^<]*<small>(.*?)</small>', a)
+    m = re.search(r'<div class="okb rv"><h3[^>]*>((?:&#10003; )?(?:Under review|Approved by CB6 committee|Disapproved by CB6 committee))[^<]*<small>(.*?)</small>', a)
     if not m: continue
+    oc = m.group(1).replace('&#10003; ', '')
+    when = m.group(2) if oc.startswith('Under review') else oc + ' ' + m.group(2)
     hd = ''
     for b, l in lots:
         c = lothd.get((b, l))
@@ -47,7 +49,7 @@ for slug, lots in PAGES.items():
     stg = re.search(r'<ol class="stg">(.*?)</ol>', a, re.S).group(1)
     steps = re.findall(r'<li[^>]*class="(\w)"[^>]*>.*?<img class="lg" src="([^"]+)" alt="([^"]*)"><b>(.*?)</b><span class="dt">(.*?)</span></li>', stg, re.S)
     ll = re.search(r'var LAT=([-\d.]+),LNG=([-\d.]+)', a)
-    cards.append(dict(slug=slug, addr=addr, hd=hd, when=m.group(1), work=work, steps=steps,
+    cards.append(dict(slug=slug, addr=addr, hd=hd, when=when, work=work, steps=steps,
                       lat=float(ll.group(1)) if ll else None, lng=float(ll.group(2)) if ll else None))
 
 def card(c):
@@ -59,7 +61,7 @@ def card(c):
             f'<a class="cgo" href="/{c["slug"]}/">Application page, presentation, Zoom and comment form →</a></div>')
 
 DASH = ('<section id="now"><h2 class="sec">Now before CB6</h2><div class="dash">'
-        + (('<details class="nowd"><summary><b>' + str(len(cards)) + (' applications' if len(cards) != 1 else ' application') + '</b><span>' + ' · '.join(e(c['addr']) for c in cards) + '</span><span class="sw">' + e(re.sub(r'<[^>]+>', '', cards[0]['when']).split(' · ')[0]) + '</span></summary>' + ''.join(card(c) for c in cards) + '</details>') if cards else '<p class="none">No landmarks applications in a historic district are before CB6 right now.</p>')
+        + (('<details class="nowd"><summary><b>' + str(len(cards)) + (' applications' if len(cards) != 1 else ' application') + '</b><span>' + ' · '.join(e(c['addr']) for c in cards) + '</span><span class="sw">' + e(re.sub(r'<[^>]+>', '', cards[0]['when']).split(' · ')[-1]) + '</span></summary>' + ''.join(card(c) for c in cards) + '</details>') if cards else '<p class="none">No landmarks applications in a historic district are before CB6 right now.</p>')
         + '<details class="how"><summary>How an application moves</summary><ol>'
         '<li><b>Filed with Landmarks.</b> The owner applies to the Landmarks Preservation Commission (LPC).</li>'
         '<li><b>CB6 committee.</b> Work that needs a Certificate of Appropriateness comes to CB6\'s Landmarks, Land Use &amp; Housing Committee. The applicant presents and the public can comment. The committee votes on a recommendation.</li>'
