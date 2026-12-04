@@ -106,19 +106,19 @@ html,body{{font-family:'DM Sans',sans-serif;background:#f8f7f4;color:#0d1b4b}}
 .btn.primary{{background:#f47920;color:#fff}}
 .note{{padding:10px 18px;background:#fbf3ea;border-bottom:1px solid #e5e2db;font-size:.84rem;line-height:1.45;color:#222}}
 .ag{{padding:14px 18px 4px}}
-.ag ol.rm{{list-style:none;font-size:.86rem;line-height:1.7;color:#222}}
-.ag ol.rm b{{font-family:'DM Mono',monospace;font-weight:500;color:#6b6760;display:inline-block;width:34px}}
+.ag ol.rm{{list-style:none;font-size:1rem;line-height:1.7;color:#222}}
+.ag ol.rm b{{font-family:'DM Mono',monospace;font-weight:500;color:#6b6760;display:inline-block;width:46px}}
 .items{{padding:4px 16px 14px}}
 .ban{{display:block;width:100%;height:auto}}
 p.when{{padding:12px 18px;font-size:.92rem;line-height:1.5;color:#222;border-bottom:1px solid #e5e2db}}
 p.when a{{color:#0d1b4b;font-weight:700}}
 .ag h2{{font:500 .7rem/1.3 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#6b6760;margin-bottom:6px}}
 .ag{{padding:14px 18px 14px}}
-.items{{padding:2px 0 6px 34px}}
-h3.cmt{{font-size:.9rem;margin:8px 0 2px}}
-.intro{{font-size:.84rem;line-height:1.45;color:#222;margin:0 0 4px}}
+.items{{padding:2px 0 6px 14px}}
+h3.cmt{{font-size:1.08rem;margin:8px 0 2px}}
+.intro{{font-size:.95rem;line-height:1.45;color:#222;margin:0 0 4px}}
 details.it{{border-bottom:1px solid #ece8de;scroll-margin-top:20px}}
-details.it>summary{{list-style:none;cursor:pointer;display:flex;gap:6px;padding:7px 0;font-size:.86rem;line-height:1.45;color:#222}}
+details.it>summary{{list-style:none;cursor:pointer;display:flex;gap:6px;padding:9px 0;font-size:1.02rem;font-weight:700;line-height:1.4;color:#0d1b4b}}
 details.it>summary::-webkit-details-marker{{display:none}}
 details.it>summary:after{{content:'+';margin-left:auto;padding-left:8px;font:700 1.1rem/1.2 'DM Sans',sans-serif;color:#f47920}}
 details.it[open]>summary:after{{content:'\\2212'}}
