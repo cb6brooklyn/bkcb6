@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-itunes-app" content="app-id=6813967208">
+<title>Block 429: homes lost to consolidation | BKCB6</title>
+<meta name="description" content="Block 429 (Union Street, Sackett Street, Smith Street and Hoyt Street) lost 22 homes in 11 buildings to consolidation, 2010 to 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js"></script>
+<script src="/assets/mapkit-leaflet.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f7f4;color:#0d1b4b;font-family:'DM Sans',sans-serif}
+header{background:#06024D;color:#fff;padding:16px 16px 14px;border-bottom:3px solid #f47920}
+header h1{margin:0;font-size:1.25rem;font-weight:700}
+header p{margin:6px 0 0;font-size:.9rem;opacity:.9}
+header a{color:#fff;opacity:.8;font:400 .78rem 'DM Mono',monospace;text-decoration:none;display:inline-block;margin-bottom:6px}
+.tiles{max-width:900px;margin:0 auto;display:flex;gap:10px;padding:12px 14px 4px}
+.tile{flex:1;background:#fff;border:1px solid #e5e2db;border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:1.5rem;color:#953f28}.tile span{font:500 .66rem 'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:#6b6760}
+#map{height:66vh;min-height:420px;width:100%;background:#e9e7e1;margin-top:8px}
+.key{max-width:900px;margin:0 auto;padding:8px 14px 0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:#4a5578}
+.key i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1px solid rgba(0,0,0,.25)}
+.lb{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;font:700 12px/1 'DM Sans',sans-serif;color:#fff;text-shadow:0 0 2px #2a0d06,0 0 2px #2a0d06,0 0 3px #2a0d06}
+.lb.p{color:#c2410c;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff}
+.wrap{max-width:900px;margin:0 auto;padding:6px 14px 60px}
+h2{font-size:1.1rem;margin:22px 0 8px;padding-bottom:6px;border-bottom:2px solid #953f28}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td,th{padding:8px 6px;border-bottom:1px solid #e5e2db;text-align:left}
+th{font:500 .68rem 'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:#6b6760}
+td.n{text-align:right;font-weight:700;color:#953f28}
+tr.t td{font-weight:700;border-top:2px solid #0d1b4b}
+.pop{font:400 .85rem/1.4 'DM Sans',sans-serif;color:#0d1b4b}.pop b{display:block;font-size:.95rem}
+.note{font-size:.8rem;line-height:1.5;color:#555;margin-top:16px}.note a{color:#0d1b4b}
+</style>
+</head>
+<body>
+<header><a href="/homeslost/">&larr; Homes lost across CB6</a><h1>Block 429: homes lost to consolidation</h1><p>Union Street, Sackett Street, Smith Street and Hoyt Street, Carroll Gardens</p></header>
+<div class="tiles"><div class="tile"><b>22</b><span>homes lost</span></div><div class="tile"><b>11</b><span>buildings</span></div><div class="tile"><b>37 &rarr; 15</b><span>homes in those buildings</span></div></div>
+<div id="map"></div>
+<div class="key"><span><i style="background:#f3d9cf"></i>1 home lost</span><span><i style="background:#c46a4e"></i>2 lost</span><span><i style="background:#7a2a18"></i>3 lost</span><span><i style="background:#fff;border:2px dashed #c2410c"></i>Work in progress</span><span><i style="background:#eceae4"></i>No change</span></div>
+<div class="wrap">
+<h2>Every building that lost homes</h2>
+<table><thead><tr><th>Address</th><th>Before &rarr; after</th><th>Completed</th><th style="text-align:right">Lost</th></tr></thead><tbody id="tb"></tbody></table>
+<h2>In progress</h2>
+<table><thead><tr><th>Address</th><th>Before &rarr; after (planned)</th><th style="text-align:right">Would lose</th></tr></thead><tbody id="tp"></tbody></table>
+<p class="note">Source: NYC Department of Buildings job filings, as used on the <a href="/cb6lots/">Every lot in CB6</a> map. Counted: alteration jobs completed from 2010 through June 2026 that left a building with fewer homes. In progress: filed alteration jobs that would leave fewer homes, not yet completed.</p>
+</div>
+<script>
+fetch('lots.json').then(function(r){return r.json()}).then(function(LOTS){
+var map=L.map('map',{scrollWheelZoom:false}).setView([40.6815,-73.9915],18);
+var C={1:'#f3d9cf',2:'#c46a4e',3:'#7a2a18'};
+function hm(n){return n+(n===1?' home':' homes')}
+var all=[],rows=[],prow=[];
+LOTS.forEach(function(l){
+  var lost=0,b0=null,a1=null,yrs=[];l[3].forEach(function(j){lost+=j[0]-j[1];if(b0===null)b0=j[0];b0=Math.max(b0,j[0]);a1=j[1];yrs.push(j[2])});
+  if(l[3].length>1){b0=Math.max.apply(null,l[3].map(function(j){return j[0]}));a1=Math.min.apply(null,l[3].map(function(j){return j[1]}));lost=b0-a1}
+  var st={color:'#5b5a55',weight:.8,fillColor:'#eceae4',fillOpacity:.9};
+  if(lost>0)st={color:'#4a1d12',weight:1,fillColor:C[Math.min(3,lost)],fillOpacity:.95};
+  else if(l[4])st={color:'#c2410c',weight:2,dashArray:'4 3',fillColor:'#fff',fillOpacity:.9};
+  var p=L.polygon(l[2],st).addTo(map);all.push(p);
+  var html='<div class="pop"><b>'+l[0]+'</b>';
+  if(lost>0){html+=hm(b0)+' before, '+hm(a1)+' after: '+hm(lost)+' lost<br>Completed '+yrs.join(', ');rows.push([l[0],b0,a1,yrs.join(', '),lost])}
+  else if(l[4]){html+='Work in progress: '+hm(l[4][0])+' now, '+hm(l[4][1])+' planned';prow.push([l[0],l[4][0],l[4][1]])}
+  else html+='No change in homes since 2010';
+  p.bindPopup(html+'</div>');
+  if(lost>0||l[4]){var la=0,lo=0,r=l[2][0];r.forEach(function(q){la+=q[0];lo+=q[1]});
+    L.marker([la/r.length,lo/r.length],{interactive:false,icon:L.divIcon({className:'',iconSize:[1,1],iconAnchor:[0,0],html:'<span class="lb'+(lost>0?'':' p')+'">'+(lost>0?lost:l[4][0]-l[4][1])+'</span>'})}).addTo(map)}
+});
+var la=0,lo=0,n=0;LOTS.forEach(function(l){l[2][0].forEach(function(q){la+=q[0];lo+=q[1];n++})});map.setView([la/n,lo/n],innerWidth<600?17.7:19);
+function num(a){return parseInt(a,10)}
+function key(a){var s=a.replace(/^[\d\-]+[A-Za-z½ ]*?\s(?=[A-Z])/,'');return s+' '+('0000'+num(a)).slice(-5)}
+rows.sort(function(a,b){return key(a[0])<key(b[0])?-1:1});
+var tb=document.getElementById('tb'),T=[0,0,0];
+rows.forEach(function(r){T[0]+=r[1];T[1]+=r[2];T[2]+=r[4];tb.insertAdjacentHTML('beforeend','<tr><td>'+r[0]+'</td><td>'+r[1]+' &rarr; '+r[2]+'</td><td>'+r[3]+'</td><td class="n">'+r[4]+'</td></tr>')});
+tb.insertAdjacentHTML('beforeend','<tr class="t"><td>Total</td><td>'+T[0]+' &rarr; '+T[1]+'</td><td></td><td class="n">'+T[2]+'</td></tr>');
+prow.sort(function(a,b){return key(a[0])<key(b[0])?-1:1});
+var tp=document.getElementById('tp');prow.forEach(function(r){tp.insertAdjacentHTML('beforeend','<tr><td>'+r[0]+'</td><td>'+r[1]+' &rarr; '+r[2]+'</td><td class="n">'+(r[1]-r[2])+'</td></tr>')});
+});
+</script>
+</body>
+</html>
