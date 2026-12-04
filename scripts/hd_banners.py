@@ -60,6 +60,7 @@ JS = ('<script>(function(){var G=' + json.dumps(GROUPS) + ';'
       'w.addEventListener("toggle",function(){w.querySelector(".bm").textContent=w.open?"See less":"See more"})});'
       'var f=document.querySelector("details.bng");if(f&&!document.getElementById("morehd")){var h=document.createElement("section");h.id="morehd";h.style.cssText="margin:34px 15px 0";h.innerHTML="<h2 class=\\"sec\\" style=\\"margin:0\\">Learn more</h2>";f.parentNode.insertBefore(h,f)}'
       '[].forEach.call(document.querySelectorAll("details"),function(d){if(d.classList.contains("bng")||d.classList.contains("hd")||d.classList.contains("nowd")||d.closest("#dists"))return;d.classList.add("rw")})}'
+      'function hs(){var H={coa:"Certificates of Appropriateness"}[location.hash.slice(1)];if(!H)return;var d=[].filter.call(document.querySelectorAll("details"),function(x){return tt(x).indexOf(H)===0})[0];if(!d)return;d.open=true;var b=d.closest(".bng");if(b)b.open=true;setTimeout(function(){d.scrollIntoView()},60)}setTimeout(hs,900);'
       'function start(){setTimeout(go,0)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();setTimeout(go,700)})();</script>')
 
 BLOCK = '<!--hd-banners-->' + CSS + JS + '<!--/hd-banners-->'

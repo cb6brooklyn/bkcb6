@@ -41,13 +41,13 @@ ITEMS = [
   'Committee motion to approve the following application to the State Liquor Authority for a new on-premises liquor license:',
   [('661sackett', '661 Sackett Street (between 4th and 5th Avenues), Dice Bar LLC (Dice)', '', '/assets/agency-logos/nysla.png', 'SLA · New on-premises liquor license', 'sla')]),
  ('B. Landmarks, Land Use &amp; Housing', '/cb6-landmarks-land-use-housing-committee-logo.png', '#d96b27',
-  'Committee motion to approve the following application to the Department of City Planning (ULURP Nos. 270102ZMK and N270103ZRK) for a zoning map amendment and a zoning text amendment:',
-  [('424hoyt', '424 Hoyt Street (between 4th and 5th Streets), to rezone the site from M1-4 to M1-4/R8X', '', '/site-icons/agencies/dcp.png', 'ULURP · Rezoning', 'ulurp')]),
+  'Committee motion to approve the following application to the Department of City Planning (ULURP Nos. 270102ZMK and N270103ZRK) for a <a style="color:inherit;text-decoration:underline" href="/424hoyt/#usegroups">zoning map amendment and a zoning text amendment</a>:',
+  [('424hoyt', '424 Hoyt Street (between 4th and 5th Streets), to rezone the site from <a style="color:inherit;text-decoration:underline" href="/424hoyt/#usegroups">M1-4 to M1-4/R8X</a>', '', '/site-icons/agencies/dcp.png', 'ULURP · Rezoning', 'ulurp')]),
  (None, None, '#953f28',
-  'Committee motion to approve the following application to the Landmarks Preservation Commission for a Certificate of Appropriateness:',
+  'Committee motion to approve the following application to the Landmarks Preservation Commission for a <a style="color:inherit;text-decoration:underline" href="/historicdistricts/#coa">Certificate of Appropriateness</a>:',
   [('240berkeley', '240 Berkeley Place (Park Slope Historic District), to raise a portion of the roof, modify the parapet and install rooftop mechanical equipment', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc')]),
  (None, None, '#953f28',
-  'Committee motion to disapprove the following application to the Landmarks Preservation Commission for a Certificate of Appropriateness:',
+  'Committee motion to disapprove the following application to the Landmarks Preservation Commission for a <a style="color:inherit;text-decoration:underline" href="/historicdistricts/#coa">Certificate of Appropriateness</a>:',
   [('138kane', '138 Kane Street (Cobble Hill Historic District), for a rear and rooftop addition', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc')]),
 ]
 
@@ -69,7 +69,7 @@ for head, logo, col, intro, apps in ITEMS:
         tc = '#111' if col == '#d96b27' else col
         vt, vy = VOTE[slug]
         vb = f'<span class="vt {"y" if vy else "no"}">{"&#10003;" if vy else "&#10005;"} {vt}</span>'
-        body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{tc}"><summary><span class="sx">{vb}<span class="mo">{intro}</span>'
+        body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{tc}"><summary><span class="sx">{vb}<span class="mo">{re.sub(r'^(Committee motion to (?:dis)?approve)', r'<b>\g<1></b>', intro)}</span>'
                  f'<span class="ad"><span class="num">{k}.</span><span>{addr}</span></span></span></summary>'
                  f'<div class="in">{okb(a)}'
                  f'<details class="pd"><summary>{pt}</summary>{pb}</details>'
