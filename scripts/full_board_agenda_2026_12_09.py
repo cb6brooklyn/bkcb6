@@ -39,31 +39,31 @@ PROC = {
 ITEMS = [
  ('A. Business Affairs &amp; Licenses', '/cb6-business-affairs-licenses-committee-logo.png', '#0b5b63',
   'Motion anticipated on the following application to the State Liquor Authority for a new on-premises liquor license:',
-  [('661sackett', '661 Sackett Street', 'Dice Bar LLC (Dice) · between 4th and 5th Avenues', '/assets/agency-logos/nysla.png', 'SLA · New on-premises liquor license', 'sla')]),
+  [('661sackett', '661 Sackett Street (between 4th and 5th Avenues), Dice Bar LLC (Dice)', '', '/assets/agency-logos/nysla.png', 'SLA · New on-premises liquor license', 'sla')]),
  ('B. Landmarks, Land Use &amp; Housing', '/cb6-landmarks-land-use-housing-committee-logo.png', '#953f28',
   'Motion anticipated on the following application to the Department of City Planning (ULURP Nos. 270102ZMK and N270103ZRK) for a zoning map amendment and a zoning text amendment:',
-  [('424hoyt', '424 Hoyt Street', 'Between 4th and 5th Streets · rezone M1-4 to M1-4/R8X', '/site-icons/agencies/dcp.png', 'ULURP · Rezoning', 'ulurp')]),
+  [('424hoyt', '424 Hoyt Street (between 4th and 5th Streets), to rezone the site from M1-4 to M1-4/R8X', '', '/site-icons/agencies/dcp.png', 'ULURP · Rezoning', 'ulurp')]),
  (None, None, '#953f28',
   'Motion anticipated on the following applications to the Landmarks Preservation Commission for a Certificate of Appropriateness:',
-  [('240berkeley', '240 Berkeley Place', 'Park Slope Historic District', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc'),
-   ('138kane', '138 Kane Street', 'Cobble Hill Historic District', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc')]),
+  [('240berkeley', '240 Berkeley Place (Park Slope Historic District), to raise a portion of the roof, modify the parapet and install rooftop mechanical equipment', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc'),
+   ('138kane', '138 Kane Street (Cobble Hill Historic District), for a rear and rooftop addition', '', '/site-icons/agencies/lpc-seal.png', 'LPC · Certificate of Appropriateness', 'lpc')]),
 ]
 
 n = 0
 body = ''
 for head, logo, col, intro, apps in ITEMS:
+    k = 0 if head else k
     if head:
-        body += f'<div class="cmt" style="--c:{col}"><img src="{logo}" alt=""><h3>{head}</h3></div>'
+        body += f'<h3 class="cmt">{head}</h3>'
     body += f'<p class="intro">{intro}</p>'
     for slug, addr, sub, alogo, ty, proc in apps:
-        n += 1
+        n += 1; k += 1
         a = rd(slug)
         pt, pb = PROC[proc]
-        body += (f'<div class="it" id="{slug}" style="--c:{col}"><div class="ih"><span class="num">{n}</span><img src="{alogo}" alt="">'
-                 f'<div><span class="ty">{ty}</span><strong>{addr}</strong><span class="sb">{sub}</span></div></div>'
-                 f'<p class="sum">{summ(a)}</p>{okb(a)}'
+        body += (f'<details class="it" id="{slug}" style="--c:{col}"><summary><span class="num">{k}.</span><span>{addr}</span></summary>'
+                 f'<div class="in">{okb(a)}'
                  f'<details class="pd"><summary>{pt}</summary>{pb}</details>'
-                 f'<a class="go" href="/{slug}/">Application page, presentation and comment form &rarr;</a></div>')
+                 f'<a class="go" href="/{slug}/">Application page, presentation and comment form &rarr;</a></div></details>')
 
 css_okb = open(os.path.join(ROOT, '138kane', 'index.html')).read()
 css_okb = re.search(r'(\.okb\{.*?\.okb\.tl \.what\{display:none\})', css_okb, re.S).group(1)
@@ -92,7 +92,7 @@ html,body{{font-family:'DM Sans',sans-serif;background:#f8f7f4;color:#0d1b4b}}
 .top-bar{{background:#0d1b4b;border-bottom:3px solid #f47920;padding:10px 16px;display:flex;gap:10px;align-items:center}}
 .top-bar h1{{font-size:.92rem;font-weight:700;color:#fff}}.top-bar h1 span{{color:#f47920}}
 .top-bar a.back{{color:#9aa3c0;font-size:.8rem;text-decoration:none;font-family:'DM Mono',monospace;margin-left:auto}}
-.wrap{{max-width:900px;margin:0 auto;padding:18px 16px 28px}}
+.wrap{{max-width:640px;margin:0 auto;padding:18px 16px 28px}}
 .event{{background:#fff;border:1.5px solid #f47920;border-radius:10px;overflow:hidden}}
 .event-head{{display:flex;gap:14px;align-items:flex-start;padding:16px 18px 12px;border-bottom:1px solid #e5e2db}}
 .cal{{flex-shrink:0;width:64px;border:1.5px solid #f47920;border-radius:8px;overflow:hidden;text-align:center;background:#fff}}
@@ -107,16 +107,20 @@ html,body{{font-family:'DM Sans',sans-serif;background:#f8f7f4;color:#0d1b4b}}
 .ag ol.rm{{list-style:none;font-size:.86rem;line-height:1.7;color:#222}}
 .ag ol.rm b{{font-family:'DM Mono',monospace;font-weight:500;color:#6b6760;display:inline-block;width:34px}}
 .items{{padding:4px 16px 14px}}
-.cmt{{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--c)}}
-.cmt img{{width:40px;height:40px;border-radius:8px;border:1px solid #ddd}}
-.cmt h3{{font-size:.98rem;color:var(--c)}}
-.intro{{font-size:.8rem;line-height:1.45;color:#555;margin:8px 0 8px}}
-.it{{background:#fff;border:1px solid #ddd8cc;border-left:4px solid var(--c);border-radius:8px;padding:12px 12px 10px;margin:0 0 10px;scroll-margin-top:70px}}
-.ih{{display:flex;gap:10px;align-items:center}}
-.ih .num{{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font:700 .76rem/24px 'DM Sans',sans-serif;text-align:center}}
-.ih img{{width:42px;height:42px;border-radius:8px;border:1px solid #ddd;flex-shrink:0}}
-.ih .ty{{display:block;font:600 .62rem/1.3 'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}}
-.ih strong{{display:block;font-size:1rem}}.ih .sb{{display:block;font-size:.76rem;color:#666}}
+.ban{{display:block;width:100%;height:auto}}
+p.when{{padding:12px 18px;font-size:.92rem;line-height:1.5;color:#222;border-bottom:1px solid #e5e2db}}
+p.when a{{color:#0d1b4b;font-weight:700}}
+.ag h2{{font:500 .7rem/1.3 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#6b6760;margin-bottom:6px}}
+.ag{{padding:14px 18px 14px}}
+.items{{padding:2px 0 6px 34px}}
+h3.cmt{{font-size:.9rem;margin:8px 0 2px}}
+.intro{{font-size:.84rem;line-height:1.45;color:#222;margin:0 0 4px}}
+details.it{{border-bottom:1px solid #ece8de;scroll-margin-top:20px}}
+details.it>summary{{list-style:none;cursor:pointer;display:flex;gap:6px;padding:7px 0;font-size:.86rem;line-height:1.45;color:#222}}
+details.it>summary::-webkit-details-marker{{display:none}}
+details.it>summary:after{{content:'+';margin-left:auto;padding-left:8px;font:700 1.1rem/1.2 'DM Sans',sans-serif;color:#f47920}}
+details.it[open]>summary:after{{content:'\\2212'}}
+details.it .in{{padding:0 0 12px}}
 .sum{{font-size:.84rem;line-height:1.45;color:#222;margin:8px 0 0}}
 {css_okb}
 .okb{{margin:10px 0 4px;padding:10px 12px}}
@@ -139,15 +143,14 @@ ol.pr{{margin:8px 0 0 18px;font-size:.8rem;line-height:1.45;color:#222}}ol.pr li
 <body>
 <div class="top-bar"><h1>BK<span>CB6</span> Full Board Meeting</h1><a class="back" href="/calendar.html">&larr; Calendar</a></div>
 <div class="wrap"><div class="event">
-<div class="event-head"><div class="cal"><div class="m">DEC</div><div class="d">9</div><div class="w">Wed</div></div>
-<div><h2>CB6 Full Board Meeting</h2><div class="when">Wednesday, December 9, 2026 · 6:30 PM<br>Van Alen Institute, 303 Bond Street, and on Zoom</div>
-<div class="actions"><a class="btn primary" href="{ZOOM}" target="_blank" rel="noopener">Register for Zoom</a><a class="btn" id="ics" href="#" download="cb6-full-board-2026-12-09.ics">Add to your calendar</a><a class="btn" href="/agenda-cb6-full-board-2026-12-09-v2.jpg" target="_blank">Printed agenda</a></div></div></div>
-<div class="note">The committees heard these applications and made recommendations. The Full Board votes on each one, and CB6 sends its recommendation to the agency that decides.</div>
-<div class="ag"><ol class="rm"><li><b>I.</b>Adoption of minutes</li><li><b>II.</b>Chairperson's report</li><li><b>III.</b>District Manager's report</li><li><b>IV.</b>Committee reports (below)</li><li><b>V.</b>New/Other business</li><li><b>VI.</b>Community session</li><li><b>VII.</b>Adjournment</li></ol></div>
+<img class="ban" src="/flyer-cb6-full-board-2026-12-09.png" alt="CB6 Full Board Meeting, December 9, 6:30 PM, Van Alen and Zoom">
+<p class="when">Wednesday, December 9, 2026, 6:30 PM · <b>Van Alen Institute</b>, 303 Bond Street, and on <a href="{ZOOM}" target="_blank" rel="noopener">Zoom</a></p>
+<div class="ag"><h2>Agenda</h2><ol class="rm"><li><b>I.</b>Adoption of minutes</li><li><b>II.</b>Chairperson's report</li><li><b>III.</b>District Manager's report</li><li><b>IV.</b>Committee reports:</li></ol>
 <div class="items">{body}</div>
+<ol class="rm"><li><b>V.</b>New/Other business</li><li><b>VI.</b>Community session</li><li><b>VII.</b>Adjournment</li></ol></div>
 </div></div>
 <div class="foot">Brooklyn Community Board 6 · 250 Baltic Street · <a href="https://bkcb6.app">bkcb6.app</a></div>
-<script>(function(){{var a=document.getElementById("ics");if(a)a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent("{ICS}".replace(/\\\\n/g,"\\r\\n"));}})();</script>
+<script>(function(){{var h=location.hash.slice(1),d=h&&document.getElementById(h);if(d&&d.tagName==="DETAILS")d.open=true;var a=document.getElementById("ics");if(a)a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent("{ICS}".replace(/\\\\n/g,"\\r\\n"));}})();</script>
 </body></html>
 '''
 open(os.path.join(ROOT, 'event-2026-12-09-full-board.html'), 'w').write(html)
