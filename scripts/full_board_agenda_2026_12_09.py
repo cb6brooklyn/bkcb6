@@ -53,19 +53,24 @@ ITEMS = [
 
 n = 0
 body = ''
+CC = {'A': '#0b5b63', 'B': '#953f28'}
 for head, logo, col, intro, apps in ITEMS:
-    k = 0 if head else k
     if head:
-        body += f'<h3 class="cmt">{head}</h3>'
-    body += f'<p class="intro">{intro}</p>'
+        if body: body += '</div></section>'
+        k = 0
+        hc = CC[head[0]]
+        body += f'<section class="cm" style="--h:{hc}"><h3 class="cmt"><img src="{logo}" alt="">{head}</h3><div class="cb">'
     for slug, addr, sub, alogo, ty, proc in apps:
         n += 1; k += 1
         a = rd(slug)
         pt, pb = PROC[proc]
-        body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{'#111' if col == '#d96b27' else col}"><summary><span class="num">{k}.</span><span>{addr}</span></summary>'
+        tc = '#111' if col == '#d96b27' else col
+        body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{tc}"><summary><span class="sx"><span class="mo">{intro}</span>'
+                 f'<span class="ad"><span class="num">{k}.</span><span>{addr}</span></span></span></summary>'
                  f'<div class="in">{okb(a)}'
                  f'<details class="pd"><summary>{pt}</summary>{pb}</details>'
                  f'<a class="go" href="/{slug}/">Application page, presentation and comment form &rarr;</a></div></details>')
+body += '</div></section>'
 
 css_okb = open(os.path.join(ROOT, '138kane', 'index.html')).read()
 css_okb = re.search(r'(\.okb\{.*?\.okb\.tl \.what\{display:none\})', css_okb, re.S).group(1)
@@ -114,11 +119,16 @@ p.when{{padding:12px 18px;font-size:.92rem;line-height:1.5;color:#222;border-bot
 p.when a{{color:#0d1b4b;font-weight:700}}
 .ag h2{{font:500 .7rem/1.3 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#6b6760;margin-bottom:6px}}
 .ag{{padding:14px 18px 14px}}
-.items{{padding:2px 0 6px 14px}}
-h3.cmt{{font-size:1.08rem;margin:8px 0 2px}}
-.intro{{font-size:.95rem;line-height:1.45;color:#222;margin:0 0 4px}}
-details.it{{background:color-mix(in srgb,var(--c) 11%,#fff);border:1px solid color-mix(in srgb,var(--c) 35%,#fff);border-left:6px solid var(--c);border-radius:8px;padding:0 10px;margin:6px 0 10px;scroll-margin-top:20px}}
-details.it>summary{{list-style:none;cursor:pointer;display:flex;gap:6px;padding:9px 0;font-size:1.02rem;font-weight:700;line-height:1.4;color:var(--t)}}
+.items{{padding:2px 0 6px 0}}
+section.cm{{border:1.5px solid var(--h);border-radius:10px;overflow:hidden;margin:8px 0 14px;background:#fff}}
+h3.cmt{{display:flex;align-items:center;gap:10px;background:var(--h);color:#fff;font-size:1.05rem;padding:8px 12px;margin:0}}
+h3.cmt img{{width:34px;height:34px;border-radius:6px;background:#fff}}
+.cb{{padding:10px 10px 2px}}
+details.it{{background:color-mix(in srgb,var(--c) 11%,#fff);border:1px solid color-mix(in srgb,var(--c) 35%,#fff);border-left:6px solid var(--c);border-radius:8px;padding:0 10px;margin:0 0 10px;scroll-margin-top:20px}}
+details.it>summary{{list-style:none;cursor:pointer;display:flex;gap:6px;padding:10px 0}}
+.sx{{display:block}}
+.mo{{display:block;font-size:.9rem;font-weight:400;line-height:1.4;color:#222;margin-bottom:6px}}
+.ad{{display:flex;gap:6px;font-size:1.04rem;font-weight:700;line-height:1.35;color:var(--t)}}
 details.it>summary::-webkit-details-marker{{display:none}}
 details.it>summary:after{{content:'+';margin-left:auto;padding-left:8px;font:700 1.1rem/1.2 'DM Sans',sans-serif;color:var(--c)}}
 details.it[open]>summary:after{{content:'\\2212'}}
