@@ -40,7 +40,7 @@ ITEMS = [
  ('A. Business Affairs &amp; Licenses', '/cb6-business-affairs-licenses-committee-logo.png', '#0b5b63',
   'Committee motion to approve the following application to the State Liquor Authority for a new on-premises liquor license:',
   [('661sackett', '661 Sackett Street (between 4th and 5th Avenues), Dice Bar LLC (Dice)', '', '/assets/agency-logos/nysla.png', 'SLA · New on-premises liquor license', 'sla')]),
- ('B. Landmarks, Land Use &amp; Housing', '/cb6-landmarks-land-use-housing-committee-logo.png', '#953f28',
+ ('B. Landmarks, Land Use &amp; Housing', '/cb6-landmarks-land-use-housing-committee-logo.png', '#d96b27',
   'Committee motion to approve the following application to the Department of City Planning (ULURP Nos. 270102ZMK and N270103ZRK) for a zoning map amendment and a zoning text amendment:',
   [('424hoyt', '424 Hoyt Street (between 4th and 5th Streets), to rezone the site from M1-4 to M1-4/R8X', '', '/site-icons/agencies/dcp.png', 'ULURP · Rezoning', 'ulurp')]),
  (None, None, '#953f28',
@@ -62,7 +62,7 @@ for head, logo, col, intro, apps in ITEMS:
         n += 1; k += 1
         a = rd(slug)
         pt, pb = PROC[proc]
-        body += (f'<details class="it" id="{slug}" style="--c:{col}"><summary><span class="num">{k}.</span><span>{addr}</span></summary>'
+        body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{'#111' if col == '#d96b27' else col}"><summary><span class="num">{k}.</span><span>{addr}</span></summary>'
                  f'<div class="in">{okb(a)}'
                  f'<details class="pd"><summary>{pt}</summary>{pb}</details>'
                  f'<a class="go" href="/{slug}/">Application page, presentation and comment form &rarr;</a></div></details>')
@@ -117,10 +117,10 @@ p.when a{{color:#0d1b4b;font-weight:700}}
 .items{{padding:2px 0 6px 14px}}
 h3.cmt{{font-size:1.08rem;margin:8px 0 2px}}
 .intro{{font-size:.95rem;line-height:1.45;color:#222;margin:0 0 4px}}
-details.it{{border-bottom:1px solid #ece8de;scroll-margin-top:20px}}
-details.it>summary{{list-style:none;cursor:pointer;display:flex;gap:6px;padding:9px 0;font-size:1.02rem;font-weight:700;line-height:1.4;color:#0d1b4b}}
+details.it{{background:color-mix(in srgb,var(--c) 11%,#fff);border:1px solid color-mix(in srgb,var(--c) 35%,#fff);border-left:6px solid var(--c);border-radius:8px;padding:0 10px;margin:6px 0 10px;scroll-margin-top:20px}}
+details.it>summary{{list-style:none;cursor:pointer;display:flex;gap:6px;padding:9px 0;font-size:1.02rem;font-weight:700;line-height:1.4;color:var(--t)}}
 details.it>summary::-webkit-details-marker{{display:none}}
-details.it>summary:after{{content:'+';margin-left:auto;padding-left:8px;font:700 1.1rem/1.2 'DM Sans',sans-serif;color:#f47920}}
+details.it>summary:after{{content:'+';margin-left:auto;padding-left:8px;font:700 1.1rem/1.2 'DM Sans',sans-serif;color:var(--c)}}
 details.it[open]>summary:after{{content:'\\2212'}}
 details.it .in{{padding:0 0 12px}}
 .sum{{font-size:.84rem;line-height:1.45;color:#222;margin:8px 0 0}}
