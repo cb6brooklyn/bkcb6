@@ -20,6 +20,12 @@ def title(a):
     a = re.sub(r'\b(\d+)(St|Nd|Rd|Th)\b', lambda m: m.group(1) + m.group(2).lower(), a)
     return re.sub(r' (\d+) (?=(Street|Avenue|Place)\b)', _ord, a)
 
+def sent(s):
+    s = re.sub(r'\s+', ' ', s or '').strip()
+    if s and s.upper() == s:
+        s = s.lower()
+        s = re.sub(r'(^|[.!?]\s+)([a-z])', lambda m: m.group(1) + m.group(2).upper(), s)
+    return s
 jobs = collections.defaultdict(list)
 for j in D['jobs']:
     if j[2] == 'Alteration' and j[6] < 0 and j[3] != 9:
@@ -36,7 +42,14 @@ for bbl, js in jobs.items():
     poly = l[11] if l else None
     pt = [l[9], l[10]] if l else [j0[12], j0[13]]
     d = G.get(l[12]) if l else None
-    lots.append([title(l[0] if l else j0[1]), bbl, poly, done, prog[0] if prog else None, int(bbl[1:6]), d, pt])
+    raw = l[0] if l else j0[1]
+    lpc = ''
+    for base in (title(raw).replace('½', '1/2'), raw):
+        slug = re.sub(r'[^a-z0-9]+', '-', base.lower()).strip('-')
+        for c in (slug, f'{slug}-block-{int(bbl[1:6])}-lot-{int(bbl[6:])}'):
+            if not lpc and os.path.isdir(os.path.join(ROOT, 'lpc', c)): lpc = c
+    jl = [[j[11], j[3], j[4], j[5], j[8][:10], j[9][:10], j[10][:10], sent(j[7])] for j in sorted(js, key=lambda j: j[8])]
+    lots.append([title(raw), bbl, poly, done, prog[0] if prog else None, int(bbl[1:6]), d, pt, jl, lpc])
 
 # block district: the district most of its lots are in
 bd = collections.defaultdict(collections.Counter)
