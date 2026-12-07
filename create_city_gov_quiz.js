@@ -39,7 +39,7 @@ function createCityGovQuiz() {
       title: 'Which body has the final say on land use decisions in NYC under ULURP?',
       choices: ['The community board', 'The Mayor', 'The City Council', 'The Borough President'],
       answer: 'The City Council',
-      explanation: 'Under ULURP, the City Council has final approval authority on most land use applications. The Mayor can veto, but the Council can override.',
+      explanation: 'Under ULURP, the City Council has final approval authority on most land use applications. The Mayor approves or vetoes, and the Council can override a veto.',
       points: 1, isBonus: false
     },
     {
