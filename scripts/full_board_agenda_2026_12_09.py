@@ -86,6 +86,20 @@ for head, logo, col, intro, apps in ITEMS:
                  f'<a class="go" href="/{slug}/">Application page, presentation and comment form &rarr;</a></div></details>')
 body += '</div></section>'
 
+import json
+COORD = {'661sackett': (40.67801, -73.9822), '424hoyt': (40.6770884, -73.9947977),
+         '240berkeley': (40.6741127, -73.9731243), '138kane': (40.686676, -73.9988245)}
+PINLBL = {'661sackett': ('661 Sackett Street', 'Dice Bar LLC (Dice): new on-premises liquor license', 'right'),
+          '424hoyt': ('424 Hoyt Street', 'Rezoning from M1-4 to M1-4/R8X', 'bottom'),
+          '240berkeley': ('240 Berkeley Place', 'Park Slope Historic District: raise a portion of the roof, modify the parapet and install rooftop mechanical equipment', 'bottom'),
+          '138kane': ('138 Kane Street', 'Cobble Hill Historic District: rear and rooftop addition', 'right')}
+PINS = []
+for head, logo, col, intro, apps in ITEMS:
+    for slug, addr, sub, alogo, ty, proc in apps:
+        PINS.append({'id': slug, 'addr': PINLBL[slug][0], 'what': PINLBL[slug][1], 'dir': PINLBL[slug][2], 'logo': alogo, 'color': col,
+                     'lat': COORD[slug][0], 'lng': COORD[slug][1], 'vote': VOTE[slug][0], 'ok': VOTE[slug][1]})
+PINS_JS = json.dumps(PINS)
+
 css_okb = open(os.path.join(ROOT, '138kane', 'index.html')).read()
 css_okb = re.search(r'(\.okb\{.*?\.okb\.tl \.what\{display:none\})', css_okb, re.S).group(1)
 
@@ -107,6 +121,8 @@ html = f'''<!DOCTYPE html>
 <meta property="og:url" content="https://bkcb6.app/event-2026-12-09-full-board.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js"></script><script src="/assets/mapkit-leaflet.js"></script>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
 html,body{{font-family:'DM Sans',sans-serif;background:#f8f7f4;color:#0d1b4b}}
@@ -167,6 +183,22 @@ details.pd>summary:after{{content:' \\25BE'}}details.pd[open]>summary:after{{con
 ol.pr{{margin:8px 0 0 18px;font-size:.8rem;line-height:1.45;color:#222}}ol.pr li{{margin-bottom:4px}}
 .pn{{font-size:.76rem;color:#555;margin-top:4px}}
 .go{{display:inline-block;margin-top:8px;font-size:.8rem;font-weight:700;color:#0d1b4b;text-decoration:none;border-bottom:1.5px solid var(--c)}}
+.key{{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 18px 9px;font-size:.8rem;line-height:1.3;color:#222}}
+.key span{{display:flex;align-items:center;gap:6px}}
+.key img{{width:24px;height:24px;border-radius:4px;background:#fff}}
+#map{{height:440px;width:100%;background:#eee;border-top:1px solid #e5e2db;border-bottom:1px solid #e5e2db}}
+.pin{{position:relative;width:100%;height:100%;cursor:pointer}}
+.pin img{{display:block;width:100%;height:100%;background:#fff;border:2px solid #fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.45);object-fit:contain}}
+.pin .pl{{position:absolute;white-space:nowrap;background:#fff;border:1.5px solid var(--c);border-radius:4px;color:#0d1b4b;font:700 .74rem/1.3 'DM Sans',sans-serif;padding:2px 7px}}
+.pin .pl.top{{bottom:calc(100% + 4px);left:50%;transform:translateX(-50%)}}
+.pin .pl.bottom{{top:calc(100% + 4px);left:50%;transform:translateX(-50%)}}
+.pin .pl.right{{left:calc(100% + 5px);top:50%;transform:translateY(-50%)}}
+.pin .pl.left{{right:calc(100% + 5px);top:50%;transform:translateY(-50%)}}
+.mtg{{background:#fff;border:2px solid #fff;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.45)}}
+.pp{{font-family:'DM Sans',sans-serif;font-size:.85rem;line-height:1.4;max-width:240px}}
+.pp .v{{display:inline-block;margin:5px 0 2px;padding:3px 9px;border-radius:999px;color:#fff;font-size:.74rem;font-weight:700}}
+.pp a{{display:block;margin-top:5px;font-weight:700;color:#0d1b4b}}
+@media(max-width:520px){{#map{{height:400px}}.pin .pl{{font-size:.68rem;padding:1px 5px}}.key{{padding:9px 12px 8px}}}}
 .foot{{padding:10px 16px;font-size:.66rem;font-family:'DM Mono',monospace;color:#888;text-align:center}}.foot a{{color:#0d1b4b}}
 @media(max-width:520px){{.event-head{{padding:12px 12px 10px;gap:10px}}.cal{{width:56px}}.cal .d{{font-size:1.4rem}}.items{{padding:4px 10px 12px}}}}
 </style>
@@ -176,11 +208,37 @@ ol.pr{{margin:8px 0 0 18px;font-size:.8rem;line-height:1.45;color:#222}}ol.pr li
 <div class="wrap"><div class="event">
 <img class="ban" src="/flyer-cb6-full-board-2026-12-09.png" alt="CB6 Full Board Meeting, December 9, 6:30 PM, Van Alen and Zoom">
 <p class="when">Wednesday, December 9, 2026, 6:30 PM · <b>Van Alen Institute</b>, 303 Bond Street, and on <a href="{ZOOM}" target="_blank" rel="noopener">Zoom</a></p>
+<div class="key"><span><img src="/flyer-cb6-full-board-2026-12-09.png" alt="" style="width:60px;height:20px;border-radius:2px">Meeting</span><span><img src="/assets/agency-logos/nysla.png" alt="">Liquor license application (1)</span><span><img src="/site-icons/agencies/dcp.png" alt="">Rezoning (1)</span><span><img src="/site-icons/agencies/lpc-seal.png" alt="">Landmarks applications (2)</span></div>
+<div id="map"></div>
 <div class="ag"><h2>Agenda</h2><ol class="rm"><li><b>I.</b>Adoption of minutes</li><li><b>II.</b>Chairperson's report</li><li><b>III.</b>District Manager's report</li><li><b>IV.</b>Committee reports:</li></ol>
 <div class="items">{body}</div>
 <ol class="rm"><li><b>V.</b>New/Other business</li><li><b>VI.</b>Community session</li><li><b>VII.</b>Adjournment</li></ol></div>
 </div></div>
 <div class="foot">Brooklyn Community Board 6 · 250 Baltic Street · <a href="https://bkcb6.app">bkcb6.app</a></div>
+<script>
+var MEETING={{lat:40.680056,lng:-73.989233}};
+var PINS={PINS_JS};
+var map=L.map('map',{{scrollWheelZoom:false,zoomSnap:.25}});
+L.tileLayer('https://{{s}}.basemaps.cartocdn.com/rastertiles/voyager/{{z}}/{{x}}/{{y}}{{r}}.png?key=cb1_2hyw_1_9cda1572a3817275ed412c0e',{{attribution:'&copy; CARTO &copy; OpenStreetMap',subdomains:'abcd',maxZoom:19}}).addTo(map);
+fetch('/cb6_boundary.geojson').then(function(r){{return r.json();}}).then(function(g){{
+  L.geoJSON(g,{{interactive:false,style:{{color:'#0d1b4b',weight:2,fill:false,dashArray:'5 4'}}}}).addTo(map);
+}}).catch(function(){{}});
+var SM=document.getElementById('map').clientWidth<600,SA=SM?32:42;
+var MW=SM?114:150,MH=Math.round(MW/3);
+L.marker([MEETING.lat,MEETING.lng],{{icon:L.icon({{iconUrl:'/flyer-cb6-full-board-2026-12-09.png',iconSize:[MW,MH],iconAnchor:[-7,MH+7],popupAnchor:[MW/2+7,-MH-7],className:'mtg'}}),zIndexOffset:1000}}).addTo(map)
+ .bindPopup('<div class="pp"><strong>Van Alen Institute</strong><br>303 Bond Street<br>Wednesday, December 9, 6:30 PM<a href="{ZOOM}" target="_blank" rel="noopener">Register for Zoom &#8599;</a></div>');
+L.circleMarker([MEETING.lat,MEETING.lng],{{radius:6,color:'#fff',weight:2,fillColor:'#f47920',fillOpacity:1}}).addTo(map);
+var pts=[[MEETING.lat,MEETING.lng]];
+function openItem(id){{var d=document.getElementById(id);if(!d)return;d.open=true;map.closePopup();d.scrollIntoView({{behavior:'smooth',block:'start'}});}}
+PINS.forEach(function(p){{
+  var s=SM?p.addr.replace(' Street',' St').replace(' Place',' Pl'):p.addr;
+  L.marker([p.lat,p.lng],{{icon:L.divIcon({{className:'',html:'<div class="pin" style="--c:'+p.color+'"><img src="'+p.logo+'" alt=""><span class="pl '+p.dir+'">'+s+'</span></div>',iconSize:[SA,SA],iconAnchor:[SA/2,SA/2],popupAnchor:[0,-SA/2]}})}}).addTo(map)
+   .bindPopup('<div class="pp"><strong>'+p.addr+'</strong><br>'+p.what+'<br><span class="v" style="background:'+(p.ok?'#166534':'#b42318')+'">'+p.vote+'</span><a href="#'+p.id+'" onclick="openItem(\\''+p.id+'\\');return false;">See it on the agenda</a><a href="/'+p.id+'/">Application page, presentation and comment form &rarr;</a></div>');
+  pts.push([p.lat,p.lng]);
+}});
+function fitAll(){{map.fitBounds(pts,{{paddingTopLeft:SM?[70,34]:[90,50],paddingBottomRight:SM?[70,44]:[120,60]}});}}
+fitAll();[400,1200].forEach(function(t){{setTimeout(fitAll,t);}});
+</script>
 <script>(function(){{var h=location.hash.slice(1),d=h&&document.getElementById(h);if(d&&d.tagName==="DETAILS")d.open=true;var a=document.getElementById("ics");if(a)a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent("{ICS}".replace(/\\\\n/g,"\\r\\n"));}})();</script>
 </body></html>
 '''
