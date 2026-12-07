@@ -48,9 +48,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
-      # Pages normally takes the site in about 2 minutes. Sometimes it hangs while syncing files and, 10 minutes in, its
-      # status goes blank and it never finishes. So this step gives each try 5 minutes, cancels a try that hangs or
-      # fails, and starts it again, up to 5 tries.
+      # Pages takes the site in 2 to 2.5 minutes when it works (124 to 157 seconds on every good run). Sometimes it hangs
+      # while syncing files and never finishes. So this step gives each try 3.5 minutes, cancels a try that hangs or
+      # fails, and starts it again, up to 8 tries.
       - name: Deploy to GitHub Pages
         if: steps.new.outputs.go == 'yes'
         uses: actions/github-script@v7
@@ -72,7 +72,7 @@ jobs:
               const recent = (await github.request('GET /repos/{owner}/{repo}/commits', { owner, repo, sha: 'main', per_page: 8, headers: H })).data.map(c => c.sha).filter(x => x !== sha);
               for (const c of recent) await cancel(c);
             } catch (e) { core.info(`could not list recent commits: ${e.message}`); }
-            for (let attempt = 1; attempt <= 5; attempt++) {
+            for (let attempt = 1; attempt <= 8; attempt++) {
               let id;
               const version = sha;   // Pages takes only the commit sha as the build version
               try {
@@ -90,8 +90,8 @@ jobs:
               }
               core.info(`try ${attempt}: deployment ${id} started`);
               const started = Date.now();
-              let last = null, seen = false, why = 'took more than 5 minutes';
-              while (Date.now() - started < 5 * 60 * 1000) {
+              let last = null, seen = false, why = 'took more than 3.5 minutes';
+              while (Date.now() - started < 210 * 1000) {
                 await sleep(10000);
                 let s;
                 try { s = (await github.request('GET /repos/{owner}/{repo}/pages/deployments/{id}', { owner, repo, id, headers: H })).data.status; }
@@ -105,4 +105,4 @@ jobs:
               await cancel(id);
               await sleep(20000);
             }
-            core.setFailed('Pages did not take the site in 5 tries');
+            core.setFailed('Pages did not take the site in 8 tries');
