@@ -22,12 +22,12 @@ PROC = {
    '<li><b>CB6 Full Board.</b> The board votes and sends CB6\'s recommendation to the SLA.</li>'
    '<li><b>SLA decides.</b> The SLA grants or denies the license. CB6\'s recommendation is advisory.</li></ol>'),
  'ulurp': ('How a rezoning (ULURP) moves',
-   '<ol class="pr"><li><b>City Planning certifies</b> the application as complete. That starts the public review clock.</li>'
-   '<li><b>CB6</b> has 60 days to hold a public hearing and vote. The committee recommends and the Full Board votes.</li>'
-   '<li><b>Brooklyn Borough President</b> has 30 days to make a recommendation.</li>'
-   '<li><b>City Planning Commission</b> has 60 days to hold a hearing and vote.</li>'
-   '<li><b>City Council</b> has 50 days to vote. The local Council Member\'s position usually decides it.</li>'
-   '<li><b>Mayor</b> has 5 days to approve it or veto it. The Council can override a veto.</li></ol>'
+   '<ol class="pr"><li><b>City Planning certifies</b> the application as complete. That starts the public review.</li>'
+   '<li><b>CB6</b> holds a public hearing and votes. The committee recommends and the Full Board votes.</li>'
+   '<li><b>Brooklyn Borough President</b> makes a recommendation.</li>'
+   '<li><b>City Planning Commission</b> holds a hearing and votes.</li>'
+   '<li><b>City Council</b> votes. The local Council Member\'s position usually decides it.</li>'
+   '<li><b>Mayor</b> signs off, the last step.</li></ol>'
    '<p class="pn">CB6\'s and the Borough President\'s votes are advisory. The dates for each step are in the timeline above.</p>'),
  'lpc': ('How a Landmarks application moves',
    '<ol class="pr"><li><b>Filed with Landmarks.</b> Work in a historic district that needs a Certificate of Appropriateness goes to the Landmarks Preservation Commission (LPC).</li>'
