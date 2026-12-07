@@ -336,6 +336,18 @@ ul.sq li:before{background:var(--zy);box-shadow:inset 0 0 0 2px #111;border-radi
 #mixer table.cm{margin-top:12px}
 table.cm tr.hd td{font-weight:800;border-top:0;padding-top:0}
 table.cm small{display:block;font-weight:500;color:var(--mut);font-size:.76rem}
+
+/* definitions of each part of a zoning code */
+#zdefs{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}#zdefs:empty{display:none}
+.zds{margin-top:8px}.zdt{font:800 .72rem 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:10px 0 4px}
+.zdc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
+.zdh{font:800 .98rem 'DM Mono',monospace;margin-bottom:2px}
+.zdl{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:.88rem;line-height:1.45}
+.zdc .zdl:first-of-type{border-top:0}
+.zdl b{flex:none;width:64px;font:800 .86rem 'DM Mono',monospace;overflow-wrap:anywhere}
+.zdl span{flex:1;min-width:0}
+.zall h4{margin:14px 0 4px;font-size:.95rem}.zall h4:first-child{margin-top:0}
+.zall .zdl b{width:86px}
 </style>
 </head>
 <body>
@@ -493,16 +505,21 @@ table.cm small{display:block;font-weight:500;color:var(--mut);font-size:.76rem}
 <div class="fin"><input type="search" id="mxQ" placeholder="apartments, a bar, a school, a warehouse" autocomplete="off" aria-label="What you want to put there"></div>
 <ul class="sug" id="mxSug"></ul>
 <div class="pills" id="mxChips"></div>
-<div class="mxq"><b>Where?</b><span>Any NYC address, or pick the zoning.</span></div>
-<div class="fin"><input type="search" id="mxA" placeholder="250 Baltic Street" autocomplete="off" aria-label="Address"><button type="button" id="mxAGo">Find</button></div>
+<div class="mxq"><b>Where?</b><span>Any NYC address or zoning code, or pick the zoning.</span></div>
+<div class="fin"><input type="search" id="mxA" placeholder="250 Baltic Street, or M1-4/R8X" autocomplete="off" aria-label="Address or zoning code"><button type="button" id="mxAGo">Find</button></div>
 <ul class="sug" id="mxASug"></ul>
 <p class="fout" id="mxAOut"></p>
 <div class="sel"><label>Zoned <select id="cmA" aria-label="Zoning today"></select></label><label>mixed with <select id="cmA2" aria-label="Second district today"></select></label></div>
 <div class="sel"><label>Rezoned to <select id="cmB" aria-label="Zoning asked for"></select></label><label>mixed with <select id="cmB2" aria-label="Second district asked for"></select></label></div>
 <table class="cm" id="cm"></table>
 <p id="cmpout"></p>
-<p class="src">NYC <a href="https://zr.planning.nyc.gov" target="_blank" rel="noopener">Zoning Resolution</a>, Articles II, III and IV, as amended by City of Yes (2024), and <a href="https://zr.planning.nyc.gov/article-xii/chapter-3" target="_blank" rel="noopener">Article XII, Chapter 3</a> for an M district paired with an R district. Lot zoning from <a href="https://data.cityofnewyork.us/d/64uk-42ks" target="_blank" rel="noopener">PLUTO</a>. Special districts can change a given lot. More on one address: <a href="/zoning/">Zoning &amp; Land Use</a>.</p>
+<div id="zdefs"></div>
+<p class="src">NYC <a href="https://zr.planning.nyc.gov" target="_blank" rel="noopener">Zoning Resolution</a>, Articles II, III and IV, as amended by City of Yes (2024); <a href="https://zr.planning.nyc.gov/node/18421" target="_blank" rel="noopener">Section 11-121</a> for how districts are named; <a href="https://zr.planning.nyc.gov/article-xii/chapter-3" target="_blank" rel="noopener">Article XII, Chapter 3</a> for an M district paired with an R district. Lot zoning from <a href="https://data.cityofnewyork.us/d/64uk-42ks" target="_blank" rel="noopener">PLUTO</a>. Special districts can change a given lot. More on one address: <a href="/zoning/">Zoning &amp; Land Use</a>.</p>
 </div>
+</div></details>
+<details class="fold sub" id="zcodes"><summary><span class="ft"><b>Every zoning code, defined</b><span>All 206 district codes on the city&rsquo;s lots and the 10 commercial overlays.</span></span></summary><div class="fi">
+<div class="zall" id="zAll"></div>
+<p class="src">District codes from <a href="https://data.cityofnewyork.us/d/64uk-42ks" target="_blank" rel="noopener">PLUTO</a>, every lot in the city. Naming rules from the Zoning Resolution, <a href="https://zr.planning.nyc.gov/node/18421" target="_blank" rel="noopener">Section 11-121</a>.</p>
 </div></details>
 <a class="share" href="/landusecb6/zoning/">Link to share this part</a>
 </div></details>
@@ -863,10 +880,64 @@ $('ug').addEventListener('click',function(e){var b=e.target.closest('[data-ug]')
   $('ugout').textContent='Use Group '+u[0]+', '+u[1].toLowerCase()+': '+SYT[u[2].charAt(+b.getAttribute('data-z'))]+' in '+(z[0]==='PARK'?'parkland':'a '+z[1].toLowerCase()+' ('+z[0]+') district')+'.'});
 
 /* ---------- what can be built ---------- */
-var MXM=null,MXU=null,MXD=[],USES=[],PICK=['live','school','shop','factory'],ZA=['M1'],ZB=['M1','R8'];
+var MXM=null,MXU=null,ZDEF=null,MXD=[],USES=[],PICK=['live','school','shop','factory'],ZA=['M1'],ZB=['M1','R8'],ZAC=null,MXSEQ=0;
+var ALLZ=["BPC","C1-6","C1-6A","C1-7","C1-7A","C1-8","C1-8A","C1-8X","C1-9","C1-9A","C2-6","C2-6A","C2-7","C2-7A","C2-8","C2-8A","C3","C3A","C4-1","C4-2","C4-2A","C4-2F","C4-3","C4-3A","C4-4","C4-4A","C4-4D","C4-4L","C4-5","C4-5A","C4-5D","C4-5X","C4-6","C4-6A","C4-7","C5-1","C5-1A","C5-2","C5-2.5","C5-2A","C5-3","C5-4","C5-5","C5-P","C6-1","C6-11","C6-12","C6-1A","C6-1G","C6-2","C6-2A","C6-2G","C6-2M","C6-3","C6-3A","C6-3D","C6-3X","C6-4","C6-4.5","C6-4A","C6-4M","C6-4X","C6-5","C6-5.5","C6-6","C6-6.5","C6-7","C6-7T","C6-9","C7","C7-1","C8-1","C8-2","C8-3","C8-4","M1-1","M1-1/R5","M1-1/R6A","M1-1/R7-2","M1-1/R7D","M1-1A/R6B","M1-1A/R7-3","M1-1D","M1-2","M1-2/R5B","M1-2/R5D","M1-2/R6","M1-2/R6A","M1-2/R6B","M1-2/R7-1","M1-2/R7-2","M1-2/R7A","M1-2/R8","M1-2/R8A","M1-2A","M1-2A/R6A","M1-2A/R7-2","M1-2A/R7A","M1-2D","M1-3","M1-3/R7D","M1-3/R7X","M1-3/R8","M1-3A","M1-3A/R7A","M1-3A/R7D","M1-3A/R7X","M1-4","M1-4/R6","M1-4/R6-1","M1-4/R6A","M1-4/R6B","M1-4/R7-2","M1-4/R7-3","M1-4/R7A","M1-4/R7D","M1-4/R7X","M1-4/R8A","M1-4/R9","M1-4/R9A","M1-4A","M1-4A/R7-2","M1-4A/R7X","M1-4A/R8A","M1-4A/R9A","M1-4D","M1-5","M1-5/R10","M1-5/R6A","M1-5/R7-2","M1-5/R7-3","M1-5/R7D","M1-5/R7X","M1-5/R8A","M1-5/R9","M1-5/R9-1","M1-5/R9A","M1-5/R9X","M1-5A","M1-5A/R8","M1-5B","M1-5M","M1-6","M1-6/R10","M1-6/R8X","M1-6/R9","M1-6A","M1-6A/R10","M1-6A/R8","M1-6A/R9","M1-6A/R9A","M1-8A/R11","M1-8A/R12","M1-8A/R9-1","M1-9A","M1-9A/R12","M2-1","M2-2","M2-3","M2-3A","M2-4","M3-1","M3-2","M3-2A","PARK","R1-1","R1-2","R1-2A","R10","R10A","R10H","R2","R2A","R2X","R3-1","R3-2","R3A","R3X","R4","R4-1","R4A","R4B","R5","R5A","R5B","R5D","R6","R6-1","R6A","R6B","R6D","R7-1","R7-2","R7-3","R7A","R7B","R7D","R7X","R8","R8A","R8B","R8X","R9","R9-1","R9A","R9X"],ALLOV=["C1-1","C1-2","C1-3","C1-4","C1-5","C2-1","C2-2","C2-3","C2-4","C2-5"];
 var ANS={Y:sy('Y')+' Yes',L:sy('L')+' With limits',S:sy('S')+' Special permit',N:sy('N')+' No'};
 var RANK={Y:3,L:2,S:1,N:0};
 var KW={live:'housing apartments apartment building condo home house homes residential',shop:'store retail bodega deli grocery supermarket boutique pharmacy',eat:'restaurant bar cafe coffee pub diner pizzeria bakery brewery taproom',office:'offices coworking workspace',factory:'manufacturing workshop production maker fabrication industrial brewery bakery',school:'school daycare day care preschool pre-k child care college',worship:'church mosque synagogue temple',health:'clinic doctor hospital medical dentist urgent care',hotel:'hotel hostel motel inn',venue:'theater theatre music venue club concert cinema movie nightclub',gym:'gym fitness yoga pilates',warehouse:'warehouse storage distribution self storage wholesale',auto:'auto repair mechanic body shop car',parking:'parking garage parking lot',garden:'garden community garden'};
+/* every part of a zoning code, defined */
+var ZFAM={R:'Residence',C:'Commercial',M:'Manufacturing'},OVD={'C1-1':200,'C1-2':150,'C1-3':150,'C2-1':150,'C2-2':150,'C2-3':150,'C1-4':100,'C1-5':100,'C2-4':100,'C2-5':100};
+var PAIRDEF='A paired district. Both sets of rules apply on the same lots, so housing and light industry are allowed together.';
+function zSfx(f,s,base){
+  if((f==='R'||f==='C')&&'ABDX'.indexOf(s)>=0)return 'Contextual. The height, bulk, setback and street frontage of new buildings are set so they fit the existing neighborhood. A, B, D and X are different versions of those rules.';
+  if(f==='M'&&s==='A')return 'A manufacturing district with an A at the end has its own floor area limits, set in 2024.';
+  if(f==='M'&&s==='D')return 'Housing can be allowed here if the City Planning Commission authorizes it.';
+  if(f==='M'&&s==='B')return 'Joint living-work quarters for artists are allowed.';
+  if(f==='M'&&s==='M')return 'Homes are allowed under this district’s own rules.';
+  return 'A special version of '+base+' with its own rules, used in a limited area.'}
+function zParts(code,ov){code=String(code||'').toUpperCase().trim();
+  if(code.indexOf('PARK')===0)return [['PARK','Parkland. Public parks are typically not subject to zoning rules.']];
+  if(code==='BPC')return [['BPC','Battery Park City, a special district with its own rules.']];
+  var m=/^([RCM])(\d{1,2})(?:-(\d+(?:\.\d+)?))?-?([A-Z]*)$/.exec(code);if(!m)return null;
+  var f=m[1],base=f+m[2],h=m[3],s=m[4],B=ZDEF&&ZDEF.base[base];if(!B)return null;
+  var L=[[base,ZFAM[f]+' district. '+B.d]];
+  if(h){var x;
+    if(OVD[base+'-'+h]&&!s)x='The version of the overlay. This one reaches '+OVD[base+'-'+h]+' feet in from the street unless the zoning map says otherwise.';
+    else if(f==='R')x='One of the versions of '+base+'. The versions differ in what can be built, how big, or how much parking.';
+    else x='The building size and parking level within '+base+'. A higher number generally allows a larger building, less required parking, or both.';
+    L.push(['-'+h,x])}
+  for(var i=0;i<s.length;i++)L.push([s.charAt(i),zSfx(f,s.charAt(i),base)]);
+  if(ov)L.push(['overlay','A commercial overlay is mapped on top of a residence district so local shops and services can go there too.']);
+  return L}
+function zOne(code){var p=zParts(code);return p?p.map(function(l,i){return (i?l[0]+': ':'')+l[1]}).join(' '):''}
+function zBlock(code,ov){var p=zParts(code,ov);if(!p)return '';
+  return '<div class="zdc">'+(p.length>1?'<div class="zdh">'+esc(code)+(ov?' overlay':'')+'</div>':'')+p.map(function(l){return '<div class="zdl"><b>'+esc(l[0])+'</b><span>'+esc(l[1])+'</span></div>'}).join('')+'</div>'}
+function mixDef(ds){var f=ds.map(zFam);
+  if(f.indexOf('M')>=0&&f.indexOf('R')>=0)return PAIRDEF;
+  if(f.indexOf('R')>=0&&(ds.indexOf('C1')>=0||ds.indexOf('C2')>=0))return 'A commercial overlay on a residence district. Local shops and services are allowed along with everything the residence district allows.';
+  return 'Mixed. Anything allowed in either district is allowed.'}
+function sideDefs(title,ds,C,seen){var h='',codes=[];seen=seen||{};
+  if(C){C.zone.split('/').forEach(function(c){codes.push([c,false])});if(C.ov)codes.push([C.ov,true]);if(C.z2)C.z2.split('/').forEach(function(c){codes.push([c,false,true])})}
+  else ds.forEach(function(d){codes.push([d,false])});
+  var main=codes.filter(function(c){return !c[2]}),part=codes.filter(function(c){return c[2]});
+  h+=main.map(function(c){var k=c[0]+(c[1]?'o':'');if(seen[k])return '';seen[k]=1;return zBlock(c[0],c[1])}).join('');
+  if(C&&C.zone.indexOf('/')>0)h+='<div class="zdc"><div class="zdh">'+esc(C.zone)+'</div><div class="zdl"><b>/</b><span>'+PAIRDEF+'</span></div></div>';
+  else if(!C&&ds.length>1)h+='<div class="zdc"><div class="zdh">'+esc(mixLabel(ds))+'</div><div class="zdl"><b>+</b><span>'+mixDef(ds)+'</span></div></div>';
+  if(part.length)h+='<div class="zdc"><div class="zdh">Part of the lot</div><div class="zdl"><b>split</b><span>The lot sits in more than one district. In most cases each district’s rules apply to its own part of the lot.</span></div></div>'+part.map(function(c){return zBlock(c[0],false)}).join('');
+  return h?'<div class="zds"><div class="zdt">'+title+'</div>'+h+'</div>':''}
+function renderDefs(hasB){if(!ZDEF)return;
+  var seen={};$('zdefs').innerHTML='<div class="mxq"><b>What the zoning means</b><span>Each part of the code, in order.</span></div>'+sideDefs('Today',ZA,ZAC,seen)+(hasB?sideDefs('Rezoned',ZB,null,seen):'')}
+function renderAllZ(){if(!ZDEF||!$('zAll'))return;
+  var G=[['Residence districts',[]],['Commercial districts',[]],['Manufacturing districts',[]],['Paired M and R districts',[]],['Other',[]]];
+  ALLZ.forEach(function(c){var i=c.indexOf('/')>0?3:c.charAt(0)==='R'&&zParts(c)?0:c.charAt(0)==='C'&&zParts(c)?1:c.charAt(0)==='M'&&zParts(c)?2:4;G[i][1].push(c)});
+  function num(c){var m=/^([RCM])(\d+)(?:-(\d+(?:\.\d+)?))?/.exec(c);return m?[+m[2],m[3]?+m[3]:0]:[99,0]}
+  G.forEach(function(g){g[1].sort(function(a,b){var x=num(a),y=num(b);return x[0]-y[0]||x[1]-y[1]||(a<b?-1:1)})});
+  var h='';
+  G.forEach(function(g,gi){if(!g[1].length)return;h+='<h4>'+g[0]+' ('+g[1].length+')</h4>'+g[1].map(function(c){
+    var d=gi===3?c.split('/').map(function(p){return p+': '+zOne(p)}).join(' '):zOne(c)||(c==='C5-P'?zOne('C5')+' P: A special version of C5 with its own rules, used in a limited area.':'');
+    return '<div class="zdl"><b>'+esc(c)+'</b><span>'+(gi===3?esc(PAIRDEF)+' ':'')+esc(d)+'</span></div>'}).join('')});
+  h+='<h4>Commercial overlays ('+ALLOV.length+')</h4>'+ALLOV.map(function(c){return '<div class="zdl"><b>'+esc(c)+'</b><span>'+esc(zOne(c))+' Mapped on top of a residence district.</span></div>'}).join('');
+  $('zAll').innerHTML=h}
 function zFam(d){return d==='PARK'?'P':d.charAt(0)}
 function baseDist(c){c=String(c||'').toUpperCase();if(c.indexOf('PARK')===0)return 'PARK';var m=/^([RCM])(\d+)/.exec(c);if(!m)return null;var b=m[1]+m[2];return MXD.indexOf(b)>=0?b:null}
 function useById(id){for(var i=0;i<USES.length;i++)if(USES[i].id===id)return USES[i];return null}
@@ -907,35 +978,36 @@ function renderCmp(){
   else if(no.length)o='Not allowed there today: '+lst(no)+'. '+whereAll(us);
   else if(sp.length)o='Needs a special permit: '+lst(sp)+'.'+(sp.length<us.length?' The rest can go there today.':'');
   else o='All of it can go there today.';
-  $('cmpout').textContent=o}
+  $('cmpout').textContent=o;renderDefs(hasB)}
 function syncSel(){$('cmA').value=ZA[0]||'M1';$('cmA2').value=ZA[1]||'';$('cmB').value=ZB[0]||'';$('cmB2').value=ZB[1]||'';$('cmA2').disabled=ZA[0]==='PARK';$('cmB2').disabled=!ZB.length||ZB[0]==='PARK'}
 function readSel(e){function side(a,b){if(!a)return [];if(a==='PARK'||!b||b===a)return [a];return [a,b]}
   var id=e&&e.target&&e.target.id;
-  if(id==='cmA'||id==='cmA2')ZA=side($('cmA').value,$('cmA2').value);else ZB=side($('cmB').value,$('cmB2').value);
+  if(id==='cmA'||id==='cmA2'){ZA=side($('cmA').value,$('cmA2').value);ZAC=null;mxSay('')}else ZB=side($('cmB').value,$('cmB2').value);
   syncSel();renderCmp()}
 function mxSay(t){$('mxAOut').textContent=t}
 function mxLot(p,label){var zone=String(p.zonedist1||'').toUpperCase(),ds=[];
   zone.split('/').concat(p.overlay1?[p.overlay1]:[]).forEach(function(c){var b=baseDist(c);if(b&&ds.indexOf(b)<0)ds.push(b)});
   var where=label||((p.address||'That lot')+(BN[String(p.borocode)]?', '+BN[String(p.borocode)]:''));
   if(!zone){mxSay(where+': no zoning district on record for this lot.');return}
-  if(!ds.length){mxSay(where+': zoned '+zone+'. Pick the closest zoning below.');return}
-  ZA=ds.indexOf('PARK')>=0?['PARK']:ds;ZB=[];syncSel();
-  mxSay(where+': zoned '+zone+(p.overlay1?' with a '+p.overlay1+' overlay':'')+(p.zonedist2?'. Part of the lot is in '+p.zonedist2:'')+'.');renderCmp()}
-function mxPluto(where,label,n){n=n||0;if(!n)mxSay('Looking up the zoning…');
+  if(!ds.length){mxSay((p.typed?'':where+': zoned '+zone+'. ')+(zone==='BPC'?'BPC is Battery Park City, a special district with its own rules. The table below does not cover it.':zone+' is not in the table below. Pick the closest zoning.'));return}
+  ZA=ds.indexOf('PARK')>=0?['PARK']:ds;ZB=[];ZAC={zone:zone,ov:p.overlay1?String(p.overlay1).toUpperCase():'',z2:p.zonedist2?String(p.zonedist2).toUpperCase():''};syncSel();
+  mxSay(p.typed?'Zoning set to '+zone+'.':where+': zoned '+zone+(p.overlay1?' with a '+p.overlay1+' overlay':'')+(p.zonedist2?'. Part of the lot is in '+p.zonedist2:'')+'.');renderCmp()}
+function mxPluto(where,label,n,seq){n=n||0;if(!n){seq=++MXSEQ;mxSay('Looking up the zoning…')}
   fetch('https://data.cityofnewyork.us/resource/64uk-42ks.json?$select=address,borocode,zonedist1,zonedist2,overlay1,spdist1&$where='+encodeURIComponent(where)+'&$limit=1&$$app_token=HvFoIfzodzpRML7a1104Ca2tM').then(function(r){return r.json()}).then(function(rows){
+    if(seq!==MXSEQ)return;
     if(!Array.isArray(rows))throw 0;
     if(!rows.length){mxSay('No zoning record found for '+(label||'that address')+'. Pick the zoning below.');return}
     mxLot(rows[0],label)
-  }).catch(function(){if(n<4)setTimeout(function(){mxPluto(where,label,n+1)},600*(n+1));else mxSay('The zoning lookup did not respond for '+(label||'that address')+'. Press Find again, or pick the zoning below.')})}
+  }).catch(function(){if(seq!==MXSEQ)return;if(n<4)setTimeout(function(){mxPluto(where,label,n+1,seq)},600*(n+1));else mxSay('The zoning lookup did not respond for '+(label||'that address')+'. Press Find again, or pick the zoning below.')})}
 function mxFound(f){var p=f.properties||{},b=(p.addendum&&p.addendum.pad&&p.addendum.pad.bbl)||p.pad_bbl,label=p.label||p.name||'';$('mxASug').style.display='none';
   if(b)mxPluto("bbl='"+String(b).replace(/\D/g,'')+"'",label);
   else mxPluto("upper(address)='"+String(p.name||$('mxA').value).toUpperCase().replace(/,.*$/,'').replace(/'/g,'')+"'",label)}
 function initCmp(){
-  Promise.all([fetch('/data/zoning-matrix.json').then(function(r){return r.json()}),fetch('/data/zoning-use-groups.json').then(function(r){return r.json()})]).then(function(j){
-    MXM=j[0];MXU=j[1];MXD=MXM.districts.R.concat(MXM.districts.C,MXM.districts.M,MXM.districts.P);buildUses();
+  Promise.all([fetch('/data/zoning-matrix.json').then(function(r){return r.json()}),fetch('/data/zoning-use-groups.json').then(function(r){return r.json()}),fetch('/data/zoning-district-defs.json').then(function(r){return r.json()})]).then(function(j){
+    MXM=j[0];MXU=j[1];ZDEF=j[2];MXD=MXM.districts.R.concat(MXM.districts.C,MXM.districts.M,MXM.districts.P);buildUses();
     var grp=[['R','Residence'],['C','Commercial'],['M','Manufacturing']].map(function(x){return '<optgroup label="'+x[1]+'">'+MXM.districts[x[0]].map(function(d){return '<option>'+d+'</option>'}).join('')+'</optgroup>'}).join(''),park='<option value="PARK">Parkland</option>';
     $('cmA').innerHTML=grp+park;$('cmA2').innerHTML='<option value="">nothing</option>'+grp;$('cmB').innerHTML='<option value="">no change</option>'+grp+park;$('cmB2').innerHTML='<option value="">nothing</option>'+grp;
-    syncSel();renderCmp();
+    syncSel();renderCmp();renderAllZ();
   }).catch(function(){$('cmpout').textContent='The zoning tables did not load. Reload the page to try again.'});
   ['cmA','cmA2','cmB','cmB2'].forEach(function(id){$(id).onchange=readSel});
   var q=$('mxQ');q.addEventListener('input',function(){if(MXM)mxSug()});q.addEventListener('focus',function(){if(MXM)mxSug()});
@@ -945,9 +1017,11 @@ function initCmp(){
   document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('#mxQ,#mxSug'))$('mxSug').style.display='none'});
   var a=$('mxA'),as=$('mxASug'),AC=[],T=null;
   function geo(v){mxSay('Searching…');as.style.display='none';fetch('https://geosearch.planninglabs.nyc/v2/search?size=1&text='+encodeURIComponent(v)).then(function(r){return r.json()}).then(function(j){var f=j.features&&j.features[0];if(!f){mxSay('No match for that address.');return}mxFound(f)}).catch(function(){mxSay('Address search did not respond. Try again.')})}
-  a.addEventListener('input',function(){var v=a.value;clearTimeout(T);AC=[];if(v.trim().length<3){as.style.display='none';return}
+  a.addEventListener('input',function(){var v=a.value;clearTimeout(T);AC=[];if(v.trim().length<3||/^[RCM]\d/i.test(v.trim())){as.style.display='none';return}
     T=setTimeout(function(){fetch('https://geosearch.planninglabs.nyc/v2/autocomplete?text='+encodeURIComponent(v.trim())).then(function(r){return r.json()}).then(function(d){if(a.value!==v)return;AC=d.features||[];as.innerHTML=AC.map(function(f,i){return '<li data-ac="'+i+'">'+esc(f.properties.label)+'</li>'}).join('');as.style.display=AC.length?'block':'none'}).catch(function(){})},220)});
-  function go(){var v=a.value.trim();if(!v)return;if(AC.length){a.value=AC[0].properties.label;mxFound(AC[0]);return}geo(v)}
+  function go(){var v=a.value.trim();if(!v)return;
+    if(/^(PARK|BPC|[RCM]\d{1,2}(-\d+(\.\d+)?)?-?[A-Z]{0,2})(\s*\/\s*[RCM]\d{1,2}(-\d+(\.\d+)?)?[A-Z]{0,2})?$/i.test(v)){var z=v.toUpperCase().replace(/\s+/g,'');MXSEQ++;as.style.display='none';AC=[];if(z.split('/').every(function(c){return zParts(c)}))mxLot({zonedist1:z,typed:1},z);else mxSay(z+' is not a zoning district on the city’s lots.');return}
+    if(AC.length){a.value=AC[0].properties.label;mxFound(AC[0]);return}geo(v)}
   $('mxAGo').onclick=go;a.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();go()}});
   as.addEventListener('click',function(e){var li=e.target.closest('li'),f=li&&AC[+li.getAttribute('data-ac')];if(f){a.value=f.properties.label;mxFound(f)}});
 }
