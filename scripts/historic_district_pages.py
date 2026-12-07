@@ -145,7 +145,9 @@ def clean_w(w): return ', '.join(x for x in (w or '').split(', ') if x and x != 
 
 for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html'))):
     t = open(f).read()
-    name = html.unescape(re.search(r'<header><div class="hs"><div class="k">[^<]*</div><h1>(.*?)</h1>', t).group(1))
+    hm = re.search(r'<header><div class="hs"><div class="k">[^<]*</div><h1>(.*?)</h1>', t)
+    if not hm: continue  # a section page of Landmarks in CB6, not a district page
+    name = html.unescape(hm.group(1))
     if 'id="apps"' not in t:
         # layout, once
         t = t.replace('The boundary, every property, its LPC records and its homes.',
