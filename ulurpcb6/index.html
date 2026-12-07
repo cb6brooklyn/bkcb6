@@ -686,6 +686,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 var ZM=null,ZSET={},ZLAY=[],ZLBL=[],ZDL=[],ZPIN=null,ZOUT=null,ZMASK=null,UTL=null,LOTS={},LOTLAY={},ZSEQ=0,BORO=null,ZT=null;
 var BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function rbb(r,a){a=a||[180,90,-180,-90];for(var i=0;i<r.length;i++){var c=r[i];if(c[0]<a[0])a[0]=c[0];if(c[1]<a[1])a[1]=c[1];if(c[0]>a[2])a[2]=c[0];if(c[1]>a[3])a[3]=c[1]}return a}
+function area2(r){var a=0;for(var i=0,j=r.length-1;i<r.length;j=i++)a+=r[j][1]*r[i][0]-r[i][1]*r[j][0];return a}
 function ll(r){var o=new Array(r.length);for(var i=0;i<r.length;i++)o[i]=[r[i][1],r[i][0]];return o}
 function zFiles(){return GEO==='cb6'?[['cb-306','/data/districts/zoning/cb-306.geojson']]:GEO==='bk'?[['b3','/data/districts/zoning/borough-3.geojson']]:['1','2','3','4','5'].map(function(x){return ['b'+x,'/data/districts/zoning/borough-'+x+'.geojson']})}
 function loadZ(k,url){if(ZSET[k])return ZSET[k];return ZSET[k]=fetch(url).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(g){var a=[];g.features.forEach(function(f){var z=f.properties.ZONEDIST||'',fm=zfam(z);rings(f.geometry).forEach(function(p){a.push({z:z,f:fm,p:p,b:rbb(p[0])})})});return a}).catch(function(e){delete ZSET[k];throw e})}
@@ -703,6 +704,7 @@ function zKey(){var h='';
   $('zkey').innerHTML=h+'<span>'+sw('transparent','#f47920')+'BKCB6</span>';
 }
 function zFit(){if(!ZM||!CDS)return;
+  var tall=(GEO==='nyc'&&window.innerWidth>=700)?'440px':'';if($('zmap').style.height!==tall){$('zmap').style.height=tall;if(ZM.invalidateSize)ZM.invalidateSize()}
   var fs=GEO==='cb6'?CDS.features.filter(function(f){return f.properties.cd==='306'}):GEO==='bk'?CDS.features.filter(function(f){return f.properties.cd.charAt(0)==='3'}):CDS.features;
   ZM.fitBounds(bbox(fs),{padding:[10,10]})}
 function zClear(){ZLAY.forEach(function(l){ZM.removeLayer(l)});ZLAY=[];ZDL.forEach(function(l){ZM.removeLayer(l)});ZDL=[]}
@@ -711,7 +713,7 @@ function zTop(){if(ZMASK&&ZMASK.bringToFront)ZMASK.bringToFront();if(ZOUT&&ZOUT.
 function zLabels(){ZLBL.forEach(function(m){ZM.removeLayer(m)});ZLBL=[];
   function lab2(lat,lon,html,cls){var W=Math.max(26,html.length*8.5+10);ZLBL.push(L.marker([lat,lon],{interactive:false,icon:L.divIcon({className:'ulbl',html:'<div class="lbl '+(cls||'')+'" style="width:'+W+'px;line-height:16px">'+html+'</div>',iconSize:[W,16],iconAnchor:[W/2,8]})}).addTo(ZM))}
   var f6=CDS.features.filter(function(f){return f.properties.cd==='306'})[0];
-  if(GEO==='nyc'){var bc=boroCenters();Object.keys(bc).forEach(function(x){lab2(bc[x][0],bc[x][1],BN[x].toUpperCase(),'big')})}
+  if(GEO==='nyc'){var bc=boroCenters();Object.keys(bc).forEach(function(x){lab2(bc[x][0],bc[x][1],BN[x].toUpperCase(),'big')});if(f6)lab2(f6.properties.ly+0.012,f6.properties.lx-0.1,'BKCB6','cb6')}
   else if(GEO==='bk'){var c3=boroCenters()['3'];lab2(c3[0]-0.02,c3[1]+0.01,'BROOKLYN','big');if(f6)lab2(f6.properties.ly,f6.properties.lx,'BKCB6','cb6')}
   else if(f6)lab2(f6.properties.ly+0.0005,f6.properties.lx,'BKCB6','cb6');
 }
@@ -755,7 +757,9 @@ function zSet(fit){
     else{if(!UTL){var G=L.GridLayer.extend({createTile:function(c,done){var img=document.createElement('img');img.alt='';if(done){img.onload=function(){done(null,img)};img.onerror=function(){done(null,img)}}img.src=tileHas(c.z,c.x,c.y)?'/ulurpcb6/t/u/'+c.z+'/'+c.x+'/'+c.y+'.webp':BLANK;return img}});UTL=new G({minZoom:8,maxZoom:L.__mapkit?14:22,maxNativeZoom:14,tileSize:256,opacity:.95})}
       if(!ZM.hasLayer(UTL))UTL.addTo(ZM);
       if(GEO==='bk'&&BORO){var hole=[];BORO.features.forEach(function(f){if(f.properties.b==='3')f.geometry.coordinates.forEach(function(p){hole.push(ll(p[0]))})});
-        ZMASK=L.polygon([[[41.3,-74.7],[41.3,-73.3],[40.2,-73.3],[40.2,-74.7]]].concat(hole),{interactive:false,stroke:false,fill:true,fillColor:'#f8f7f4',fillOpacity:.9}).addTo(ZM)}}
+        var box=[[41.3,-74.7],[41.3,-73.3],[40.2,-73.3],[40.2,-74.7]],sb=area2(box)>0;hole=hole.map(function(r){return (area2(r)>0)===sb?r.slice().reverse():r});
+        ZMASK=L.polygon([box].concat(hole),{interactive:false,stroke:false,fill:true,fillColor:'#f8f7f4',fillOpacity:.9}).addTo(ZM);
+        if(L.__mapkit&&ZMASK._ovs)ZMASK._ovs.forEach(function(o){try{o.style.fillRule='evenodd'}catch(e){}})}}
     zDrawLots();zTop();
   }
 }
@@ -766,7 +770,7 @@ function zShow(r,cd,label){
   if(!r){zCard('<div class="zc"><b>'+esc(label||'No lot there')+'</b><span>That spot is a street or water. Tap a lot.</span></div>');return}
   var z=r[2]||'',f=zfam(z),ui=UIX[r[13]];if(ui===undefined)ui=9;var u=UC[ui],ov=[r[6],r[7]].filter(Boolean).join(' and ');
   zCard('<div class="zc"><b>'+esc(title(r[1])||label||'Lot')+'</b>'+(cd?' <em style="font-style:normal;color:var(--mut);font-size:.84rem;font-weight:700">'+esc(cbLabel(cd))+'</em>':'')
-   +'<span><i style="background:'+ZF[f][2]+'">'+esc(z||'No zoning on file')+'</i>'+(z?esc(ZF[f][1])+' district'+(ov?', with a '+esc(ov)+' commercial overlay':'')+'. '+esc(ZF[f][3]):'')+'</span>'
+   +'<span><i style="background:'+ZF[f][2]+'">'+esc(z||'No zoning on file')+'</i>'+(z?esc(ZF[f][1])+' district'+(ov?', with a '+esc(ov)+' commercial overlay':'')+'. '+esc(ov&&f==='R'?'Housing, schools and houses of worship, plus neighborhood shops under the overlay.':ZF[f][3]):'')+'</span>'
    +'<span><i style="background:'+u[1]+(ui===8?';color:#fff':'')+'">Today</i>'+esc(u[0])+'</span></div>');
 }
 function zPick(lon,lat,label,search){
