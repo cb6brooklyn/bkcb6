@@ -59,7 +59,7 @@ JS = r'''<script>(function(){var D=window.APPS||{c:[],l:[]},box=document.getElem
 var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];function f(d){if(!d)return"";var p=d.split("-");return M[+p[1]-1]+" "+(+p[2])+", "+p[0];}
 function x(t){return String(t||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 var CB={},used={};D.c.forEach(function(r){CB[r.s]=r;});
-var A=D.l.map(function(r){var c=r.s&&CB[r.s];if(c)used[r.s]=1;return{a:r.a,dt:r.i||r.r,t:r.t,d:r.d,w:r.w,p:r.p,s:r.s,o:c?c.o:""};});
+var A=D.l.map(function(r){var c=r.s&&CB[r.s];if(c)used[r.s]=1;return{a:r.a,dt:r.i||r.r,t:r.t,d:r.d,w:r.w,p:r.p,s:r.s,o:c?c.o+(c.od?", "+c.od:""):""};});
 D.c.forEach(function(c){if(!used[c.s])A.push({a:c.a,dt:c.v,t:"",d:"",w:c.w,p:c.p,s:c.s,o:c.o});});
 A.sort(function(a,b){return (b.dt||"").localeCompare(a.dt||"");});
 function draw(){var s=(q.value||"").trim().toLowerCase();
@@ -142,6 +142,36 @@ for slug, lots in PAGES.items():
         if c:
             cb6[c.most_common(1)[0][0]].append(dict(s=slug, a=addr, o=outcome, w=work, v=v, p=slugs.get('3' + b.zfill(5) + l.zfill(4), '')))
 
+# every landmarks application page under /applications/ (CB6's vote and date), written by the back catalog build
+import datetime as _dt
+cand = collections.defaultdict(list)
+for name_, rows_ in cb6.items():
+    for c in rows_:
+        k_ = next((k for k, v in app_by_lot.items() if v == c['s']), '')
+        if k_ and c.get('v'): cand[k_].append((c['v'], c['s']))
+DIST = set()
+for f_ in glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html')):
+    hm_ = re.search(r'<header><div class="hs"><div class="k">[^<]*</div><h1>(.*?)</h1>', open(f_).read())
+    if hm_: DIST.add(html.unescape(hm_.group(1)))
+try: BC = json.load(open(os.path.join(ROOT, 'applications/landmarks.json')))
+except Exception: BC = []
+for c in BC:
+    k_ = c.get('bbl') or ''
+    c0 = lothd.get((k_[1:6].lstrip('0'), k_[6:].lstrip('0'))) if k_ else None
+    hd_ = c0.most_common(1)[0][0] if c0 else c.get('hd') or ''
+    if hd_ not in DIST: hd_ = c.get('hd') or ''
+    if hd_ not in DIST: continue
+    if k_: cand[k_].append((c['v'], c['s']))
+    cb6[hd_].append(dict(s=c['s'], a=c['a'], o=c['o'], od=c.get('od', ''), w=c.get('w', ''), v=c['v'], p=slugs.get(k_, '')))
+def app_for(k, d):
+    """the application page whose CB6 vote led to this LPC decision: same lot, decision from 200 days before the vote to 720 days after"""
+    best, bd = '', None
+    for v, slug in cand.get(k, []):
+        try: gap = (_dt.date.fromisoformat((d or '')[:10]) - _dt.date.fromisoformat(v[:10])).days
+        except Exception: continue
+        if -200 <= gap <= 720 and (bd is None or abs(gap) < bd): best, bd = slug, abs(gap)
+    return best
+
 def clean_w(w): return ', '.join(x for x in (w or '').split(', ') if x and x != 'Filing any work')
 
 for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html'))):
@@ -207,13 +237,14 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'historicdistricts/*/index.html')))
     t = re.sub(r'<!--hd-label-->.*?<!--/hd-label-->\n?', '', t, flags=re.S)
     t = re.sub(r'<!--apps-pins-->.*?<!--/apps-pins-->\n?', '', t, flags=re.S)
     t = t.replace('</body>', LABELJS + '\n' + PINJS + '\n</body>', 1)
+    t = t.replace('o:c?c.o:""};});', 'o:c?c.o+(c.od?", "+c.od:""):""};});')
     # data, every run
     L = []
     for r in lpc:
         if r.get('hd') != name or r.get('rt') not in ('Certificate of Appropriateness', 'Commission Denial'): continue
         k = bbl(r)
         L.append(dict(a=r.get('a') or '', t=r['rt'], d=r.get('d') or '', i=r.get('i') or '', r=r.get('rc') or '', w=clean_w(r.get('w')),
-                      p=slugs.get(k, ''), s=app_by_lot.get(k, '')))
+                      p=slugs.get(k, ''), s=app_for(k, r.get('i') or r.get('rc') or '')))
     L.sort(key=lambda r: (r['i'] or r['r']), reverse=True)
     C = sorted(cb6.get(name, []), key=lambda r: r['v'], reverse=True)
     data = '<!--apps-data--><script>window.APPS=' + json.dumps({'c': C, 'l': L, 'n': current.get(name, [])}, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/') + ';</script><!--/apps-data-->'
