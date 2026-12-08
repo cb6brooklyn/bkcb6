@@ -9,6 +9,8 @@ Run daily (App pack workflow) after scripts/historic_district_pages.py.
 import json, os, re, html, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 e = html.escape
+# a disapproval or a denial carries a red X
+XR = '<span style="color:#b42318;font-weight:700">&#10005;</span> '
 P = os.path.join(ROOT, 'historicdistricts/index.html')
 t = open(P).read()
 
@@ -35,10 +37,10 @@ for slug, lots in PAGES.items():
     if not os.path.exists(p): continue
     a = open(p).read()
     for b, l in lots: APPLOT['3' + b.zfill(5) + l.zfill(4)] = slug
-    m = re.search(r'<div class="okb rv"><h3[^>]*>((?:&#10003; )?(?:Under review|Approved by CB6 committee|Disapproved by CB6 committee))[^<]*<small>(.*?)</small>', a)
+    m = re.search(r'<div class="okb rv"><h3[^>]*>((?:&#1000[35]; )?(?:Under review|Approved by CB6 committee|Disapproved by CB6 committee))[^<]*<small>(.*?)</small>', a)
     if not m: continue
-    oc = m.group(1).replace('&#10003; ', '')
-    when = m.group(2) if oc.startswith('Under review') else oc + ' ' + m.group(2)
+    oc = m.group(1).replace('&#10003; ', '').replace('&#10005; ', '')
+    when = m.group(2) if oc.startswith('Under review') else (XR if oc.startswith('Disapproved') else '') + oc + ' ' + m.group(2)
     hd = ''
     for b, l in lots:
         c = lothd.get((b, l))
@@ -53,7 +55,7 @@ for slug, lots in PAGES.items():
                       lat=float(ll.group(1)) if ll else None, lng=float(ll.group(2)) if ll else None))
 
 def card(c):
-    st = ''.join(f'<li class="{s}"><span class="dot"><img src="{img}" alt="{alt}"></span><b>{lab}</b><span>{dt}</span></li>' for s, img, alt, lab, dt in c['steps'])
+    st = ''.join(f'<li class="{s}"><span class="dot"><img src="{img}" alt="{alt}"></span><b>{lab}</b><span>{XR if re.match("(Disapproved|Denied)", dt) else ""}{dt}</span></li>' for s, img, alt, lab, dt in c['steps'])
     return (f'<div class="cur"><div class="ch"><img src="/site-icons/agencies/lpc-seal.png" alt=""><div><b>{e(c["addr"])}</b>'
             f'<span>{e(c["hd"])}</span></div></div>'
             + (f'<p class="cw">{c["work"]}</p>' if c['work'] else '')

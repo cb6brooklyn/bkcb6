@@ -30,6 +30,8 @@ def hdlink(hd):
     s = slugify(hd) if hd else ''
     return HDPAGES.get(s)
 
+# a denial carries a red X
+XR = '<span style="color:#b42318;font-weight:700">&#10005;</span> '
 TYPES = {
  'Certificate of Appropriateness': 'Work decided by the Landmarks Preservation Commissioners at a public hearing. CB6 reviews these first.',
  'Permit for Minor Work': 'Restoration or minor exterior work approved by LPC staff.',
@@ -160,7 +162,7 @@ def page(x):
     if apps:
         h += '<div class="cb6">' + ''.join(f'<a href="/{s}/"><img src="/cb6-landmarks-land-use-housing-committee-logo.png" alt="CB6 Landmarks, Land Use &amp; Housing Committee">CB6 reviewed an application here →</a>' for s in apps) + '</div>\n'
     h += (f'<p class="sum">{n} permit record{"s" if n != 1 else ""} from the Landmarks Preservation Commission' + (f', {span}' if span else '') +
-          f'. Latest: <b>{e(latest.get("rt") or "")}</b>, {"issued " + fd(latest["i"]) if latest.get("i") else "filed " + fd(latest.get("rc"))}.</p>\n')
+          f'. Latest: <b>{XR if latest.get("rt") == "Commission Denial" else ""}{e(latest.get("rt") or "")}</b>, {"issued " + fd(latest["i"]) if latest.get("i") else "filed " + fd(latest.get("rc"))}.</p>\n')
     facts = [('Historic district or landmark', e(hd) or 'Not listed'), ('Lot', f"Block {x['b']} Lot {x['l']}" if x['b'] else 'Not listed by LPC'), ('Permit records', str(n))]
     if x['others']: facts.append(('Also filed as', e(', '.join(x['others']))))
     h += '<div class="sec"><h3>At a glance</h3><div class="facts">' + ''.join(f'<div><b>{k}</b>{v}</div>' for k, v in facts) + '</div></div>\n'
@@ -171,7 +173,7 @@ def page(x):
     for r in rs:
         w = ', '.join(t for t in (r.get('w') or '').split(', ') if t and t != 'Filing any work')
         dt = fd(r['i']) if r.get('i') else ('Filed ' + fd(r.get('rc')) if r.get('rc') else '')
-        rows.append(f'<div class="pr"><div class="dt">{dt}</div><div><span class="t">{e(r.get("rt") or "")}</span> <span class="dk">{e(r.get("d") or "")}</span>'
+        rows.append(f'<div class="pr"><div class="dt">{dt}</div><div><span class="t">{XR if r.get("rt") == "Commission Denial" else ""}{e(r.get("rt") or "")}</span> <span class="dk">{e(r.get("d") or "")}</span>'
                     + (f'<div class="wk">{e(w)}</div>' if w else '') + '</div></div>')
     h += ''.join(rows[:10])
     if n > 10:

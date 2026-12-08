@@ -65,7 +65,7 @@ A.sort(function(a,b){return (b.dt||"").localeCompare(a.dt||"");});
 function draw(){var s=(q.value||"").trim().toLowerCase();
 var R=A.filter(function(r){return !s||(r.a+" "+r.w+" "+r.d+" "+r.o).toLowerCase().indexOf(s)>=0;});
 var ac=document.getElementById("acount");if(ac)ac.textContent="("+A.length+")";var h=s?"<h3>"+R.length+" found</h3>":"";
-h+=R.slice(0,N).map(function(r){return '<div class="ap'+(r.s?' cb6':'')+'"><div class="dt">'+f(r.dt)+'</div><div><b>'+x(r.a)+'</b>'+(r.t==="Commission Denial"?'<span class="tag d">Denied by LPC</span>':'')+(r.o?' · '+x(r.o):'')+(r.d?' <span class="dk">'+x(r.d)+'</span>':'')+(r.w?'<div class="wk">'+x(r.w)+'</div>':'')+'<div class="ls">'+(r.s?'<a href="/'+r.s+'/">Application page</a>':'')+(r.p?'<a href="/lpc/'+r.p+'/">LPC permits at this address</a>':'')+'</div></div></div>';}).join("")||'<p>Nothing matches.</p>';
+h+=R.slice(0,N).map(function(r){return '<div class="ap'+(r.s?' cb6':'')+'"><div class="dt">'+f(r.dt)+'</div><div><b>'+x(r.a)+'</b>'+(r.t==="Commission Denial"?'<span class="tag d">&#10005; Denied by LPC</span>':'')+(r.o?' · '+(/^(Disapproved|Denied)/.test(String(r.o).replace(/^[\u2715\u2713]\s*/,""))?'<span style="color:#b42318;font-weight:700">&#10005;</span> ':'')+x(String(r.o).replace(/^[\u2715\u2713]\s*/,"")):'')+(r.d?' <span class="dk">'+x(r.d)+'</span>':'')+(r.w?'<div class="wk">'+x(r.w)+'</div>':'')+'<div class="ls">'+(r.s?'<a href="/'+r.s+'/">Application page</a>':'')+(r.p?'<a href="/lpc/'+r.p+'/">LPC permits at this address</a>':'')+'</div></div></div>';}).join("")||'<p>Nothing matches.</p>';
 if(R.length>N)h+='<button type="button" id="amore">Show all '+R.length+'</button>';
 box.innerHTML=h;var b=document.getElementById("amore");if(b)b.onclick=function(){N=R.length;draw();};}
 q.oninput=function(){N=25;draw();};draw();})();</script>'''
@@ -80,10 +80,11 @@ PINJS = ('<!--apps-pins--><style>.apin{display:flex;flex-direction:column;align-
          '#curleg b{color:#0d1b4b}#curleg a{color:#0d1b4b;font-weight:700}</style>'
          '<script>(function(){function go(){if(typeof map==="undefined"||!window.L){return setTimeout(go,300)}'
          'var N=(window.APPS||{}).n||[];if(!N.length)return;var t=function(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;"}[c]})};'
+         'var xw=function(s){return(/^(Disapproved|Denied)/.test(s||"")?"<span style=\\"color:#b42318;font-weight:700\\">&#10005;</span> ":"")+t(s)};'
          'N.forEach(function(a){L.marker([a.lat,a.lng],{zIndexOffset:1000,icon:L.divIcon({className:"",html:\'<div class="apin"><img src="/site-icons/agencies/lpc-seal.png" alt="Landmarks Preservation Commission"><div class="lb">\'+t(a.a)+\'<small>Current application</small></div></div>\',iconSize:[200,96],iconAnchor:[100,96],popupAnchor:[0,-92]})})'
-         '.addTo(map).bindPopup(\'<div style="font-family:DM Sans,sans-serif;font-size:.86rem;line-height:1.4"><b>\'+t(a.a)+\'</b><br>Current application before CB6<br>\'+t(a.w)+\'<br><a href="/\'+a.s+\'/" style="color:#0d1b4b;font-weight:700">Application page, meeting and Zoom links →</a></div>\')});'
+         '.addTo(map).bindPopup(\'<div style="font-family:DM Sans,sans-serif;font-size:.86rem;line-height:1.4"><b>\'+t(a.a)+\'</b><br>Current application before CB6<br>\'+xw(a.w)+\'<br><a href="/\'+a.s+\'/" style="color:#0d1b4b;font-weight:700">Application page, meeting and Zoom links →</a></div>\')});'
          'var k=document.getElementById("key");if(k&&!document.getElementById("curleg")){var d=document.createElement("div");d.id="curleg";'
-         'd.innerHTML=N.map(function(a){return \'<div class="r"><img src="/site-icons/agencies/lpc-seal.png" alt=""><div><b>Current application: \'+t(a.a)+\'</b><br>\'+t(a.w)+\'. <a href="/\'+a.s+\'/">Details →</a></div></div>\'}).join("");'
+         'd.innerHTML=N.map(function(a){return \'<div class="r"><img src="/site-icons/agencies/lpc-seal.png" alt=""><div><b>Current application: \'+t(a.a)+\'</b><br>\'+xw(a.w)+\'. <a href="/\'+a.s+\'/">Details →</a></div></div>\'}).join("");'
          'k.parentNode.insertBefore(d,k.nextSibling)}}go()})();</script><!--/apps-pins-->')
 
 LABELJS = ('<!--hd-label--><style>.hdsign{display:block;width:190px;max-width:46vw;height:auto;border-radius:5px;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}</style>'
@@ -111,13 +112,13 @@ for slug, lots in PAGES.items():
     t = open(p).read()
     addr = re.sub(r'<[^>]+>', '', re.search(r'<h2>(.*?)</h2>', t).group(1))
     m = re.search(r'<div class="okb[^"]*"><h3[^>]*>(.*?)<small>(.*?)</small>', t)
-    outcome = html.unescape(re.sub(r'<[^>]+>', '', m.group(1))).replace('✓', '').strip() if m else ''
+    outcome = html.unescape(re.sub(r'<[^>]+>', '', m.group(1))).replace('✓', '').replace('✕', '').strip() if m else ''
     work = html.unescape(m.group(2)) if m else ''
     dates = re.findall(r'data-from="(\d{12,})"', t)
     import datetime
     ds = sorted(datetime.datetime.fromtimestamp(int(d) / 1000, __import__('zoneinfo').ZoneInfo('America/New_York')).strftime('%Y-%m-%d') for d in dates)
     today = datetime.date.today().isoformat()
-    if re.search(r'<div class="okb rv"><h3[^>]*>(?:&#10003; )?(?:Under review|Approved by CB6 committee|Disapproved by CB6 committee)', t):
+    if re.search(r'<div class="okb rv"><h3[^>]*>(?:&#1000[35]; )?(?:Under review|Approved by CB6 committee|Disapproved by CB6 committee)', t):
         # next CB6 meeting, from the timeline's meeting dates (e.g. data-short="Thu, Dec 3")
         mons = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
         y = datetime.date.today().year; meet = []
@@ -130,7 +131,7 @@ for slug, lots in PAGES.items():
     else:
         v = ds[-1] if ds else ''
     cur = None
-    if re.search(r'<div class="okb rv"><h3[^>]*>(?:&#10003; )?(?:Under review|Approved by CB6 committee|Disapproved by CB6 committee)', t):
+    if re.search(r'<div class="okb rv"><h3[^>]*>(?:&#1000[35]; )?(?:Under review|Approved by CB6 committee|Disapproved by CB6 committee)', t):
         ll = re.search(r'var LAT=([-\d.]+),LNG=([-\d.]+)', t)
         if ll: cur = dict(s=slug, a=addr, w=(work if outcome.startswith('Under review') else outcome + ' ' + work), lat=float(ll.group(1)), lng=float(ll.group(2)))
     for b, l in lots:
