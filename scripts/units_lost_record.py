@@ -44,25 +44,30 @@ for p in T['P']:
                  'h': NAME.get(h, h), 'hd': HD.get(l[6], ''), 'f': job, 'w': j[7], 'p': l[9] or '',
                  'y': round(l[7][0], 6), 'x': round(l[7][1], 6)})
 rows.sort(key=lambda r: (r['d'], r['a']), reverse=True)
-# costs and rents: StreetEasy asking rent, asking price and listings, first and latest month
-H = json.load(open(os.path.join(ROOT, 'data/cb6-nbhd-history.json')))
-RT = json.load(open(os.path.join(ROOT, 'data/cb6-rent-trends.json')))
+# listings, rents and prices: StreetEasy, every month from the first on file to the latest
+BK = json.load(open(os.path.join(ROOT, 'data/bk-rank-history.json')))
+C6 = json.load(open(os.path.join(ROOT, 'data/cb6-rank-history.json')))
 SX = json.load(open(os.path.join(ROOT, 'data/sales-explorer.json')))
-assert H['months'] == SX['months'] == RT['rent']['months'] == RT['inventory']['months']
+MONTHS = BK['months']
+assert MONTHS == C6['months'] == SX['months']
 def unpack(p):
-    o = [None] * len(H['months'])
+    o = [None] * len(MONTHS)
     for i, v in enumerate(p[1]): o[p[0] + i] = v
     return o
-def ends(a):
-    assert a[0] is not None and a[-1] is not None
-    return [a[0], a[-1]]
-areas = {'CB6': {'rent': ends(RT['rent']['cb6']), 'rinv': ends(RT['inventory']['cb6']),
-                 'ask': ends(SX['cd']['BKCB6']['all']['ask']), 'sinv': ends(SX['cd']['BKCB6']['all']['inv'])}}
-for nb, v in H['nbhds'].items():
-    sx = SX['nb'][nb.replace('Columbia Street', 'Columbia St')]['all']
-    areas[NAME.get(nb, nb)] = {'rent': ends(unpack(v['rent'])), 'rinv': ends(unpack(v['inv'])), 'ask': ends(sx['ask']), 'sinv': ends(sx['inv'])}
+def area(s, sx):
+    a = {'rent': {b: unpack(s[b]) for b in ('studio', 'br1', 'br2', 'br3')}, 'inv': unpack(s['inv']), 'ask': sx['ask'], 'sinv': sx['inv']}
+    assert len(a['ask']) == len(a['sinv']) == len(MONTHS)
+    assert all(a['rent'][b][-1] is not None for b in a['rent']) and None not in a['inv'] and None not in a['ask'] and None not in a['sinv']
+    return a
+areas = {'CB6': area(C6['self']['s'], SX['cd']['BKCB6']['all'])}
+order = []
+bknb = {x['name']: x for x in BK['nbs']}
+for x in C6['nbs']:
+    nm = NAME.get(x['name'].replace('Columbia St ', 'Columbia Street '), x['name'])
+    areas[nm] = area(bknb[x['name']]['s'], SX['nb'][x['name']]['all']); order.append(nm)
+order.sort(key=lambda k: -sum(r['b'] - r['n'] for r in rows if r['h'] == k))
 out = {'CB': T['CB'], 'HD': [[n, polys] for _, n, polys in B['dist']], 'R': rows,
-       'C': {'from': H['months'][0], 'to': H['months'][-1], 'areas': areas}}
+       'C': {'from': MONTHS[0], 'to': MONTHS[-1], 'order': order, 'areas': areas}}
 os.makedirs(os.path.join(ROOT, 'unitslost'), exist_ok=True)
 json.dump(out, open(os.path.join(ROOT, 'unitslost/data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('rows', len(rows), 'missing', miss, 'units', sum(r['b'] - r['n'] for r in rows), 'buildings', len({(r['k'], r['l']) for r in rows}))
@@ -70,4 +75,4 @@ print('hoods', collections.Counter(r['h'] for r in rows).most_common())
 print('hd', collections.Counter(r['hd'] for r in rows).most_common())
 print('addr mismatch', [(p[4], byjob[p[8]][0][0]) for p in T['P'] if p[8] in byjob and p[4] != byjob[p[8]][0][0]][:10])
 print('no work text', sum(1 for r in rows if not r['w']), 'lpc pages', sum(1 for r in rows if r['p']))
-print('costs', out['C']['from'], out['C']['to'], json.dumps(areas))
+print('costs', out['C']['from'], out['C']['to'], order, {k: [a['rent']['br1'][0], a['rent']['br1'][-1], a['inv'][0], a['inv'][-1], a['ask'][0], a['ask'][-1], a['sinv'][0], a['sinv'][-1]] for k, a in areas.items()})
