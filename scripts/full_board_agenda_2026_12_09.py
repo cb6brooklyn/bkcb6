@@ -57,10 +57,10 @@ MOTION = {'424hoyt': ('Motion to conditionally approve the Rezoning of 424 Hoyt 
    'Any school proposed as part of the zoning floor area must be tuition-free and have District 15 enrollment preference.',
    'All commercial and community facility spaces that can be built if zoning floor area exceeds R7-2 zoning floor area must be targeted for the low-income community.',
    'A signed Community Benefits Agreement signed by Arts Gowanus, CB6, Fifth Avenue Committee and the local Council member detailing size and number/percentage of low income art studio must be executed prior to final zoning approval.'])}
-VOTE = {'661sackett': ('Approved unanimously by the Full Board, Dec 9', 1), '424hoyt': ('Approved with conditions by the Full Board, Dec 9', 1),
+VOTE = {'661sackett': ('Approved by the Full Board, Dec 9', 1), '424hoyt': ('Approved with conditions by the Full Board, Dec 9', 1),
         '240berkeley': ('Approved by the Full Board, Dec 9', 1), '138kane': ('Approved by the Full Board, Dec 9', 1)}
 # what the Full Board did with the motion, where it was more than a plain vote on it
-NOTE = {'424hoyt': 'Approved with conditions as amended at the Full Board, with one member opposed.',
+NOTE = {'424hoyt': 'Approved with conditions as amended at the Full Board.',
         '138kane': 'The Full Board voted down the motion to disapprove, then voted to approve the application.'}
 def note(s):
     return '<span class="mt"><b>Full Board vote</b>' + NOTE[s] + '</span>' if s in NOTE else ''
