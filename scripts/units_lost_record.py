@@ -26,6 +26,26 @@ def hood(lat, lng):
         if any(inpoly(lng, lat, p) for p in polys): return f['properties']['nb']
     return ''
 
+# zoning: each lot's district from the lot map's file, the district shapes and the plain descriptions from the zoning map's files
+LOTS = json.load(open(os.path.join(ROOT, 'cb6lots/lots.json')))['lots']
+LOT = {l[1]: l for l in LOTS}
+ZG = json.load(open(os.path.join(ROOT, 'data/cb6-zoning-districts.geojson')))['features']
+ZINFO = {}
+def plain(d):  # the zoning map's description without the floor area ratio, which means nothing to most readers
+    import re as _re
+    parts = [_re.sub(r'^Max FAR [\d.\-]+(, )?', '', x.strip()) for x in d.rstrip('.').split('. ')]
+    parts = [x[0].upper() + x[1:] for x in parts if x]
+    return '. '.join(parts) + '.'
+for f in json.load(open(os.path.join(ROOT, 'data/cb6-zoning.geojson')))['features']:
+    q = f['properties']; ZINFO.setdefault(q['zone'], [q['zoning_family'], plain(q['description'])])
+def polys_of(f):
+    g = f['geometry']
+    return g['coordinates'] if g['type'] == 'MultiPolygon' else [g['coordinates']]
+def zone_at(lat, lng):
+    for f in ZG:
+        if any(inpoly(lng, lat, pg) for pg in polys_of(f)): return f['properties']['zone']
+    return ''
+
 byjob = {}
 for l in B['lots']:
     for j in l[8]:
@@ -40,8 +60,10 @@ for p in T['P']:
     assert j[2] == before and j[3] == after, (job, j[2], j[3], before, after)
     bbl = l[1]; addr = l[0]; h = hood(l[7][0], l[7][1])
     for a, b in FIX.items(): addr = addr.replace(a, b)
+    zn = LOT[bbl][3] if bbl in LOT and LOT[bbl][3] else zone_at(l[7][0], l[7][1])
+    assert zn, addr
     rows.append({'a': addr, 'd': date, 'b': before, 'n': after, 'k': block, 'l': int(bbl[6:]),
-                 'h': NAME.get(h, h), 'hd': HD.get(l[6], ''), 'f': job, 'w': j[7], 'p': l[9] or '',
+                 'h': NAME.get(h, h), 'hd': HD.get(l[6], ''), 'z': zn, 'f': job, 'w': j[7], 'p': l[9] or '',
                  'y': round(l[7][0], 6), 'x': round(l[7][1], 6)})
 rows.sort(key=lambda r: (r['d'], r['a']), reverse=True)
 # listings, rents and prices: StreetEasy's own files (data/streeteasy), every month from the first to the latest.
@@ -79,8 +101,30 @@ for k in SE:
 for k, a in areas.items():
     assert all(a['rent'][b][-1] is not None for b in BEDF) and None not in a['inv'] and a['ask'][0] is not None and a['ask'][-1] is not None and None not in a['sinv'], k
 order.sort(key=lambda k: -sum(r['b'] - r['n'] for r in rows if r['h'] == k))
+# historic districts: homes today in and out of the districts (the lot map's file), and the house sale figures
+# as the historic districts page states them
+import re
+homes = sum(l[7] or 0 for l in LOTS); homes_hd = sum(l[7] or 0 for l in LOTS if l[12] is not None and l[12] >= 0)
+hp = open(os.path.join(ROOT, 'historicdistricts/index.html')).read()
+hp = re.sub(r'<script.*?</script>|<style.*?</style>', '', hp, flags=re.S)
+study = re.findall(r'<a[^>]+href="([^"]+)"[^>]*>[^<]*Preserving History', hp)[0]
+ht = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', hp))
+m = re.search(r'1 to 3 family houses \$([\d.]+)M \(([\d,]+) sales\) \$([\d.]+)M \(([\d,]+) sales\)', ht)
+more = re.search(r'That is (\d+)% more\. Inside Park Slope alone, district houses sold for (\d+)% more', ht)
+assert m and more
+lost_hd = sum(r['b'] - r['n'] for r in rows if r['hd']); lost_all = sum(r['b'] - r['n'] for r in rows)
+assert 1.8 < (lost_hd / homes_hd) / ((lost_all - lost_hd) / (homes - homes_hd)) < 2.4  # "twice as fast"
+H = {'homes': homes, 'homes_hd': homes_hd, 'sale': {'hd': m.group(1), 'hd_n': m.group(2), 'out': m.group(3), 'out_n': m.group(4),
+     'diff': '%.2f' % (float(m.group(1)) - float(m.group(3))), 'more': more.group(1), 'ps': more.group(2)}, 'study': study}
+# zoning districts for the map, [lat, lng]
+Z = [[f['properties']['zone'], [[[[round(q[1], 5), round(q[0], 5)] for q in ring] for ring in pg] for pg in polys_of(f)]] for f in ZG]
+for z in {r['z'] for r in rows} | {z[0] for z in Z}:
+    if z not in ZINFO:
+        ZINFO[z] = ['Park', ''] if z == 'PARK' else ['Mixed Use', 'Mixed use: Light manufacturing with %s residential.' % z.split('/')[1]] if '/' in z else None
+assert all(ZINFO[r['z']] for r in rows), [r['z'] for r in rows if not ZINFO[r['z']]]
 out = {'CB': T['CB'], 'HD': [[n, polys] for _, n, polys in B['dist']], 'R': rows,
-       'C': {'from': MONTHS[0], 'to': MONTHS[-1], 'order': order, 'areas': areas}}
+       'C': {'from': MONTHS[0], 'to': MONTHS[-1], 'order': order, 'areas': areas},
+       'H': H, 'Z': Z, 'ZI': {k: v for k, v in ZINFO.items() if v and (k in {r['z'] for r in rows} or k in {z[0] for z in Z})}}
 os.makedirs(os.path.join(ROOT, 'unitslost'), exist_ok=True)
 json.dump(out, open(os.path.join(ROOT, 'unitslost/data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('rows', len(rows), 'missing', miss, 'units', sum(r['b'] - r['n'] for r in rows), 'buildings', len({(r['k'], r['l']) for r in rows}))
@@ -89,3 +133,4 @@ print('hd', collections.Counter(r['hd'] for r in rows).most_common())
 print('addr mismatch', [(p[4], byjob[p[8]][0][0]) for p in T['P'] if p[8] in byjob and p[4] != byjob[p[8]][0][0]][:10])
 print('no work text', sum(1 for r in rows if not r['w']), 'lpc pages', sum(1 for r in rows if r['p']))
 print('costs', out['C']['from'], out['C']['to'], order, {k: [a['rent']['br1'][0], a['rent']['br1'][-1], a['inv'][0], a['inv'][-1], a['ask'][0], a['ask'][-1], a['sinv'][0], a['sinv'][-1]] for k, a in areas.items()})
+print('H', H); print('zoning', collections.Counter(r['z'] for r in rows).most_common(), 'Z', len(Z), 'ZI missing', [z[0] for z in Z if z[0] not in out['ZI']])
