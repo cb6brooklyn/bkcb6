@@ -1,7 +1,7 @@
 """Housing units lost in CB6: one record per completed alteration that left a building with fewer homes,
 with asking rents, asking prices and listings for CB6 and each neighborhood in the first and latest month on file.
-Reads homeslost/data.json, homeslost/blocks/data.json, data/city-neighborhoods.geojson, data/cb6-nbhd-history.json,
-data/cb6-rent-trends.json and data/sales-explorer.json; writes unitslost/data.json."""
+Reads homeslost/data.json, homeslost/blocks/data.json, data/city-neighborhoods.geojson and StreetEasy's files in
+data/streeteasy (asking rent and rental listings by size, asking price, homes for sale); writes unitslost/data.json."""
 import json, os, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = json.load(open(os.path.join(ROOT, 'homeslost/data.json')))
@@ -44,27 +44,40 @@ for p in T['P']:
                  'h': NAME.get(h, h), 'hd': HD.get(l[6], ''), 'f': job, 'w': j[7], 'p': l[9] or '',
                  'y': round(l[7][0], 6), 'x': round(l[7][1], 6)})
 rows.sort(key=lambda r: (r['d'], r['a']), reverse=True)
-# listings, rents and prices: StreetEasy, every month from the first on file to the latest
-BK = json.load(open(os.path.join(ROOT, 'data/bk-rank-history.json')))
-C6 = json.load(open(os.path.join(ROOT, 'data/cb6-rank-history.json')))
-SX = json.load(open(os.path.join(ROOT, 'data/sales-explorer.json')))
-MONTHS = BK['months']
-assert MONTHS == C6['months'] == SX['months']
-def unpack(p):
-    o = [None] * len(MONTHS)
-    for i, v in enumerate(p[1]): o[p[0] + i] = v
-    return o
-def area(s, sx):
-    a = {'rent': {b: unpack(s[b]) for b in ('studio', 'br1', 'br2', 'br3')}, 'inv': unpack(s['inv']), 'ask': sx['ask'], 'sinv': sx['inv']}
-    assert len(a['ask']) == len(a['sinv']) == len(MONTHS)
-    assert all(a['rent'][b][-1] is not None for b in a['rent']) and None not in a['inv'] and None not in a['ask'] and None not in a['sinv']
-    return a
-areas = {'CB6': area(C6['self']['s'], SX['cd']['BKCB6']['all'])}
+# listings, rents and prices: StreetEasy's own files (data/streeteasy), every month from the first to the latest.
+# CB6 is figured the way the availability page does it: rent and price are the median of its neighborhoods, listings the sum.
+import csv
+SE = ['Park Slope', 'Carroll Gardens', 'Cobble Hill', 'Red Hook', 'Gowanus', 'Columbia St Waterfront District']
+def se(name):
+    rows = list(csv.reader(open(os.path.join(ROOT, 'data/streeteasy', name + '.csv'))))
+    by = {r[0]: [(int(round(float(x))) if x not in ('', 'NA') else None) for x in r[3:]] for r in rows[1:] if r[1] == 'Brooklyn' and r[2] == 'neighborhood'}
+    return rows[0][3:], {k: by[k] for k in SE}
+def med(v):
+    v = sorted(x for x in v if x is not None)
+    if not v: return None
+    k = len(v)
+    return v[(k - 1) // 2] if k % 2 else int((v[k // 2 - 1] + v[k // 2]) / 2 + 0.5)
+BEDF = {'studio': 'Studio', 'br1': 'OneBd', 'br2': 'TwoBd', 'br3': 'ThreePlusBd'}
+MONTHS, INV = se('rentalInventory_All')
+RENT = {}
+for b, f in BEDF.items():
+    m, RENT[b] = se('medianAskingRent_' + f); assert m == MONTHS
+    m, ib = se('rentalInventory_' + f); assert m == MONTHS
+    for k in SE:  # a month with no median is a month with nothing of that size listed
+        assert all(ib[k][i] == 0 for i, x in enumerate(RENT[b][k]) if x is None and i in (0, len(MONTHS) - 1)), (b, k)
+m, ASK = se('medianAskingPrice_All'); assert m == MONTHS
+m, SINV = se('totalInventory_All'); assert m == MONTHS
+NMO = len(MONTHS)
+areas = {'CB6': {'rent': {b: [med([RENT[b][k][i] for k in SE]) for i in range(NMO)] for b in BEDF},
+                 'inv': [sum(INV[k][i] or 0 for k in SE) for i in range(NMO)],
+                 'ask': [med([ASK[k][i] for k in SE]) for i in range(NMO)],
+                 'sinv': [sum(SINV[k][i] or 0 for k in SE) for i in range(NMO)]}}
 order = []
-bknb = {x['name']: x for x in BK['nbs']}
-for x in C6['nbs']:
-    nm = NAME.get(x['name'].replace('Columbia St ', 'Columbia Street '), x['name'])
-    areas[nm] = area(bknb[x['name']]['s'], SX['nb'][x['name']]['all']); order.append(nm)
+for k in SE:
+    nm = NAME.get(k.replace('Columbia St ', 'Columbia Street '), k)
+    areas[nm] = {'rent': {b: RENT[b][k] for b in BEDF}, 'inv': INV[k], 'ask': ASK[k], 'sinv': SINV[k]}; order.append(nm)
+for k, a in areas.items():
+    assert all(a['rent'][b][-1] is not None for b in BEDF) and None not in a['inv'] and a['ask'][0] is not None and a['ask'][-1] is not None and None not in a['sinv'], k
 order.sort(key=lambda k: -sum(r['b'] - r['n'] for r in rows if r['h'] == k))
 out = {'CB': T['CB'], 'HD': [[n, polys] for _, n, polys in B['dist']], 'R': rows,
        'C': {'from': MONTHS[0], 'to': MONTHS[-1], 'order': order, 'areas': areas}}

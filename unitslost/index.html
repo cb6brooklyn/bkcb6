@@ -25,7 +25,9 @@ header a{font:500 .68rem 'DM Mono',monospace;letter-spacing:.1em;color:#fff;opac
 header h1{margin:6px 0 0;font-size:1.3rem;font-weight:800;line-height:1.2}
 header p{margin:6px 0 0;font-size:.92rem;line-height:1.4;opacity:.92;max-width:640px}
 #map{height:58vh;min-height:360px;width:100%;background:#e9e7e1;--bs:1}
-.bi{background:none;border:0}
+.bi{background:none;border:0;position:relative;overflow:visible}
+.bi .bt{display:none;position:absolute;left:50%;top:100%;transform:translate(-50%,3px);font:700 10px/1.3 'DM Mono',monospace;color:#06024D;background:#fff;border-radius:4px;padding:0 4px;white-space:nowrap;box-shadow:0 0 0 1px rgba(6,2,77,.3);pointer-events:none}
+#map.zl .bi .bt{display:block}
 .bi svg{display:block;transform:scale(var(--bs));transform-origin:50% 100%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));cursor:pointer}
 #map .maplbl.hdl{font-family:'DM Sans',sans-serif;font-weight:800;font-size:.66rem;letter-spacing:0;text-transform:none;text-shadow:none;color:#8a3324;background:#fff;border:1.5px solid #a7493e;border-radius:999px;padding:2px 7px}
 #map .maplbl.pk{font-family:'DM Sans',sans-serif;font-weight:800;font-size:.7rem;letter-spacing:0;text-transform:none;color:#2c6b3f;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff,0 0 8px #fff}
@@ -36,6 +38,7 @@ header p{margin:6px 0 0;font-size:.92rem;line-height:1.4;opacity:.92;max-width:6
 .key svg{display:block}
 .key i{width:16px;height:13px;border:2.5px solid #a7493e;border-radius:2px;display:inline-block}
 .key i.cb{border-color:#06024D}
+.key i.sq{border:0;width:12px;height:12px;border-radius:2px}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .pills button{border:1.5px solid #06024D;background:#fff;color:#06024D;border-radius:999px;padding:7px 12px;font:700 .8rem 'DM Sans',sans-serif;cursor:pointer}
 .pills button.on{background:#06024D;color:#fff}
@@ -129,15 +132,16 @@ function un(n){return n+(n===1?' unit':' units')}
 function street(a){return a.replace(/^[\d\-]+[A-Za-z]?(\s(1\/2|½))?\s+/,'')}
 function num(a){return parseInt(a,10)||0}
 function skey(s){var m=s.match(/^(\d+)(st|nd|rd|th)\s+(.*)$/);return m?'0'+('000'+m[1]).slice(-3)+m[3]:'1'+s}
-function bsvg(w,h){return '<svg viewBox="0 0 20 25" width="'+w+'" height="'+h+'" aria-hidden="true"><path d="M2.2 24V5h15.6v19z" fill="#f47920" stroke="#06024D" stroke-width="1.5" stroke-linejoin="round"/><path d="M1 2h18v3.2H1z" fill="#06024D"/><path d="M5.3 8.4h3v3.4h-3zM11.7 8.4h3v3.4h-3zM5.3 14h3v3.4h-3zM11.7 14h3v3.4h-3z" fill="#fff"/><path d="M8.2 19.6h3.6V24H8.2z" fill="#06024D"/></svg>'}
-function size(u){return u>=5?[22,27]:u>=2?[17,21]:[13,16]}
-
+function bicon(b,a){var n=Math.min(b,6),lost=b-a,lf=b<=6?lost:(a===0?6:Math.max(1,Math.min(5,Math.round(6*lost/b)))),w=14,fh=5,h=n*fh+4,i,
+  g='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><rect x=".5" y=".5" width="'+(w-1)+'" height="'+(h-1)+'" fill="#fff" stroke="#06024D"/><rect x="0" y="0" width="'+w+'" height="2.6" fill="#06024D"/>';
+  for(i=0;i<n;i++)g+='<rect x="2" y="'+(3.5+i*fh)+'" width="'+(w-4)+'" height="'+(fh-1)+'" fill="'+(i<lf?'#f47920':'#06024D')+'"/>';
+  return {svg:g+'</svg>',w:w,h:h}}
 /* buildings: one icon each, with every alteration that took units out of it */
 var BY={},B=[];
 R.forEach(function(r,i){r.i=i;r.u=r.b-r.n;r.st=street(r.a);r.yr=+r.d.slice(0,4);var k=r.k+'-'+r.l,o=BY[k];
-  if(!o){o=BY[k]={rs:[],u:0,y:r.y,x:r.x,on:false};B.push(o)}o.rs.push(r);o.u+=r.u;r.o=o});
+  if(!o){o=BY[k]={rs:[],u:0,y:r.y,x:r.x,on:false,b:0,a:r.n};B.push(o)}o.rs.push(r);o.u+=r.u;if(r.b>o.b)o.b=r.b;r.o=o});
 
-document.getElementById('key').innerHTML='<span>'+bsvg(13,16)+'1 unit lost</span><span>'+bsvg(17,21)+'2 to 4</span><span>'+bsvg(22,27)+'5 or more</span><span><i></i>Historic district</span><span><i class="cb"></i>BKCB6</span>';
+document.getElementById('key').innerHTML=[[2,1],[3,1],[4,1]].map(function(q){return '<span>'+bicon(q[0],q[1]).svg+q[0]+' units to '+q[1]+'</span>'}).join('')+'<span><i class="sq" style="background:#f47920"></i>Unit lost</span><span><i class="sq" style="background:#06024D"></i>Unit still there</span><span><i></i>Historic district</span><span><i class="cb"></i>BKCB6</span>';
 
 var map=L.map('map',{scrollWheelZoom:false}).setView([40.678,-73.99],13);
 var cb=L.polygon(D.CB,{color:'#06024D',weight:2.5,fill:false,interactive:false}).addTo(map),CBB=null;
@@ -148,15 +152,15 @@ D.HD.forEach(function(h){var big=null;h[1].forEach(function(p){L.polygon(p,{colo
   var la=0,lo=0;big.forEach(function(q){la+=q[0];lo+=q[1]});lab([la/big.length,lo/big.length],'hdl',h[0]+' Historic District')});
 lab([40.6985,-73.9990],'pk','Brooklyn Bridge Park');
 try{if(window.MapLabels)ML=MapLabels.add(map,{bounds:CBB,district:'BKCB6',districtLatLng:[40.6745,-74.0035],boroughs:[]})}catch(e){}
-function scale(){var z=map.getZoom();document.getElementById('map').style.setProperty('--bs',z>=17?2:z>=16?1.6:z>=15?1.3:z>=14?1:.72)}
+function scale(){var z=map.getZoom(),el=document.getElementById('map');el.style.setProperty('--bs',z>=17?2:z>=16?1.6:z>=15?1.3:z>=14?1:.72);el.classList.toggle('zl',z>=16)}
 map.on('zoomend',scale);scale();
 
 function pop(o){var r0=o.rs[0];
   return '<div class="pop"><b>'+esc(r0.a)+'</b><span>'+esc(r0.h)+' &middot; Block '+r0.k+', Lot '+r0.l+'</span>'+
     o.rs.map(function(r){return '<span>'+un(r.b)+' to '+r.n+' &middot; '+dd(r.d)+'</span>'}).join('')+
     '<a href="#r'+r0.i+'" data-go="'+r0.i+'">In the record &darr;</a></div>'}
-B.forEach(function(o){var s=size(o.u);
-  o.m=L.marker([o.y,o.x],{icon:L.divIcon({className:'bi',html:bsvg(s[0],s[1]),iconSize:s,iconAnchor:[s[0]/2,s[1]]}),title:o.rs[0].a,zIndexOffset:o.u});
+B.forEach(function(o){var ic=bicon(o.b,o.a);
+  o.m=L.marker([o.y,o.x],{icon:L.divIcon({className:'bi',html:ic.svg+'<span class="bt">'+o.b+' to '+o.a+'</span>',iconSize:[ic.w,ic.h],iconAnchor:[ic.w/2,ic.h]}),title:o.rs[0].a});
   o.m.bindPopup(pop(o))});
 
 var S={f:'',yr:'',sort:'d',near:null};
