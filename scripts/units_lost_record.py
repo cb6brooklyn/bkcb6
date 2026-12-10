@@ -114,7 +114,15 @@ more = re.search(r'That is (\d+)% more\. Inside Park Slope alone, district house
 assert m and more
 lost_hd = sum(r['b'] - r['n'] for r in rows if r['hd']); lost_all = sum(r['b'] - r['n'] for r in rows)
 assert 1.8 < (lost_hd / homes_hd) / ((lost_all - lost_hd) / (homes - homes_hd)) < 2.4  # "twice as fast"
-H = {'homes': homes, 'homes_hd': homes_hd, 'sale': {'hd': m.group(1), 'hd_n': m.group(2), 'out': m.group(3), 'out_n': m.group(4),
+# homes today by neighborhood, by zoning district and by historic district, for the dashboard
+hn = collections.Counter(); hz = collections.Counter(); hh = collections.Counter()
+HDIDX = {0: 'Cobble Hill', 3: 'Cobble Hill', 1: 'Park Slope', 4: 'Park Slope', 5: 'Park Slope', 2: 'Carroll Gardens'}
+for l in LOTS:
+    if not l[7]: continue
+    nbh = hood(l[9], l[10]); hn[NAME.get(nbh, nbh)] += l[7]; hz[l[3] or zone_at(l[9], l[10])] += l[7]
+    if l[12] is not None and l[12] >= 0: hh[HDIDX[l[12]]] += l[7]
+assert sum(hh.values()) == homes_hd and sum(hn.values()) == homes == sum(hz.values())
+H = {'nb': dict(hn), 'zn': dict(hz), 'hd': dict(hh), 'homes': homes, 'homes_hd': homes_hd, 'sale': {'hd': m.group(1), 'hd_n': m.group(2), 'out': m.group(3), 'out_n': m.group(4),
      'diff': '%.2f' % (float(m.group(1)) - float(m.group(3))), 'more': more.group(1), 'ps': more.group(2)}, 'study': study}
 # zoning districts for the map, [lat, lng]
 Z = [[f['properties']['zone'], [[[[round(q[1], 5), round(q[0], 5)] for q in ring] for ring in pg] for pg in polys_of(f)]] for f in ZG]
@@ -133,4 +141,4 @@ print('hd', collections.Counter(r['hd'] for r in rows).most_common())
 print('addr mismatch', [(p[4], byjob[p[8]][0][0]) for p in T['P'] if p[8] in byjob and p[4] != byjob[p[8]][0][0]][:10])
 print('no work text', sum(1 for r in rows if not r['w']), 'lpc pages', sum(1 for r in rows if r['p']))
 print('costs', out['C']['from'], out['C']['to'], order, {k: [a['rent']['br1'][0], a['rent']['br1'][-1], a['inv'][0], a['inv'][-1], a['ask'][0], a['ask'][-1], a['sinv'][0], a['sinv'][-1]] for k, a in areas.items()})
-print('H', H); print('zoning', collections.Counter(r['z'] for r in rows).most_common(), 'Z', len(Z), 'ZI missing', [z[0] for z in Z if z[0] not in out['ZI']])
+print('H', {k: v for k, v in H.items() if k not in ('zn',)}); print('zoning', collections.Counter(r['z'] for r in rows).most_common(), 'Z', len(Z), 'ZI missing', [z[0] for z in Z if z[0] not in out['ZI']])
