@@ -57,8 +57,13 @@ MOTION = {'424hoyt': ('Motion to conditionally approve the Rezoning of 424 Hoyt 
    'Any school proposed as part of the zoning floor area must be tuition-free and have District 15 enrollment preference.',
    'All commercial and community facility spaces that can be built if zoning floor area exceeds R7-2 zoning floor area must be targeted for the low-income community.',
    'A signed Community Benefits Agreement signed by Arts Gowanus, CB6, Fifth Avenue Committee and the local Council member detailing size and number/percentage of low income art studio must be executed prior to final zoning approval.'])}
-VOTE = {'661sackett': ('Committee approved unanimously, Nov 30', 1), '424hoyt': ('Committee conditionally approved, Dec 3', 1),
-        '240berkeley': ('Committee approved, Dec 3', 1), '138kane': ('Committee disapproved, Dec 3', 0)}
+VOTE = {'661sackett': ('Approved unanimously by the Full Board, Dec 9', 1), '424hoyt': ('Approved with conditions by the Full Board, Dec 9', 1),
+        '240berkeley': ('Approved by the Full Board, Dec 9', 1), '138kane': ('Approved by the Full Board, Dec 9', 1)}
+# what the Full Board did with the motion, where it was more than a plain vote on it
+NOTE = {'424hoyt': 'Approved with conditions as amended at the Full Board, with one member opposed.',
+        '138kane': 'The Full Board voted down the motion to disapprove, then voted to approve the application.'}
+def note(s):
+    return '<span class="mt"><b>Full Board vote</b>' + NOTE[s] + '</span>' if s in NOTE else ''
 def mot(s):
     if s not in MOTION: return ''
     h, li = MOTION[s]
@@ -80,10 +85,10 @@ for head, logo, col, intro, apps in ITEMS:
         vt, vy = VOTE[slug]
         vb = f'<span class="vt {"y" if vy else "no"}">{"&#10003;" if vy else "&#10005;"} {vt}</span>'
         body += (f'<details class="it" id="{slug}" style="--c:{col};--t:{tc}"><summary><span class="sx">{vb}<span class="mo">{re.sub(r'^(Committee motion to (?:conditionally )?(?:dis)?approve)', r'<b>\g<1></b>', intro)}</span>'
-                 f'<span class="ad"><span class="num">{k}.</span><span>{addr}</span></span>{mot(slug)}</span></summary>'
+                 f'<span class="ad"><span class="num">{k}.</span><span>{addr}</span></span>{mot(slug)}{note(slug)}</span></summary>'
                  f'<div class="in">{okb(a)}'
                  f'<details class="pd"><summary>{pt}</summary>{pb}</details>'
-                 f'<a class="go" href="/{slug}/">Application page, presentation and comment form &rarr;</a></div></details>')
+                 f'<a class="go" href="/{slug}/">Application page &rarr;</a></div></details>')
 body += '</div></section>'
 
 import json
@@ -233,7 +238,7 @@ function openItem(id){{var d=document.getElementById(id);if(!d)return;d.open=tru
 PINS.forEach(function(p){{
   var s=SM?p.addr.replace(' Street',' St').replace(' Place',' Pl'):p.addr;
   L.marker([p.lat,p.lng],{{icon:L.divIcon({{className:'',html:'<div class="pin" style="--c:'+p.color+'"><img src="'+p.logo+'" alt=""><span class="pl '+p.dir+'">'+s+'</span></div>',iconSize:[SA,SA],iconAnchor:[SA/2,SA/2],popupAnchor:[0,-SA/2]}})}}).addTo(map)
-   .bindPopup('<div class="pp"><strong>'+p.addr+'</strong><br>'+p.what+'<br><span class="v" style="background:'+(p.ok?'#166534':'#b42318')+'">'+p.vote+'</span><a href="#'+p.id+'" onclick="openItem(\\''+p.id+'\\');return false;">See it on the agenda</a><a href="/'+p.id+'/">Application page, presentation and comment form &rarr;</a></div>');
+   .bindPopup('<div class="pp"><strong>'+p.addr+'</strong><br>'+p.what+'<br><span class="v" style="background:'+(p.ok?'#166534':'#b42318')+'">'+p.vote+'</span><a href="#'+p.id+'" onclick="openItem(\\''+p.id+'\\');return false;">See it on the agenda</a><a href="/'+p.id+'/">Application page &rarr;</a></div>');
   pts.push([p.lat,p.lng]);
 }});
 function fitAll(){{map.fitBounds(pts,{{paddingTopLeft:SM?[70,34]:[90,50],paddingBottomRight:SM?[70,44]:[120,60]}});}}
