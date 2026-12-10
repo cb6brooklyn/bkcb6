@@ -130,9 +130,30 @@ for z in {r['z'] for r in rows} | {z[0] for z in Z}:
     if z not in ZINFO:
         ZINFO[z] = ['Park', ''] if z == 'PARK' else ['Mixed Use', 'Mixed use: Light manufacturing with %s residential.' % z.split('/')[1]] if '/' in z else None
 assert all(ZINFO[r['z']] for r in rows), [r['z'] for r in rows if not ZINFO[r['z']]]
+# homes that are coming, as published on the site's own pages: the Gowanus rezoning's new buildings, the Mayor's list of
+# city-owned sites (Block by Block) and CB6's 2030 target in HPD and City Planning's Fair Housing Growth Strategy
+import html as _html
+def _text(rel):
+    t = open(os.path.join(ROOT, rel), encoding='utf-8').read()
+    t = re.sub(r'<(script|style)[\s\S]*?</\1>', ' ', t); t = re.sub(r'<[^>]+>', ' ', t)
+    return re.sub(r'\s+', ' ', _html.unescape(t))
+_g = re.search(r'(\d+) buildings open, with ([\d,]+) apartments, ([\d,]+) of them affordable (\d+) permitted and not yet open, with ([\d,]+) apartments planned '
+               r'(\d+) filed and not yet permitted, with ([\d,]+) apartments planned ([\d,]+) apartments in all (\d+) new building filings', _text('gowanusbuildings/index.html'))
+assert _g, 'Gowanus figures not found'
+_bb = _text('blockbyblock/index.html')
+assert 'includes two sites in CB6, Gowanus Green and the Brooklyn Marine Terminal' in _bb and 'The LIFT list has 120 city owned sites for housing' in _bb
+_fr = json.load(open(os.path.join(ROOT, 'fhgs/report.json')))
+_f6 = [r for r in _fr['rows'] if r['b'] == 'bk' and r['n'] == 6][0]
+_nd = re.search(r"ten-year need at ([\d,]+) homes: ([\d,]+) to address today\S?s shortage, ([\d,]+) for population growth and ([\d,]+) for a healthier housing market\. "
+                r"The Housing Production Targets set a five-year goal of ([\d,]+) new homes by 2030, half the ten-year need, with ([\d,]+) affordable, ([\d,]+) deeply affordable and "
+                r"([\d,]+) for households experiencing homelessness", _text('fhgs/index.html'))
+assert _nd, 'Fair Housing Growth Strategy need figures not found'
+N = {'gow': dict(zip(('open_b', 'open_u', 'aff', 'perm_b', 'perm_u', 'filed_b', 'filed_u', 'all_u', 'all_b'), _g.groups())),
+     'lift': {'cb6': 2, 'all': 120}, 'fhgs': {'t': _f6['t'], 'a': _f6['a'], 'dp': _f6['dp'], 'hl': _f6['hl'], 'ed': _fr['ed']},
+     'need': dict(zip(('ten', 'short', 'growth', 'market', 'five', 'aff', 'deep', 'hl'), _nd.groups()))}
 out = {'CB': T['CB'], 'HD': [[n, polys] for _, n, polys in B['dist']], 'R': rows,
        'C': {'from': MONTHS[0], 'to': MONTHS[-1], 'order': order, 'areas': areas},
-       'H': H, 'Z': Z, 'ZI': {k: v for k, v in ZINFO.items() if v and (k in {r['z'] for r in rows} or k in {z[0] for z in Z})}}
+       'H': H, 'N': N, 'Z': Z, 'ZI': {k: v for k, v in ZINFO.items() if v and (k in {r['z'] for r in rows} or k in {z[0] for z in Z})}}
 os.makedirs(os.path.join(ROOT, 'unitslost'), exist_ok=True)
 json.dump(out, open(os.path.join(ROOT, 'unitslost/data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('rows', len(rows), 'missing', miss, 'units', sum(r['b'] - r['n'] for r in rows), 'buildings', len({(r['k'], r['l']) for r in rows}))
