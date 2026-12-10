@@ -1,5 +1,7 @@
-"""Housing units lost in CB6: one record per completed alteration that left a building with fewer homes.
-Reads homeslost/data.json, homeslost/blocks/data.json and data/city-neighborhoods.geojson; writes unitslost/data.json."""
+"""Housing units lost in CB6: one record per completed alteration that left a building with fewer homes,
+with asking rents, asking prices and listings for CB6 and each neighborhood in the first and latest month on file.
+Reads homeslost/data.json, homeslost/blocks/data.json, data/city-neighborhoods.geojson, data/cb6-nbhd-history.json,
+data/cb6-rent-trends.json and data/sales-explorer.json; writes unitslost/data.json."""
 import json, os, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = json.load(open(os.path.join(ROOT, 'homeslost/data.json')))
@@ -42,7 +44,25 @@ for p in T['P']:
                  'h': NAME.get(h, h), 'hd': HD.get(l[6], ''), 'f': job, 'w': j[7], 'p': l[9] or '',
                  'y': round(l[7][0], 6), 'x': round(l[7][1], 6)})
 rows.sort(key=lambda r: (r['d'], r['a']), reverse=True)
-out = {'CB': T['CB'], 'HD': [[n, polys] for _, n, polys in B['dist']], 'R': rows}
+# costs and rents: StreetEasy asking rent, asking price and listings, first and latest month
+H = json.load(open(os.path.join(ROOT, 'data/cb6-nbhd-history.json')))
+RT = json.load(open(os.path.join(ROOT, 'data/cb6-rent-trends.json')))
+SX = json.load(open(os.path.join(ROOT, 'data/sales-explorer.json')))
+assert H['months'] == SX['months'] == RT['rent']['months'] == RT['inventory']['months']
+def unpack(p):
+    o = [None] * len(H['months'])
+    for i, v in enumerate(p[1]): o[p[0] + i] = v
+    return o
+def ends(a):
+    assert a[0] is not None and a[-1] is not None
+    return [a[0], a[-1]]
+areas = {'CB6': {'rent': ends(RT['rent']['cb6']), 'rinv': ends(RT['inventory']['cb6']),
+                 'ask': ends(SX['cd']['BKCB6']['all']['ask']), 'sinv': ends(SX['cd']['BKCB6']['all']['inv'])}}
+for nb, v in H['nbhds'].items():
+    sx = SX['nb'][nb.replace('Columbia Street', 'Columbia St')]['all']
+    areas[NAME.get(nb, nb)] = {'rent': ends(unpack(v['rent'])), 'rinv': ends(unpack(v['inv'])), 'ask': ends(sx['ask']), 'sinv': ends(sx['inv'])}
+out = {'CB': T['CB'], 'HD': [[n, polys] for _, n, polys in B['dist']], 'R': rows,
+       'C': {'from': H['months'][0], 'to': H['months'][-1], 'areas': areas}}
 os.makedirs(os.path.join(ROOT, 'unitslost'), exist_ok=True)
 json.dump(out, open(os.path.join(ROOT, 'unitslost/data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('rows', len(rows), 'missing', miss, 'units', sum(r['b'] - r['n'] for r in rows), 'buildings', len({(r['k'], r['l']) for r in rows}))
@@ -50,3 +70,4 @@ print('hoods', collections.Counter(r['h'] for r in rows).most_common())
 print('hd', collections.Counter(r['hd'] for r in rows).most_common())
 print('addr mismatch', [(p[4], byjob[p[8]][0][0]) for p in T['P'] if p[8] in byjob and p[4] != byjob[p[8]][0][0]][:10])
 print('no work text', sum(1 for r in rows if not r['w']), 'lpc pages', sum(1 for r in rows if r['p']))
+print('costs', out['C']['from'], out['C']['to'], json.dumps(areas))
