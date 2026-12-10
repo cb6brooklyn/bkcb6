@@ -151,6 +151,13 @@ assert _nd, 'Fair Housing Growth Strategy need figures not found'
 N = {'gow': dict(zip(('open_b', 'open_u', 'aff', 'perm_b', 'perm_u', 'filed_b', 'filed_u', 'all_u', 'all_b'), _g.groups())),
      'lift': {'cb6': 2, 'all': 120}, 'fhgs': {'t': _f6['t'], 'a': _f6['a'], 'dp': _f6['dp'], 'hl': _f6['hl'], 'ed': _fr['ed']},
      'need': dict(zip(('ten', 'short', 'growth', 'market', 'five', 'aff', 'deep', 'hl'), _nd.groups()))}
+# homes CB6 completed each year, net of homes lost (City Planning's Housing Database by community district, as on /allhousing/),
+# and the citywide pace as stated on /blockbyblock/
+_sup = json.load(open(os.path.join(ROOT, 'data/housing-context.json')))['supply']
+assert 'Net Class A housing units completed each year' in _sup['note']
+_cr = re.search(r'Over the ten years to 2024 the city finished about ([\d,]+) homes a year', _bb); assert _cr
+N['built'] = {'comp': _sup['cd']['BKCB6']['comp'], 'ytd': int(_sup['ytd'])}
+N['need']['city_rate'] = _cr.group(1)
 out = {'CB': T['CB'], 'HD': [[n, polys] for _, n, polys in B['dist']], 'R': rows,
        'C': {'from': MONTHS[0], 'to': MONTHS[-1], 'order': order, 'areas': areas},
        'H': H, 'N': N, 'Z': Z, 'ZI': {k: v for k, v in ZINFO.items() if v and (k in {r['z'] for r in rows} or k in {z[0] for z in Z})}}
