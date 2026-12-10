@@ -1,7 +1,7 @@
 """Housing units lost in CB6: one record per completed alteration that left a building with fewer homes,
 with asking rents, asking prices and listings for CB6 and each neighborhood in the first and latest month on file.
 Reads homeslost/data.json, homeslost/blocks/data.json, data/city-neighborhoods.geojson and StreetEasy's files in
-data/streeteasy (asking rent and rental listings by size, asking price, homes for sale); writes unitslost/data.json."""
+data/streeteasy (asking rent and rental listings by size, asking price, homes for sale); writes homeslost/units.json, the data for bkcb6.app/homeslost/."""
 import json, os, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = json.load(open(os.path.join(ROOT, 'homeslost/data.json')))
@@ -161,8 +161,7 @@ N['need']['city_rate'] = _cr.group(1)
 out = {'CB': T['CB'], 'HD': [[n, polys] for _, n, polys in B['dist']], 'R': rows,
        'C': {'from': MONTHS[0], 'to': MONTHS[-1], 'order': order, 'areas': areas},
        'H': H, 'N': N, 'Z': Z, 'ZI': {k: v for k, v in ZINFO.items() if v and (k in {r['z'] for r in rows} or k in {z[0] for z in Z})}}
-os.makedirs(os.path.join(ROOT, 'unitslost'), exist_ok=True)
-json.dump(out, open(os.path.join(ROOT, 'unitslost/data.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump(out, open(os.path.join(ROOT, 'homeslost/units.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
 print('rows', len(rows), 'missing', miss, 'units', sum(r['b'] - r['n'] for r in rows), 'buildings', len({(r['k'], r['l']) for r in rows}))
 print('hoods', collections.Counter(r['h'] for r in rows).most_common())
 print('hd', collections.Counter(r['hd'] for r in rows).most_common())
