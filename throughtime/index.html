@@ -126,6 +126,25 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
 #seat tr{cursor:pointer}#seat tr:hover td{background:#fff7f0}
 #seat .pb{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-right:6px}
 .wlab{display:flex;gap:6px;align-items:center;font-size:.78rem;margin:0 0 6px}
+.tgs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.tg{display:none;position:relative}
+.tg input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.tg .tp{display:inline-flex;align-items:center;gap:6px;font:700 .74rem 'DM Sans',sans-serif;color:var(--navy);background:#fff;border:1.5px solid var(--border);border-radius:999px;padding:5px 11px;cursor:pointer;line-height:1.15}
+.tg .tp img{width:16px;height:16px}
+.leaflet-tooltip.rtip{white-space:normal;width:max-content;max-width:min(300px,76vw);line-height:1.4}
+.leaflet-tooltip.bn{font-size:1.2rem;letter-spacing:.01em;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff,0 0 5px #fff,0 0 7px #fff,0 0 9px #fff}
+.psi{border-radius:50%;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.35)}
+.tg input:checked+.tp{background:var(--navy);border-color:var(--navy);color:#fff}
+.tg input:focus-visible+.tp{outline:2px solid var(--orange);outline-offset:2px}
+.rkey{display:none;margin-top:8px;border:1.5px solid var(--border);border-radius:10px;background:#fff;padding:10px 12px}
+.rk-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.rk-h b{font:800 .82rem 'DM Sans',sans-serif;color:var(--navy)}
+.rk-h select{flex:1;min-width:150px;max-width:100%;font:700 .78rem 'DM Sans',sans-serif;padding:6px 8px;border:1.5px solid var(--navy);border-radius:8px;color:var(--navy);background:#fff}
+.rk-c{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:.8rem;color:var(--navy)}
+.rk-c span{display:inline-flex;align-items:center;gap:6px}
+.rk-c i{width:12px;height:12px;border-radius:3px;flex:none}
+.rk-c em{font:500 .7rem 'DM Mono',monospace;font-style:normal;color:var(--muted)}
+.rk-n{font-size:.72rem;color:var(--muted);margin-top:6px;line-height:1.45}
 @media(max-width:600px){.bgrid{grid-template-columns:1fr}}
 @media(max-width:600px){#map{height:56vh}.pr{grid-template-columns:1fr;gap:2px}}
 </style>
@@ -143,11 +162,15 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
     <div class="lyr" id="lyr" style="margin:0"><button data-k="bp" class="on">Boroughs</button><button data-k="cb">Community Districts</button><button data-k="council">City Council</button><button data-k="senate">State Senate</button><button data-k="assembly">Assembly</button><button data-k="congress">Congress</button></div>
     <div class="base" id="base"><button data-b="street" class="on">Street map</button><button data-b="aerial">Aerial for this date</button></div>
   </div>
-  <label class="wlab" id="winOn" style="display:none"><input type="checkbox" id="winCol"> Color districts by the party that won the election on the ballot below</label>
-  <label id="cbOn" style="display:none;font-size:.78rem;margin:0 0 6px;align-items:center;gap:6px"><input type="checkbox" id="cbLines"> Show community district lines</label>
-  <label id="edOn" style="display:none;font-size:.78rem;margin:0 0 6px;align-items:center;gap:6px"><input type="checkbox" id="edLines" checked> Election districts in BKCB6 on this date (Board of Elections maps from 2012, Census voting districts for 2008 to 2012); tap one for its poll site and registration</label>
-  <label id="psOn" style="display:flex;font-size:.78rem;margin:0 0 6px;align-items:center;gap:6px"><input type="checkbox" id="psLines" checked> <img src="/assets/map-icons/voted-bkcb6.png" alt="" style="width:20px;height:20px"> Poll sites that served BKCB6 voters (Election Day and early voting, 2018 to 2026)</label>
-  <div id="map"></div><div id="mapNote" class="mapnote"></div><div id="edNote" class="mapnote"></div>
+  <div id="map"></div><div id="resKey" class="rkey"></div>
+  <div class="tgs">
+    <label class="tg" id="resOn"><input type="checkbox" id="resCol" checked><span class="tp">Election results</span></label>
+    <label class="tg" id="winOn"><input type="checkbox" id="winCol" checked><span class="tp">Party that won each district</span></label>
+    <label class="tg" id="edOn"><input type="checkbox" id="edLines" checked><span class="tp">Election districts</span></label>
+    <label class="tg" id="psOn"><input type="checkbox" id="psLines" checked><span class="tp"><img src="/assets/map-icons/voted-bkcb6.png" alt=""><span id="psT">Poll sites</span></span></label>
+    <label class="tg" id="cbOn"><input type="checkbox" id="cbLines"><span class="tp">Community district lines</span></label>
+  </div>
+  <div id="mapNote" class="mapnote"></div><div id="edNote" class="mapnote"></div>
   <p class="hint">Search or tap the map to drop a pin. Change the date above, or press Play, and everything here follows it back to 1898.</p>
   <div id="pin"></div>
   <details class="fold" open id="fCB" style="display:none"><summary><span id="cbT"></span></summary><div class="fb cbx" id="cbBox"><p class="note">Loading&hellip;</p></div></details>
@@ -255,22 +278,22 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
   function drawMap(dt){
     var note=document.getElementById('mapNote');
     if(lk==='bp'){
-      document.getElementById('cbOn').style.display='flex';document.getElementById('winOn').style.display='none';
+      document.getElementById('cbOn').style.display='flex';tgSync();
       var cs=ctyOn(dt);
       var key='bp|'+BORO.map(function(b){var x=pick(O.bp.holders[b[0]],dt);return x?x.name:'';}).join('|')+'|'+(dt<'1975-01-01')+'|'+cs.map(function(f){return f.properties.name+f.properties.from;}).join(',');
       if(key===curKey)return;curKey=key;clear();
-      layer=L.geoJSON(BG,{style:function(f){return{color:'#fff',weight:2,fillColor:PAL[+f.properties.borocode%PAL.length],fillOpacity:FO(.28)};},
+      layer=L.geoJSON(BG,{interactive:!RS(),style:function(f){return RS()?{color:'#0d1b4b',weight:1.2,opacity:.7,fillOpacity:0}:{color:'#fff',weight:2,fillColor:PAL[+f.properties.borocode%PAL.length],fillOpacity:FO(.28)};},
         onEachFeature:function(f,l){var b=f.properties.borocode,x=pick(O.bp.holders[b],dt);
           var t=L.tooltip({permanent:true,direction:'center',className:'bl',interactive:false}).setLatLng(l.getBounds().getCenter()).setContent(esc(boroName(b,dt))+'<small>'+esc(x?x.name:'Vacant')+'</small>');labels.push(t);}}).addTo(map);
-      if(cs.length){var cl=L.geoJSON({type:'FeatureCollection',features:cs},{interactive:false,style:{color:'#0d1b4b',weight:2.4,dashArray:'7 5',fill:false}});layer=L.featureGroup([layer,cl]).addTo(map);
+      if(cs.length&&!RS()){var cl=L.geoJSON({type:'FeatureCollection',features:cs},{interactive:false,style:{color:'#0d1b4b',weight:2.4,dashArray:'7 5',fill:false}});layer=L.featureGroup([layer,cl]).addTo(map);
         cs.forEach(function(f){var c=L.geoJSON(f).getBounds().getCenter();if(f.properties.name==='Queens'&&f.properties.to&&f.properties.to<'1899-01-01')c=L.latLng(40.75,-73.62);labels.push(L.tooltip({permanent:true,direction:'center',className:'dl',interactive:false,offset:[0,26]}).setLatLng(c).setContent(esc(f.properties.name)+' County'));});}
       setLabels();
-      note.className='mapnote';note.innerHTML='Borough Presidents on '+esc(nice(dt))+' (the five offices were created January 1, 1898). Dashed lines: the county boundaries in effect on that date'+(dt<'1912-04-19'?'; the Bronx was still part of New York County':'')+(dt<'1899-01-01'?'; Queens County still took in what became Nassau County':'')+' (<a href="https://publications.newberry.org/ahcb/ny/" target="_blank" rel="noopener">Atlas of Historical County Boundaries</a>).';
+      note.className='mapnote';note.innerHTML='Borough Presidents on '+esc(nice(dt))+' (the five offices were created January 1, 1898).'+(RS()?'':' Dashed lines: the county boundaries in effect on that date'+(dt<'1912-04-19'?'; the Bronx was still part of New York County':'')+(dt<'1899-01-01'?'; Queens County still took in what became Nassau County':'')+' (<a href="https://publications.newberry.org/ahcb/ny/" target="_blank" rel="noopener">Atlas of Historical County Boundaries</a>).');
       return;
     }
     if(lk==='cb'){
       var st=cbStage(dt),k2='cb|'+st;
-      document.getElementById('cbOn').style.display='none';document.getElementById('winOn').style.display='none';
+      document.getElementById('cbOn').style.display='none';tgSync();
       if(st<2){if(curKey!==k2){curKey=k2;clear();}
         note.className='mapnote gap';
         note.innerHTML=st===1?'On '+esc(nice(dt))+' there were only interim boards, named by the Borough Presidents before the city had an official district map: '+esc(interim(dt).join('; '))+'. Their lines are not in this data. After a citywide hearing on June 7, 1967, the City Planning Commission adopted the first official map, 62 Community Planning Districts, on March 1, 1968. (<a href="'+SRC68+'" target="_blank" rel="noopener">1968 report</a>)':'There were no community boards on '+esc(nice(dt))+'. The first, Manhattan’s 12 Community Planning Councils, were named in 1951.';
@@ -280,24 +303,24 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
       note.className='mapnote';
       note.innerHTML=st===2?'The 62 Community Planning Districts adopted by the City Planning Commission on March 1, 1968, drawn from the boundary streets in its report (<a href="'+SRC68+'" target="_blank" rel="noopener">Community Planning Districts: Boundaries and Procedures for Modification</a>). Parks, cemeteries and other Joint Interest Areas belonged to no single district. Tap a district for its 1968 boundaries.':'The 59 community boards, established in 1975 by the Charter Revision Commission. Tap a district for its board profile. Board numbers show as you zoom in.';
       if(curKey===k2)return;curKey=k2;clear();
-      layer=L.geoJSON(src,{style:function(f){return{color:'#f47920',weight:1.6,fillColor:PAL[+f.properties.c[0]%PAL.length],fillOpacity:FO(.2)};},
+      layer=L.geoJSON(src,{style:function(f){return{color:'#f47920',weight:RS()?2:1.6,fillColor:PAL[+f.properties.c[0]%PAL.length],fillOpacity:fz(.2)};},
         onEachFeature:function(f,l){var c=f.properties.c,n=+c.slice(1),nm=(st===2&&c[0]==='5'?'RI':BA[c[0]])+' '+n;
           if(st===2)l.bindPopup('<strong>'+(c[0]==='5'?'Richmond':c[0]==='2'?'Bronx':BORO[+c[0]-1][1])+' Community Planning District '+n+' (1968)</strong>'+(f.properties.text?'<br><span style="font-size:.78rem;white-space:pre-line">'+esc(f.properties.text)+'</span>':''));
           else l.bindPopup('<strong>'+(c[0]==='2'?'Bronx':BORO[+c[0]-1][1])+' Community Board '+n+'</strong><br><a href="/cb-'+BC[c[0]]+'-'+n+'.html">Board profile &rarr;</a>');
           labels.push(L.tooltip({permanent:true,direction:'center',className:'dl',interactive:false}).setLatLng(l.getBounds().getCenter()).setContent(esc(nm)));}}).addTo(map);
       setLabels();return;
     }
-    document.getElementById('cbOn').style.display='flex';document.getElementById('winOn').style.display='flex';
+    document.getElementById('cbOn').style.display='flex';tgSync();
     var o=OV.offices.filter(function(x){return x.key===lk;})[0],r=rowFor(o,dt);
     if(!r&&lk==='congress'&&dt>='1897-03-04'){
       if(!CH){chLoad().then(function(){curKey=null;drawMap(dt);});note.className='mapnote';note.textContent='Loading congressional districts\u2026';return;}
       var hc=chFor(dt);
       if(hc){var hk='ch|'+hc.map.from+'|'+hc.c.n;note.className='mapnote';note.innerHTML='Congressional districts of the '+ord(hc.c.n)+' Congress ('+esc(hc.c.from.slice(0,4))+'\u2013'+esc(hc.c.to.slice(0,4))+'), the lines in use from the '+ord(hc.map.from)+' to the '+ord(hc.map.to)+' Congress. Tap a district for its members. Lines: <a href="https://cdmaps.polisci.ucla.edu/" target="_blank" rel="noopener">UCLA congressional district shapefiles</a>.';
         if(curKey===hk)return;curKey=hk;clear();var hcc=hc.c;
-        layer=L.geoJSON({type:'FeatureCollection',features:hc.map.features},{style:function(f){return winStyle(f.properties.d)||{color:'#0d1b4b',weight:1.2,fillColor:PAL[f.properties.d%PAL.length],fillOpacity:FO(.22)};},
+        layer=L.geoJSON({type:'FeatureCollection',features:hc.map.features},{style:function(f){return winStyle(f.properties.d)||{color:'#0d1b4b',weight:RS()?2:1.2,fillColor:PAL[f.properties.d%PAL.length],fillOpacity:fz(.22)};},
           onEachFeature:function(f,l){var ms=chMembers(f.properties.d,hcc);l.bindTooltip('<strong>NY-'+f.properties.d+'</strong><br>'+(ms.length?ms.map(function(t){return chLine(t,dt);}).join('<br>'):'No member on record'),{sticky:true});
             labels.push(L.tooltip({permanent:true,direction:'center',className:'dl',interactive:false}).setLatLng(l.getBounds().getCenter()).setContent('NY-'+f.properties.d));}}).addTo(map);
-        setLabels();overlay();return;}
+        setLabels();overlay();zfix();return;}
     }
     if(!r){
       if(curKey!=='none|'+lk){curKey='none|'+lk;clear();}
@@ -310,15 +333,15 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
     if(key===curKey)return;curKey=key;
     var go=function(fc){
       if(curKey!==key)return;clear();
-      layer=L.geoJSON(fc,{style:function(f){return winStyle(f.properties.d)||{color:'#0d1b4b',weight:1.2,fillColor:PAL[f.properties.d%PAL.length],fillOpacity:FO(.22)};},
+      layer=L.geoJSON(fc,{style:function(f){return winStyle(f.properties.d)||{color:'#0d1b4b',weight:RS()?2:1.2,fillColor:PAL[f.properties.d%PAL.length],fillOpacity:fz(.22)};},
         onEachFeature:function(f,l){var ms=members(r,f.properties.d,dt);
           l.bindTooltip('<strong>'+esc(lab(lk,f.properties.d))+'</strong><br>'+(ms.length?esc(ms.join(', ')):'No member on record for this date'),{sticky:true});
           labels.push(L.tooltip({permanent:true,direction:'center',className:'dl',interactive:false}).setLatLng(l.getBounds().getCenter()).setContent(esc(lab(lk,f.properties.d))));}}).addTo(map);
-      setLabels();overlay();
+      setLabels();overlay();zfix();
     };
     if(GEO[r.geo])go(GEO[r.geo]);else j('/data/districthistory/'+r.geo).then(function(t){GEO[r.geo]=topojson.feature(t,t.objects[Object.keys(t.objects)[0]]);go(GEO[r.geo]);});
   }
-  [].forEach.call(document.querySelectorAll('#lyr button'),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll('#lyr button'),function(x){x.classList.toggle('on',x===b);});lk=b.dataset.k;curKey=null;drawMap(dt);overlay();};});
+  [].forEach.call(document.querySelectorAll('#lyr button'),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll('#lyr button'),function(x){x.classList.toggle('on',x===b);});lk=b.dataset.k;curKey=null;drawMap(dt);overlay();rLabels();};});
 
   var cbOverSt=null;
   function overlay(){var st=cbStage(dt),want=document.getElementById('cbLines').checked&&lk!=='cb'&&st>=2;
@@ -330,6 +353,7 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
 
   // ---- basemap: today's street map, or the city's aerial photo closest to (not after) the date ----
   function FO(x){return baseMode==='aerial'?x/4:x;}
+  function fz(x){return RS()?0:FO(x);}
   var AER=[[1924,'Ortho_1924_Mosaic'],[1951,'NYC_Orthos_1951'],[1996,'Ortho_1996_Mosaic'],[2001,'NYC_Orthos_2001_2'],[2004,'NYC_Ortho_2004'],[2006,'NYC_Orthos_2006'],[2008,'NYC_Orthos_2008'],[2010,'NYC_Orthos_2010'],[2012,'NYC_Orthos_2012'],[2014,'NYC_Orthos_2014'],[2016,'NYC_Orthos_2016'],[2018,'NYC_Orthos_2018'],[2020,'NYC_Orthos_-_2020'],[2022,'NYC_Orthos_2022'],[2024,'NYC_Orthos_2024']];
   var street=map.eachLayer?null:null,baseMode='street',aerLayer=null,aerYear=null;
   map.eachLayer(function(l){if(l instanceof L.TileLayer)street=l;});
@@ -340,7 +364,7 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
     var nl=L.tileLayer('https://tiles.arcgis.com/tiles/yG5s3afENB5iO9fj/arcgis/rest/services/'+a[1]+'/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Aerial '+a[0]+': NYC Office of Technology and Innovation'}).addTo(map);
     nl.bringToBack();if(aerLayer)map.removeLayer(aerLayer);aerLayer=nl;aerYear=a[0];if(map.hasLayer(street))map.removeLayer(street);
   }
-  [].forEach.call(document.querySelectorAll('#base button'),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll('#base button'),function(x){x.classList.toggle('on',x===b);});baseMode=b.dataset.b;setBase();curKey=null;drawMap(dt);if(pin)pinCard();};});
+  [].forEach.call(document.querySelectorAll('#base button'),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll('#base button'),function(x){x.classList.toggle('on',x===b);});baseMode=b.dataset.b;setBase();curKey=null;drawMap(dt);RES.key=null;resDraw();if(pin)pinCard();};});
 
   // ---- the pin ----
   var pin=null,pinM=null,pinAddr=null,pinCache={},pinTok=0;
@@ -547,7 +571,7 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
       return null;});
     Promise.all(tasks).then(function(){if(document.getElementById('winCol').checked){curKey=null;drawMap(dt);}});}
   document.getElementById('winCol').onchange=function(){curKey=null;drawMap(dt);};
-  function winStyle(d){var W=WIN[lk];if(!document.getElementById('winCol').checked||!W||W[d]==null)return null;return {color:'#fff',weight:1.2,fillColor:pcol(W[d]),fillOpacity:.55};}
+  function winStyle(d){var W=WIN[lk];if(RS()||!document.getElementById('winCol').checked||!W||W[d]==null)return null;return {color:'#fff',weight:1.2,fillColor:pcol(W[d]),fillOpacity:.55};}
   // seat history: every general election for this office (and district number)
   function seatHistory(seat,office){
     var sp=seat.split('|'),k=sp[0],d=sp[1]===''?null:+sp[1],box=document.getElementById('seatB');document.getElementById('seat').style.display='flex';
@@ -610,7 +634,8 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
   function edLabelsShow(){var on=map.getZoom()>=15;edLabels.forEach(function(l){if(on&&!map.hasLayer(l))l.addTo(map);if(!on&&map.hasLayer(l))map.removeLayer(l);});}
   map.on('zoomend',edLabelsShow);
   function edClear(){if(edLayer){map.removeLayer(edLayer);edLayer=null;}edLabels.forEach(function(l){map.removeLayer(l);});edLabels=[];edRel=null;}
-  function edDraw(){if(CBQ!=='306')return;document.getElementById('edOn').style.display='flex';
+  function edDraw(){if(CBQ!=='306')return;tgSync();
+    if(RS()){edClear();document.getElementById('edNote').textContent='';return;}
     if(!document.getElementById('edLines').checked){edClear();return;}
     (EDI?Promise.resolve(EDI):j('/data/cbhistory/ed306/index.json').then(function(x){EDI=x;return x;})).then(function(){
       var pd0=PS?psElection(dt):null,r=edRelFor(pd0&&pd0>dt?pd0:dt),note=document.getElementById('edNote');
@@ -626,26 +651,31 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
             es.forEach(function(e){Object.keys(e.sites).forEach(function(i){if(e.sites[i].indexOf(k)>=0){var st=PS.sites[+i];h+='<br><b>'+(e.kind==='ev'?'Early voting':'Poll site')+'</b> '+esc(st.n)+', '+esc(st.a);}});});
             if(es.length)h+='<br><small>'+esc(nice(pd))+' '+esc(es[0].label||'')+'</small>';
             var en=enrFor(r.r,fc);if(en)h+=enrLine(en,f.properties.all||k);
-            l.bindTooltip(h,{sticky:true});
+            l.bindTooltip(h,{sticky:true,className:'rtip'});
             edLabels.push(L.tooltip({permanent:true,direction:'center',className:'dl',interactive:false}).setLatLng(l.getBounds().getCenter()).setContent(String(+k.slice(2))));}}).addTo(map);
         edLabelsShow();if(cbLayer)cbLayer.bringToFront();});});}
   document.getElementById('edLines').onchange=edDraw;
   // ================= poll sites that served BKCB6 voters, 2018 to 2026 (BOE poll site lists) =================
   var PS=null,psLayer=null,psKey=null,psMk={};
-  var PSICON=L.icon({iconUrl:'/assets/map-icons/voted-bkcb6.png',iconSize:[30,30],iconAnchor:[15,15],tooltipAnchor:[0,-14]});
+  var PSICON=L.icon({iconUrl:'/assets/map-icons/voted-bkcb6.png',iconSize:[30,30],iconAnchor:[15,15],tooltipAnchor:[0,-14],className:'psi'});
+  var PSICON_S=L.icon({iconUrl:'/assets/map-icons/voted-bkcb6.png',iconSize:[14,14],iconAnchor:[7,7],tooltipAnchor:[0,-7],className:'psi'}),psBig=null;
+  function psSize(){var big=map.getZoom()>=14.75;if(big===psBig)return;psBig=big;Object.keys(psMk).forEach(function(i){psMk[i].setIcon(big?PSICON:PSICON_S);});}
+  map.on('zoomend',psSize);
   function psLoad(){return PS?Promise.resolve(PS):j('/data/pollsites-history/cb6.json').then(function(x){PS=x;return x;});}
   function psElection(d){var best=null,up=null,t=tdy();PS.elections.forEach(function(e){if(e.date<=d&&(!best||e.date>best))best=e.date;if(d>=t&&e.date>d&&(!up||e.date<up))up=e.date;});return up||best;}
   function edList(ks){var by={};ks.forEach(function(k){var a=k.slice(0,2);(by[a]=by[a]||[]).push(+k.slice(2));});return Object.keys(by).map(function(a){return 'AD '+a+': ED '+by[a].join(', ');}).join('; ');}
   function psDraw(){
-    if(!document.getElementById('psLines').checked){if(psLayer){map.removeLayer(psLayer);psLayer=null;psKey=null;}return;}
-    psLoad().then(function(){var d=psElection(dt);var key=d||'none';if(key===psKey&&psLayer)return;psKey=key;
-      if(psLayer){map.removeLayer(psLayer);psLayer=null;}psMk={};if(!d)return;
+    psLoad().then(function(){var d=psElection(dt);
+      document.getElementById('psOn').style.display=d?'flex':'none';document.getElementById('psT').textContent=(CBQ==='306'?'Poll sites':'BKCB6 poll sites')+(d?', '+nice(d):'');
+      if(!document.getElementById('psLines').checked){if(psLayer){map.removeLayer(psLayer);psLayer=null;psKey=null;}return;}
+      var key=d||'none';if(key===psKey&&psLayer)return;psKey=key;
+      if(psLayer){map.removeLayer(psLayer);psLayer=null;}psMk={};if(!d)return;psBig=map.getZoom()>=14.75;
       var es=PS.elections.filter(function(e){return e.date===d;}),use={};
       es.forEach(function(e){Object.keys(e.sites).forEach(function(i){(use[i]=use[i]||[]).push(e);});});
       psLayer=L.layerGroup();
       Object.keys(use).forEach(function(i){var st=PS.sites[+i];if(!st.ll)return;
         var h='<b>'+esc(st.n)+'</b><br>'+esc(st.a)+'<br><small>'+esc(nice(d))+' '+esc(use[i][0].label||'')+'</small>'+use[i].map(function(e){return '<br><b>'+(e.kind==='ev'?'Early voting':'Election Day')+'</b> <small>'+esc(edList(e.sites[i]))+'</small>';}).join('');
-        psMk[i]=L.marker(st.ll,{icon:PSICON,zIndexOffset:800}).bindTooltip(h,{direction:'top'}).addTo(psLayer);});
+        psMk[i]=L.marker(st.ll,{icon:psBig?PSICON:PSICON_S,zIndexOffset:800}).bindTooltip(h,{direction:'top'}).addTo(psLayer);});
       psLayer.addTo(map);});}
   document.getElementById('psLines').onchange=psDraw;
   function psSiteFor(eid,key){if(!PS||!key)return null;var out=[];PS.elections.forEach(function(e){if(e.id!==eid)return;Object.keys(e.sites).forEach(function(i){if(e.sites[i].indexOf(key)>=0)out.push({kind:e.kind,s:PS.sites[+i]});});});return out.length?out:null;}
@@ -655,6 +685,143 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
     var h=sec('v','Every voting site BKCB6 voters used',rows.length+' sites, 2018 to 2026')+'<p class="note" style="margin-top:0">Every Election Day poll site and early voting site the Board of Elections assigned to an election district in BKCB6, from its poll site lists. Tap a site to see it on the map for the latest election it served.</p><table class="tl">';
     rows.forEach(function(r){h+='<tr class="psr" data-i="'+r.i+'" data-d="'+r.last+'" style="cursor:pointer"><td><img src="/assets/map-icons/voted-bkcb6.png" alt="" style="width:26px;height:26px"></td><td><b>'+esc(r.st.n)+'</b> <small>'+esc(r.st.a)+'</small>'+(r.ed.length?'<br><small>Election Day:</small> '+lst(r.ed):'')+(r.ev.length?'<br><small>Early voting:</small> '+lst(r.ev):'')+'</td></tr>';});
     return h+'</table><p class="note">Sources: NYC Board of Elections poll site lists for Kings County, '+PS.elections.filter(function(e){return e.src.indexOf('vote.nyc')>=0;}).map(function(e){return '<a href="'+esc(e.src)+'" target="_blank" rel="noopener">'+esc(e.date.slice(0,4)+' '+(e.kind==='ev'?'early voting':'Election Day')+(/rimary/.test(e.label||'')?' (primary)':''))+'</a>';}).join(', ')+'; 2018: <a href="https://data.cityofnewyork.us/d/i3a3-qxkf" target="_blank" rel="noopener">BOE election district poll sites</a> on NYC Open Data. The Board&rsquo;s own lists online start with 2018; none for 2023 or for early voting in 2020 to 2022 were found.</p></div></details>';}
+  // ================= results on the map: who carried each district in the election on this date =================
+  // By election district since the November 2012 general, by Assembly district for 2000 to 2013 (the election history page's files),
+  // and the Board of Elections' running count for the November 3, 2026 general.
+  var RES={show:false,cur:null,key:null,layer:null,labels:[],ix:{},cf:{},pick:{},tok:0,timer:null,first:true},RCAT=null,RGEO={},RMAP={},RLIVECB=null;
+  var RNON={'Write-in':1,'Undervote':1,'Overvote':1},ROTHER=['#2d6a4f','#8e2b20','#7b6cd0','#b8860b','#2e7d8f','#c2508f','#6d8b2f','#a0522d','#4b6cb7'];
+  function RS(){return !!(RES&&RES.show);}
+  function tgSync(){var leg=lk!=='bp'&&lk!=='cb';
+    document.getElementById('winOn').style.display=leg&&!RS()?'flex':'none';
+    document.getElementById('edOn').style.display=CBQ==='306'&&!RS()?'flex':'none';}
+  function zfix(){if(!RES)return;
+    if(RES.layer&&map.hasLayer(RES.layer)){if(lk==='bp')RES.layer.bringToFront();else if(layer&&layer.bringToFront)layer.bringToFront();}
+    if(cbOver&&map.hasLayer(cbOver))cbOver.bringToFront();if(cbLayer&&map.hasLayer(cbLayer))cbLayer.bringToFront();}
+  var drawMap0=drawMap;drawMap=function(d){drawMap0(d);zfix();};
+  function rCat(){return RCAT?Promise.resolve(RCAT):j('/data/edhistory/catalog.json').then(function(c){var E=c.elections.filter(function(e){return /^\d{4}-\d\d-\d\d$/.test(e.date);});
+    if(!E.some(function(e){return e.date==='2026-11-03';}))E.push({id:'2026-11-03-general',date:'2026-11-03',type:'general',label:'General Election',live:'/data/results/2026-general.json',release:'26a1',ed2cd:'geo/ed2cd26c.json'});
+    E.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});RCAT=E;return E;});}
+  function rTitle(n,id){n=String(n||'');var m;
+    if(/^Governor/.test(n))return 'Governor';
+    if((m=/^Proposed Charter Amendment (.*)$/.exec(n)))return 'Question '+(+String(id||'').slice(4,6))+': '+m[1];
+    if((m=/^Representative in Congress (\d+)/.exec(n)))return 'Congress, NY-'+m[1];
+    if((m=/^State Senator (\d+)/.exec(n)))return 'State Senate, District '+m[1];
+    if((m=/^Member of the Assembly (\d+)/.exec(n)))return 'Assembly, District '+m[1];
+    return n;}
+  function rLive(e,g){var cs=[];g.contests.forEach(function(c,i){if((c.vf||1)!==1||!c.c||!c.c.length)return;cs.push({id:c.id,title:rTitle(c.name,c.id),rank:i,raw:c});});
+    return {id:e.id,date:e.date,type:e.type,label:e.label,live:true,final:!!g.final,release:e.release,ed2cd:e.ed2cd,contests:cs};}
+  function rIndex(e){if(!RES.ix[e.id])RES.ix[e.id]=(e.live?j(e.live+'?t='+Math.floor(Date.now()/3e5)).then(function(g){return rLive(e,g);}):j('/data/edhistory/e/'+e.id+'/index.json')).catch(function(x){delete RES.ix[e.id];throw x;});return RES.ix[e.id];}
+  function rGeo(u){if(!RGEO[u])RGEO[u]=j(u).then(function(t){return t.type==='Topology'?topojson.feature(t,t.objects[Object.keys(t.objects)[0]]):t;});return RGEO[u];}
+  // Assembly districts that cover this page's scope, from the overlap table for those lines
+  function rAdSet(geo){if(!CBQ&&SCOPE!=='bk')return null;var o=OV.offices.filter(function(x){return x.key==='assembly';})[0],row=null;o.rows.forEach(function(r){if(r.geo===geo&&!row)row=r;});if(!row)return {};
+    var set={};Object.keys(row.cbs).forEach(function(cb){if(CBQ?cb!==CBQ:cb.charAt(0)!=='3')return;row.cbs[cb].forEach(function(x){if(x[1]>=(OV.minShare||0))set[String(x[0])]=1;});});return set;}
+  // contests on the ballot inside this page's scope
+  function rPre(ix){
+    if(ix.level==='ad'){var set=rAdSet(ix.adGeo),need=set?Object.keys(set):[];return ix.contests.filter(function(c){var has={};(c.ads||[]).forEach(function(a){has[String(a)]=1;});
+      return !set||(CBQ?need.length>0&&need.every(function(a){return has[a];}):need.some(function(a){return has[a];}));});}
+    return ix.contests.filter(function(c){return CBQ?(c.cds||[]).indexOf(CBQ)>=0:SCOPE==='bk'?(c.cds||[]).some(function(x){return x.charAt(0)==='3';}):true;});}
+  function rLiveScope(ix,U){
+    if(U.unit==='cd')return ix.contests.filter(function(c){return SCOPE!=='bk'||Object.keys(c.raw.ed).some(function(k){var a=+k.slice(0,2);return a>=41&&a<=60;});});
+    var ks=[];U.feats.forEach(function(f){(f.properties.all||[f.properties.e]).forEach(function(k){ks.push(k);});});var min=Math.max(1,Math.ceil(ks.length*.05));
+    return ix.contests.filter(function(c){var n=0;ks.forEach(function(k){if(c.raw.ed[k])n++;});return n>=min;});}
+  // the shapes results are drawn on: election districts for one board, community districts for Brooklyn or the city, Assembly districts for 2000 to 2013
+  function rCity(ix){var g=ix.geo||('geo/ed'+ix.release+'.topo.json'),m=ix.ed2cd||('geo/ed2cd'+ix.release+'.json');
+    return Promise.all([rGeo('/data/edhistory/'+g),RMAP[m]||(RMAP[m]=j('/data/edhistory/'+m))]).then(function(a){var mp=a[1];
+      return {unit:'ed',rel:ix.release,feats:a[0].features.filter(function(f){return mp[f.properties.e]===CBQ;}),k:function(f){return f.properties.e;}};});}
+  function rUnits(ix){
+    if(ix.level==='ad'){var set=rAdSet(ix.adGeo);return rGeo('/data/districthistory/'+ix.adGeo).then(function(fc){return {unit:'ad',feats:fc.features.filter(function(f){return !set||set[String(f.properties.d)];}),k:function(f){return String(f.properties.d);}};});}
+    if(!CBQ)return Promise.resolve({unit:'cd',feats:CD.features.filter(function(f){return SCOPE!=='bk'||f.properties.c.charAt(0)==='3';}),k:function(f){return f.properties.c;}});
+    if(CBQ!=='306')return rCity(ix);
+    var rel=ix.release;
+    return (EDI?Promise.resolve(EDI):j('/data/cbhistory/ed306/index.json').then(function(x){EDI=x;return x;})).then(function(){
+      if(!EDI.some(function(x){return x.r===rel;}))return rCity(ix);
+      return (EDC[rel]?Promise.resolve(EDC[rel]):j('/data/cbhistory/ed306/'+rel+'.json').then(function(x){EDC[rel]=x;return x;})).then(function(fc){return {unit:'ed',rel:rel,fc:fc,feats:fc.features,k:function(f){return f.properties.e;}};});});}
+  // the running count comes by election district; community district totals follow the results page: each ED goes to its board, EDs that cross a line are split by area
+  function rLiveCb(){if(!RLIVECB)RLIVECB=Promise.all([j('/electionexplainer/map/eds.geojson'),j('/electionexplainer/map/ed-cb-split.json').catch(function(){return {d:{}};})]).then(function(a){var m={},bo={},BN={MANHATTAN:'1',BRONX:'2',BROOKLYN:'3',QUEENS:'4','STATEN ISLAND':'5'};a[0].features.forEach(function(f){m[f.properties.id]=f.properties.cb;bo[f.properties.id]=BN[f.properties.bo]||'';});return {cb:m,bo:bo,split:(a[1]&&a[1].d)||{}};});return RLIVECB;}
+  function rLiveContest(raw,LC){var n=raw.c.length,eds={},tot=[],cd={},boro={},i;for(i=0;i<=n;i++)tot.push(0);
+    Object.keys(raw.ed).forEach(function(k){var v=((raw.ed[k]||{}).v||[]).slice(0,n),s=0;while(v.length<n)v.push(0);v.forEach(function(x){s+=x||0;});var a=[s].concat(v);eds[k]=a;a.forEach(function(x,q){tot[q]+=x||0;});
+      if(LC){var bb=LC.bo[k];if(bb){var bt=boro[bb];if(!bt){bt=boro[bb]=[];for(var z=0;z<=n;z++)bt.push(0);}a.forEach(function(x,q){bt[q]+=x||0;});}
+        var fr=LC.split[k];if(!fr&&LC.cb[k]){fr={};fr[LC.cb[k]]=1;}
+        if(fr)Object.keys(fr).forEach(function(b){var t=cd[b];if(!t){t=cd[b]=[];for(var q=0;q<=n;q++)t.push(0);}a.forEach(function(x,q){t[q]+=(x||0)*fr[b];});});}});
+    return {id:raw.id,cands:raw.c.map(function(x){return x.n;}),total:tot,eds:eds,combined:{},cd:cd,boro:LC?boro:null};}
+  function rContest(it){var k=it.k;if(!RES.cf[k])RES.cf[k]=(it.ix.live?(it.U.unit==='cd'?rLiveCb():Promise.resolve(null)).then(function(LC){return rLiveContest(it.c.raw,LC);}):j('/data/edhistory/e/'+it.e.id+'/'+it.c.id+'.json')).catch(function(x){delete RES.cf[k];throw x;});return RES.cf[k];}
+  // the latest election on or before the date with a contest inside this page's scope
+  function rFind(d){return rCat().then(function(E){var days=[];E.forEach(function(e){if(e.date<=d&&days.indexOf(e.date)<0)days.push(e.date);});days.reverse();days=days.slice(0,10);var i=0;
+    function next(){if(i>=days.length)return null;var day=days[i++];
+      return Promise.all(E.filter(function(e){return e.date===day;}).map(function(e){return rIndex(e).then(function(ix){
+          if(!ix.live&&!rPre(ix).length)return [];
+          return rUnits(ix).then(function(U){if(!U.feats.length)return [];return (ix.live?rLiveScope(ix,U):rPre(ix)).map(function(c){return {e:e,ix:ix,c:c,U:U,k:e.id+'|'+c.id};});});
+        }).catch(function(){return [];});})).then(function(a){var cs=[].concat.apply([],a);if(!cs.length)return next();
+          cs.sort(function(x,y){return ((x.c.rank||0)-(y.c.rank||0))||((y.c.n||0)-(x.c.n||0));});return {date:day,cs:cs};});}
+    return next();});}
+  // colors: the two leading candidates navy and orange, the rest from a fixed set, write-ins gray; Yes is always navy and No orange
+  function rColors(c){var real=c.cands.map(function(n,i){return [n,c.total[i+1]||0];}).filter(function(p){return !RNON[p[0]];}).sort(function(a,b){return b[1]-a[1];});
+    var A=real[0]?real[0][0]:null,B=real[1]?real[1][0]:null,yes=c.cands.filter(function(n){return /^(yes|approve)$/i.test(n);})[0],no=c.cands.filter(function(n){return /^(no|disapprove)$/i.test(n);})[0];
+    if(yes&&no){A=yes;B=no;}
+    var col={},q=0;c.cands.forEach(function(n){col[n]=n===A?'#0d1b4b':n===B?'#f47920':RNON[n]?'#9a958c':ROTHER[q++%ROTHER.length];});return {col:col,A:A,B:B};}
+  function rCounted(c,v){var t=0;for(var i=1;i<v.length;i++){var n=c.cands[i-1];if(n!=='Undervote'&&n!=='Overvote')t+=v[i]||0;}return t;}
+  function rRanked(c,v){var a=[];c.cands.forEach(function(n,i){if(!RNON[n])a.push([n,v[i+1]||0]);});a.sort(function(x,y){return y[1]-x[1];});return a;}
+  function rStat(c,v){if(!v)return null;var t=rCounted(c,v),r=rRanked(c,v);if(!t||!r.length||r[0][1]===0)return {none:true};
+    return {w:r[0][0],tie:!!(r[1]&&r[1][1]===r[0][1]),m:(r[0][1]-(r[1]?r[1][1]:0))/t};}
+  function rRgb(x){if(x.charAt(0)==='#')return [parseInt(x.slice(1,3),16),parseInt(x.slice(3,5),16),parseInt(x.slice(5,7),16)];return (x.match(/\d+/g)||[0,0,0]).slice(0,3).map(Number);}
+  function rMix(a,b,t){var A=rRgb(a),B=rRgb(b);return 'rgb('+A.map(function(x,i){return Math.round(x+(B[i]-x)*t);}).join(',')+')';}
+  // light at a tie, the full color at a 60-point margin or more
+  function rFill(st,K){if(!st)return ['#e5e2db',.3];if(st.none)return ['#d1d5db',.45];if(st.tie)return ['#9a958c',.7];
+    var col=K.col[st.w],light=st.w===K.A?'#5b85d4':st.w===K.B?'#f4a86a':rMix(col,'#ffffff',.55);return [rMix(light,col,Math.max(.14,Math.min(1,st.m/.6))),.8];}
+  function rVec(c,U,f){var k=U.k(f);if(U.unit==='ad')return (c.ads||{})[k]||null;if(U.unit==='cd')return (c.cd||{})[k]||null;
+    var v=null;(f.properties.all||[k]).forEach(function(q){var w=c.eds[q]||(c.combined&&c.combined[q]&&c.eds[c.combined[q]])||null;if(w)v=v?v.map(function(a,i){return a+(w[i]||0);}):w.slice();});return v;}
+  function rNm(n){return String(n).split(' / ')[0];}
+  function rPct(x){return (x*100).toFixed(1).replace(/\.0$/,'')+'%';}
+  function rNum(x){return Math.round(x).toLocaleString('en-US');}
+  function rRows(c,K,v,comb){var h='';if(comb)h+='<br><small>Counted with ED '+(+comb.slice(2))+' of AD '+(+comb.slice(0,2))+'</small>';
+    if(!v)return h+'<br><small>Not on the ballot here</small>';var t=rCounted(c,v),r=rRanked(c,v).filter(function(p){return p[1]>0;});
+    if(!t||!r.length)return h+'<br><small>No votes counted</small>';
+    r.forEach(function(p){h+='<br><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+K.col[p[0]]+';margin-right:5px"></span>'+esc(rNm(p[0]))+' <b>'+rNum(p[1])+'</b> <small>'+rPct(p[1]/t)+'</small>';});
+    return h+'<br><small>'+rNum(t)+' votes</small>';}
+  function rName(U,f){var k=U.k(f);if(U.unit==='ad')return 'Assembly District '+k;if(U.unit==='cd')return esc(bform(k));
+    return 'AD '+(+k.slice(0,2))+' &middot; ED '+(f.properties.all?f.properties.all.map(function(q){return +q.slice(2);}).join(', '):+k.slice(2));}
+  function rShort(U,f){var k=U.k(f);return U.unit==='ad'?'AD '+k:U.unit==='cd'?bform(k):String(+k.slice(2));}
+  function rLabels(){if(!RES)return;var z=map.getZoom();RES.labels.forEach(function(x){var on=z>=x.z&&!(RES.cur&&RES.cur.unit==='cd'&&lk==='cb')&&!(RES.cur&&RES.cur.unit==='ad'&&lk==='assembly');
+    if(on&&!map.hasLayer(x.t))x.t.addTo(map);if(!on&&map.hasLayer(x.t))map.removeLayer(x.t);});}
+  map.on('zoomend',rLabels);
+  function rClear(){if(RES.layer){map.removeLayer(RES.layer);RES.layer=null;}RES.labels.forEach(function(x){if(map.hasLayer(x.t))map.removeLayer(x.t);});RES.labels=[];RES.key=null;}
+  function rShow(v){if(RES.show!==v){RES.show=v;curKey=null;drawMap(dt);overlay();if(cbLayer)cbLayer.setStyle({fillOpacity:v?0:(CBQ==='306'?.1:.08)});edDraw();}tgSync();rKey();}
+  function rCt(x){return x.c.title+(x.c.party?' ('+x.c.party+' primary)':'');}
+  function rKey(){var box=document.getElementById('resKey'),R=RES.cur;if(!R||!RS()){box.style.display='none';box.innerHTML='';return;}
+    var c=R.c,U=R.U,K=R.K,it=R.it,sum=null,place=CBQ?bform(CBQ):SCOPE==='bk'?'Brooklyn':'New York City';
+    if(U.unit!=='ed'&&!CBQ&&SCOPE!=='bk')sum=c.total;
+    else if(U.unit==='cd'&&SCOPE==='bk'){if(c.boro)sum=c.boro['3']||null;else Object.keys(c.cd||{}).forEach(function(q){if(q.charAt(0)!=='3')return;var v=c.cd[q];sum=sum?sum.map(function(a,i){return a+(v[i]||0);}):v.slice();});}
+    else U.feats.forEach(function(f){var v=null;
+      if(U.unit==='ed')(f.properties.all||[U.k(f)]).forEach(function(q){var w=c.eds[q];if(w)v=v?v.map(function(a,i){return a+(w[i]||0);}):w.slice();});else v=rVec(c,U,f);
+      if(v)sum=sum?sum.map(function(a,i){return a+(v[i]||0);}):v.slice();});
+    var t=sum?rCounted(c,sum):0,r=sum?rRanked(c,sum).filter(function(p){return p[1]>0;}):[];
+    var where=U.unit==='ed'?place+' by election district.':U.unit==='cd'?place+' by community district.':CBQ?'The Assembly district'+(U.feats.length>1?'s':'')+' covering '+place+' ('+U.feats.map(function(f){return +f.properties.d;}).sort(function(a,b){return a-b;}).join(', ')+'). The Board of Elections published this election by Assembly district.':place+' by Assembly district. The Board of Elections published this election by Assembly district.';
+    var link=it.ix.live?'<a href="/edresults/">'+(it.ix.final?'Full results':'The numbers so far from the Board of Elections')+'</a>':'<a href="/electionhistory/?'+(CBQ?'cb='+CBQ+'&amp;':'')+'e='+encodeURIComponent(it.e.id)+'&amp;c='+encodeURIComponent(it.c.id)+'">Full results</a>';
+    box.innerHTML='<div class="rk-h"><b>'+esc(nice(R.found.date))+' '+esc(it.e.label||TL(it.e.type))+'</b><select id="rkSel" aria-label="Contest shown on the map">'+R.found.cs.map(function(x){return '<option value="'+esc(x.k)+'"'+(x.k===it.k?' selected':'')+'>'+esc(rCt(x))+'</option>';}).join('')+'</select></div>'+
+      '<div class="rk-c">'+(r.length?r.map(function(p){return '<span><i style="background:'+K.col[p[0]]+'"></i>'+esc(rNm(p[0]))+' <em>'+rNum(p[1])+' &middot; '+rPct(p[1]/t)+'</em></span>';}).join(''):'<span>No votes counted here.</span>')+'</div>'+
+      '<div class="rk-n">'+esc(where)+' Darker means a wider margin. '+link+'.</div>';
+    box.style.display='block';
+    document.getElementById('rkSel').onchange=function(){RES.pick[R.found.date]=this.value;rRun();};}
+  function rPaint(found,it,c,U){var K=rColors(c),key=it.k+'|'+U.unit+'|'+(U.rel||'')+'|'+U.feats.length+'|'+baseMode;
+    RES.cur={found:found,it:it,c:c,U:U,K:K,unit:U.unit};
+    if(RES.key!==key||!RES.layer){rClear();RES.key=key;
+      var es=(PS&&CBQ==='306'&&U.unit==='ed')?PS.elections.filter(function(e){return e.date===found.date;}):[];
+      RES.layer=L.geoJSON({type:'FeatureCollection',features:U.feats},{
+        style:function(f){var fl=rFill(rStat(c,rVec(c,U,f)),K);return {color:'#fff',weight:U.unit==='ed'?.9:1.4,opacity:1,fillColor:fl[0],fillOpacity:FO(fl[1])};},
+        onEachFeature:function(f,l){var k=U.k(f),h='<strong>'+rName(U,f)+'</strong>'+rRows(c,K,rVec(c,U,f),U.unit==='ed'&&c.combined?c.combined[k]:null);
+          if(U.unit==='ed'){es.forEach(function(e){Object.keys(e.sites).forEach(function(i){if(e.sites[i].indexOf(k)>=0){var st=PS.sites[+i];h+='<br><b>'+(e.kind==='ev'?'Early voting':'Poll site')+'</b> '+esc(st.n)+', '+esc(st.a);}});});
+            if(U.fc){var en=enrFor(U.rel,U.fc);if(en)h+=enrLine(en,f.properties.all||k);}}
+          l.bindTooltip(h,{sticky:true,className:'rtip'});
+          if(U.unit!=='cd')RES.labels.push({z:U.unit==='ed'?15:12,t:L.tooltip({permanent:true,direction:'center',className:'dl',interactive:false}).setLatLng(l.getBounds().getCenter()).setContent(esc(rShort(U,f)))});}}).addTo(map);}
+    rShow(true);edDraw();rLabels();zfix();}
+  function rRun(){var tok=++RES.tok,d=dt,on=document.getElementById('resCol').checked;if(!d||!OV)return;
+    rFind(d).then(function(found){if(tok!==RES.tok)return;document.getElementById('resOn').style.display=found?'flex':'none';
+      if(!found||!on){RES.cur=null;rClear();rShow(false);return;}
+      var it=found.cs.filter(function(x){return x.k===RES.pick[found.date];})[0]||found.cs[0];
+      return rContest(it).then(function(c){if(tok!==RES.tok)return;rPaint(found,it,c,it.U);});
+    }).catch(function(){if(tok!==RES.tok)return;RES.cur=null;rClear();rShow(false);});}
+  function resDraw(){clearTimeout(RES.timer);RES.timer=setTimeout(rRun,RES.first?0:160);RES.first=false;}
+  document.getElementById('resCol').onchange=function(){rRun();};
   // ================= one community district through time (?cb=306), and everything at one spot =================
   var SCOPE=(function(){var s=new URLSearchParams(location.search).get('scope');return s==='bk'||s==='nyc'?s:null;})();
   var CBQ=(function(){var v=new URLSearchParams(location.search).get('cb');if(v&&/^[1-5]\d\d$/.test(v)&&+v.slice(1)>=1&&+v.slice(1)<=18)return v;return SCOPE?null:'306';})();
@@ -662,6 +829,7 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
     if(CBQ&&CBQ!=='306'){var o=document.createElement('option');o.value=CBQ;o.textContent=['','MN','BX','BK','QN','SI'][+CBQ[0]]+' CB'+(+CBQ.slice(1));s.insertBefore(o,s.firstChild.nextSibling);}
     s.value=SCOPE||CBQ;
     s.onchange=function(){var u=new URL(location.href);u.searchParams.delete('cb');u.searchParams.delete('scope');var v=s.value;if(v==='bk'||v==='nyc')u.searchParams.set('scope',v);else u.searchParams.set('cb',v);location.href=u.toString();};})();
+  if(CBQ!=='306')document.getElementById('psLines').checked=false;
   var CBH=null,cbLayer=null,cbOpen={},cbSec={};
   function sec(k,t,sm){return '<details class="sub" data-k="'+k+'"'+(cbSec[k]?' open':'')+'><summary><span>'+t+' <small>'+sm+'</small></span></summary><div>';}
   function bform(c){return BA[c[0]]+'CB'+(+c.slice(1));}
@@ -734,7 +902,7 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
     cbLayer=L.geoJSON(f,{interactive:false,style:CBQ==='306'?{color:'#f47920',weight:3.2,fillColor:'#0d1b4b',fillOpacity:.1}:{color:'#0d1b4b',weight:3,fillColor:'#0d1b4b',fillOpacity:.08}}).addTo(map);
     map.on('layeradd',function(){if(cbLayer&&map.hasLayer(cbLayer))cbLayer.bringToFront();});
     map.fitBounds(cbLayer.getBounds(),{padding:[12,12]});
-    if(CBQ==='306')L.marker([40.686131,-73.994761],{icon:L.icon({iconUrl:'/cb6-logo-square.png',iconSize:[34,34],iconAnchor:[17,17]}),zIndexOffset:900}).bindTooltip('Brooklyn Community Board 6 &middot; 250 Baltic Street').addTo(map);
+    L.tooltip({permanent:true,direction:'center',className:'bl bn',interactive:false}).setLatLng(cbLayer.getBounds().getCenter()).setContent(CBQ==='306'?'BK<span style="color:#f47920">CB6</span>':esc(bform(CBQ))).addTo(map);
     Promise.all([j('/data/cbhistory/'+CBQ+'.json'),chLoad(),bLoad(),psLoad().catch(function(){return null;}),CBQ==='306'?j('/data/cbhistory/ed306/index.json').then(function(x){EDI=x;}).catch(function(){}):null,CBQ==='306'?j('/data/enrollment/cb6.json').then(function(x){ENR=x;}).catch(function(){}):null]).then(function(a){CBH=a[0];renderCB();edDraw();}).catch(function(){document.getElementById('cbBox').innerHTML='<p class="note">Could not load this district&rsquo;s history.</p>';});}
   // everything at the pin since 1898
   var spotTok=0;
@@ -753,10 +921,10 @@ header{background:var(--navy);border-bottom:4px solid var(--orange)}
       [].forEach.call(box.querySelectorAll('.el'),function(el){el.onclick=function(){goEl(+el.dataset.i);document.getElementById('fBallot').open=true;document.getElementById('fBallot').scrollIntoView({behavior:'smooth'});};});
     });}
   document.getElementById('fSpot').addEventListener('toggle',function(){if(this.open)renderSpot();});
-  function update(d){dt=d;selOv=null;offices(d);drawMap(d);overlay();setBase();pinCard();if(!pin)renderBallot();if(CBH)renderCB();psDraw();edDraw();var u=new URL(location.href);u.searchParams.set('on',d);history.replaceState(null,'',u);}
+  function update(d){dt=d;selOv=null;offices(d);drawMap(d);overlay();setBase();pinCard();if(!pin)renderBallot();if(CBH)renderCB();psDraw();edDraw();resDraw();var u=new URL(location.href);u.searchParams.set('on',d);history.replaceState(null,'',u);}
   Promise.all([j('/data/districthistory/at-large.json'),j('/data/districthistory/overlap.json'),j('/data/atlas/boroughs.geojson'),j('/data/cd-boundaries-lite.geojson'),j('/data/counties-history.geojson').catch(function(){return null;})]).then(function(a){CTY=a[4];
     AL=a[0];OV=a[1];BG=a[2];CD={type:'FeatureCollection',features:a[3].features.filter(function(f){return +f.properties.c.slice(1)<=18;})};AL.offices.forEach(function(o){O[o.key]=o;});
-    map.fitBounds(L.geoJSON(BG).getBounds(),{padding:[10,10]});
+    if(!CBQ&&SCOPE!=='bk')map.fitBounds(L.geoJSON(BG).getBounds(),{padding:[10,10]});
     if(SCOPE==='bk'){var bkf=BG.features.filter(function(f){return f.properties.borocode==='3';})[0];if(bkf){var bkl=L.geoJSON(bkf,{interactive:false,style:{color:'#f47920',weight:3,fill:false}}).addTo(map);map.fitBounds(bkl.getBounds(),{padding:[10,10]});}}
     window.CHARTER_AL=AL;
     mv.addEventListener('cmdate',function(e){update(e.detail);});
