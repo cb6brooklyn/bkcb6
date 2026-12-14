@@ -33,4 +33,50 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   setTimeout(mount, 1500);
+
+  /* Past meetings come down by themselves on brooklyncb6.cityofnewyork.us. The day after a meeting (New York time):
+     a meeting banner from bkcb6.app/press/banners/ (its file name carries the date, like cb6-full-board-2026-12-09.png)
+     is taken off the page, and so is the "Next CB6 meeting" tile once the date written on it has passed. */
+  if (!/(^|\.)brooklyncb6\.cityofnewyork\.us$/.test(location.hostname) || /\/event\//.test(location.pathname)) return;
+  var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function two(n) { return ('0' + n).slice(-2); }
+  function nyToday() {
+    try {
+      var o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(new Date()).forEach(function (x) { o[x.type] = x.value; });
+      if (o.year && o.month && o.day) return o.year + '-' + o.month + '-' + o.day;
+    } catch (e) {}
+    var d = new Date(); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  }
+  function drop(node) {
+    var box = node.parentNode; if (!box) return;
+    box.removeChild(node);
+    if (box.nodeType === 1 && box !== document.body && !box.children.length && !box.textContent.trim()) box.style.display = 'none';
+  }
+  function sweep() {
+    var today = nyToday();
+    [].forEach.call(document.querySelectorAll('img[src*="bkcb6.app/press/banners/"]'), function (im) {
+      if (im.closest('#week-banner')) return;
+      var m = /(\d{4}-\d{2}-\d{2})/.exec((im.getAttribute('src') || '').split('?')[0].split('/').pop());
+      if (m && m[1] < today) drop(im.closest('a') || im);
+    });
+    [].forEach.call(document.querySelectorAll('a > span:first-child'), function (sp) {
+      if (!/^\s*next cb6 meeting\s*$/i.test(sp.textContent)) return;
+      var a = sp.parentNode, last = a.lastElementChild;
+      var m = last && last !== sp && /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/i.exec(last.textContent);
+      if (!m) return;
+      var y = +today.slice(0, 4), md = '-' + two(MON[m[1].toLowerCase()]) + '-' + two(m[2]), when = y + md;
+      var gap = (Date.parse(when) - Date.parse(today)) / 864e5;
+      // the tile has no year: a date more than 200 days off belongs to the year before or after
+      if (gap < -200) when = (y + 1) + md; else if (gap > 200) when = (y - 1) + md;
+      if (when < today) drop(a);
+    });
+  }
+  sweep();
+  document.addEventListener('DOMContentLoaded', sweep);
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(sweep);
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    window.addEventListener('load', function () { setTimeout(function () { sweep(); mo.disconnect(); }, 4000); });
+  }
 })();
