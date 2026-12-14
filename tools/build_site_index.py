@@ -56,7 +56,7 @@ TEXT_RULES = [
     ('Directory',  r'(brooklyn\.|organization|business|collective|association|initiative|civic council|dsa|soccer|salon|certified|portside|resilient|union hall)'),
 ]
 
-SKIP_DIRS = {'.git', 'node_modules', 'block', 'bk', 'app', 'bkcball18', 'cb6app10226', 'minutes-docs', 'press'}
+SKIP_DIRS = {'.git', 'node_modules', 'block', 'bk', 'app', 'bkcball18', 'cb6app10226', 'minutes-docs', 'press', 'mncb7'}
 SKIP_FILES = re.compile(r'(^404\.html$|\.bak$|^og-|^test|^tmp|^strip|^banner-|^embed)', re.I)
 # families of generated pages: indexed with the title only, no description, to keep the index small
 LIGHT_DIRS = {'school', 'park', 'news', 'minutes', 'c', 'org', 'o', 'sector', 'precinct', 'college', 'p', 'e', 'gov', 'agencies'}
