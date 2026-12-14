@@ -133,6 +133,8 @@ EXCLUDES = [
     {"date": "2026-06-22", "label_contains": "Business Affairs and Licenses"},
     # Sept 24, 2026 Landmarks, Land Use & Housing committee meeting — removed.
     {"date": "2026-09-24", "label_contains": "Landmarks, Land Use & Housing"},
+    # Dec 15, 2026 Human Services and Environmental Sustainability committee meeting — not a meeting, removed.
+    {"date": "2026-12-15", "label_contains": "Human Services and Environmental Sustainability"},
 ]
 
 OVERRIDES = [

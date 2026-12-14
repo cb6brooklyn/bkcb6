@@ -197,6 +197,10 @@ def fetch_feed(url):
 
 # --------------------------------------------------------------------------
 
+# (date, text in the title) of CB6 feed listings that are not meetings
+REMOVED_CB6 = [("2026-12-15", "Human Services and Environmental Sustainability")]
+
+
 def main():
     r = requests.get(BOARDS_SRC, headers=UA, timeout=TIMEOUT)
     r.raise_for_status()
@@ -225,6 +229,9 @@ def main():
             for ev in fetch_feed(feed_url):
                 d, tm = ics_datetime(ev.get("dtstart", ""))
                 if not d or d < today or d >= horizon:
+                    continue
+                # listed on the board's feed but not a meeting: left out
+                if cb == 6 and (d.isoformat(), True) in [(x, y in (ev.get("summary") or "")) for x, y in REMOVED_CB6]:
                     continue
                 obj = {
                     "date": d.isoformat(),
