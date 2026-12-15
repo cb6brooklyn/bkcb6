@@ -58,6 +58,54 @@
         + '<span class="n">' + fmt(r[1]) + (total ? ' · ' + pct(r[1], total) + '%' : '') + '</span></div>';
     }).join('');
   }
+  function housing(key) {
+    var H = X.h, e = H && H.d && H.d[key];
+    if (!e) return '';
+    var yrs = H.years || [], B = 0, L = 0, mx = 1;
+    yrs.forEach(function (y) { B += e.built[y] || 0; L += e.lost[y] || 0; mx = Math.max(mx, e.built[y] || 0, e.lost[y] || 0); });
+    var h = '<div class="dd-card"><h3>Homes</h3><p class="sub">Homes in the district today, and what has been built, lost and started since ' + esc(yrs[0]) + '</p><div class="dd-tiles" style="margin-bottom:0">';
+    var t = [];
+    if (e.homes != null) t.push([fmt(e.homes), 'Homes today']);
+    t.push([fmt(B), 'Homes built since ' + yrs[0]]);
+    t.push([fmt(L), 'Homes lost since ' + yrs[0]]);
+    t.push([fmt(e.under), 'Homes under construction']);
+    h += t.map(function (x) { return '<div class="dd-tile"><div class="v">' + x[0] + '</div><div class="k">' + esc(x[1]) + '</div></div>'; }).join('') + '</div></div>';
+    // built and lost, by year
+    var W = 340, top = 14, up = 104, down = 46, base = top + up, n = yrs.length, cw = (W - 8) / n, bw = Math.max(4, cw * 0.62);
+    var lmx = Math.max.apply(null, yrs.map(function (y) { return e.lost[y] || 0; }).concat([1]));
+    var bmx = Math.max.apply(null, yrs.map(function (y) { return e.built[y] || 0; }).concat([1]));
+    var sc = Math.max(bmx / up, lmx / down);
+    var g = '';
+    yrs.forEach(function (y, i) {
+      var x = 4 + i * cw + (cw - bw) / 2, b = e.built[y] || 0, l = e.lost[y] || 0, bh = b / sc, lh = l / sc;
+      g += '<rect x="' + x.toFixed(1) + '" y="' + (base - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2" fill="#0d1b4b"><title>' + y + ': ' + fmt(b) + ' built</title></rect>'
+        + '<rect x="' + x.toFixed(1) + '" y="' + base + '" width="' + bw.toFixed(1) + '" height="' + lh.toFixed(1) + '" rx="2" fill="#f47920"><title>' + y + ': ' + fmt(l) + ' lost</title></rect>';
+      if (i % 2 === 0 || i === n - 1) g += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (base + down + 14) + '" text-anchor="middle" font-size="9" font-family="DM Mono,monospace" fill="#6b6760">’' + y.slice(2) + (y === H.partial_year ? '*' : '') + '</text>';
+    });
+    var peak = yrs.reduce(function (a, y) { return (e.built[y] || 0) > (e.built[a] || 0) ? y : a; }, yrs[0]);
+    h += '<div class="dd-card"><h3>Homes built and lost, by year</h3><p class="sub">Blue is homes built (new buildings and alterations that add homes). Orange is homes lost (demolitions and alterations that remove homes).</p>'
+      + '<svg viewBox="0 0 ' + W + ' ' + (base + down + 20) + '" role="img" aria-label="Homes built and lost each year" style="width:100%;height:auto;display:block">'
+      + '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="#a8a49c" stroke-width="1"/>' + g
+      + '<text x="4" y="10" font-size="9" font-family="DM Mono,monospace" fill="#6b6760">Most built: ' + fmt(e.built[peak] || 0) + ' in ' + peak + '</text></svg>'
+      + '<details style="margin-top:8px"><summary style="font-size:.84rem;font-weight:700;cursor:pointer">See the numbers for each year</summary><div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:.82rem;width:100%;margin-top:6px"><thead><tr><th style="text-align:left;padding:4px 6px">Year</th><th style="text-align:right;padding:4px 6px">Built</th><th style="text-align:right;padding:4px 6px">Lost</th><th style="text-align:right;padding:4px 6px">Net</th></tr></thead><tbody>'
+      + yrs.map(function (y) { var b = e.built[y] || 0, l = e.lost[y] || 0; return '<tr style="border-top:1px solid #e5e2db"><td style="padding:4px 6px">' + y + (y === H.partial_year ? '*' : '') + '</td><td style="text-align:right;padding:4px 6px">' + fmt(b) + '</td><td style="text-align:right;padding:4px 6px">' + fmt(l) + '</td><td style="text-align:right;padding:4px 6px">' + (b - l > 0 ? '+' : '') + fmt(b - l) + '</td></tr>'; }).join('')
+      + '</tbody></table></div></details>'
+      + '<div class="dd-src">* ' + esc(H.partial_year) + ' is not a full year: it counts jobs completed so far in the City’s latest file. Under construction: ' + fmt(e.under) + ' homes in ' + fmt(e.under_jobs) + ' permitted jobs not yet completed.</div></div>';
+    if (e.lu && e.lu.length) {
+      var res = e.lu.filter(function (r) { return r[1] > 0; }).map(function (r) { return [r[0], r[1]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      if (res.length) h += '<div class="dd-card"><h3>What kind of buildings the homes are in</h3><p class="sub">Homes by the kind of lot they sit on</p>' + bars(res, e.homes, '#0d1b4b') + '</div>';
+      var area = e.lu.reduce(function (a, r) { return a + r[2]; }, 0), amx = Math.max.apply(null, e.lu.map(function (r) { return r[2]; }).concat([1]));
+      h += '<div class="dd-card"><h3>What the land is used for</h3><p class="sub">Share of the district’s lot area, across ' + fmt(e.lots) + ' tax lots. Streets and water are not lots.</p>'
+        + e.lu.map(function (r) { return '<div class="dd-row"><span>' + esc(r[0]) + '</span><span class="dd-bar"><span style="width:' + (r[2] / amx * 100).toFixed(1) + '%;background:#0f766e"></span></span><span class="n">' + pct(r[2], area) + '%</span></div>'; }).join('') + '</div>';
+    }
+    h += '<div class="dd-card"><h3>Historic districts</h3>';
+    if (e.hd && e.hd.length) {
+      h += '<p class="sub">' + e.hd.length + ' historic district' + (e.hd.length === 1 ? '' : 's') + ' designated by the Landmarks Preservation Commission, in whole or in part</p><div style="font-size:.88rem;line-height:1.5">'
+        + e.hd.map(function (x) { return '<div style="padding:6px 0;border-top:1px solid #e5e2db"><b>' + esc(x.n) + '</b><br><span style="color:#6b6760;font-size:.8rem">Designated ' + esc(x.y) + (x['in'] < 100 ? ' · ' + x['in'] + '% of it is in this district' : '') + '</span></div>'; }).join('') + '</div>';
+    } else h += '<p class="sub" style="margin:0">No historic district in this district.</p>';
+    h += '</div><div class="dd-src">Homes and land use: ' + esc(H.src_homes) + '. Built, lost and under construction: ' + esc(H.src_jobs) + '. Historic districts: ' + esc(H.src_hd) + '.</div>';
+    return h;
+  }
   function render(el, d) {
     css();
     var h = '<div class="dd">', p = d.population, s = d['311'] || {}, yrs = Object.keys(s.years || {}).sort();
@@ -157,6 +205,7 @@
         + (Wd ? '* Estimated. The Health Department publishes case rates and emergency room visits by United Hospital Fund neighborhood; these are the average of the neighborhoods this district covers, weighted by the share of its land in each: ' + Wd.uhf.map(function (u) { return esc(u[0]) + ' ' + u[1] + '%'; }).join(', ') + '. ' : '')
         + 'Source: ' + esc(W.source || (X.resp || {}).source || '') + '; www.nyc.gov/assets/doh/respiratory-illness-data.</div></div>';
     }
+    h += housing(d.district || el.getAttribute('data-district-dash'));
     h += '<div class="dd-src">Population: ' + esc(d.population_source) + '. 311: ' + esc(d['311_source']) + '.</div></div>';
     el.innerHTML = h;
     var sel = el.querySelector('[data-dd-pick]');
@@ -183,9 +232,19 @@
   function go() {
     var j = function (u) { return fetch(u).then(function (r) { return r.json(); }).catch(function () { return null; }); };
     [].forEach.call(document.querySelectorAll('[data-district-dash]'), function (el) {
-      Promise.all([j('/data/dashboards/' + el.getAttribute('data-district-dash') + '.json'), j('/data/dashboards/_cd.json'), j('/data/dashboards/_resp.json'), j('/data/dashboards/_zip.json'), j('/data/dashboards/_wk.json'), j('/data/dashboards/_ehdp.json')])
-        .then(function (r) { if (!r[0]) return; X.cd = r[1]; X.resp = r[2]; X.zip = r[3]; X.wk = r[4]; X.ehdp = r[5]; render(el, r[0]); });
+      Promise.all([j('/data/dashboards/' + el.getAttribute('data-district-dash') + '.json'), j('/data/dashboards/_cd.json'), j('/data/dashboards/_resp.json'), j('/data/dashboards/_zip.json'), j('/data/dashboards/_wk.json'), j('/data/dashboards/_ehdp.json'), j('/data/dashboards/_housing.json')])
+        .then(function (r) { if (!r[0]) return; X.cd = r[1]; X.resp = r[2]; X.zip = r[3]; X.wk = r[4]; X.ehdp = r[5]; X.h = r[6]; render(el, r[0]); });
     });
   }
+  // community board pages: the housing and historic district cards on their own
+  function goHousing() {
+    var els = document.querySelectorAll('[data-district-housing]');
+    if (!els.length) return;
+    fetch('/data/dashboards/_housing.json').then(function (r) { return r.json(); }).then(function (H) {
+      X.h = H; css();
+      [].forEach.call(els, function (el) { el.innerHTML = '<div class="dd">' + housing(el.getAttribute('data-district-housing')) + '</div>'; });
+    }).catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', goHousing); else goHousing();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
