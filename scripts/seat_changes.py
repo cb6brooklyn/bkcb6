@@ -2,21 +2,23 @@
 """Seat changes: when a new member takes a seat, the site and the apps' files name the new member.
 
 Reads data/seat-changes.json. Every change there whose date has come (New York time) and that has not been applied yet
-is carried through, once:
+is carried through, once, and marked applied:
   - wherever a page or a data file names the old member as the holder of the seat (with the title, next to the district,
-    next to the seat's profile link, in the address lookups), it names the new member;
+    next to the seat's profile link, in the address lookups, on block cards), it names the new member;
   - the seat's profile moves to the new member's address (/amsiffert/), without the old member's committees, bills and
-    district office; the old address forwards there;
-  - the apps' officials file is updated the same way, and the old member's office pins come off;
+    district office; the old address (/amglick/) forwards there, so every existing link still works;
+  - the apps' officials file, the Directory's entry and the government profiles are updated the same way, without the
+    old member's office address and phone;
   - the seat's logos (elected/, site-icons/, the apps' copies) become the chamber's logo, or the new member's own logo
-    when one is on file; the old member's logos are kept in elected/former/;
+    when one is on file in elected/; the old member's logos are kept in elected/former/;
   - a "board" entry runs scripts/update_board_leadership.py, which writes a new board chair through the board profiles.
-Election results, minutes, calendars, the news archive and office lot pages are records and are never rewritten.
-What still names the old member afterwards is listed at the end of the run.
+Election results, minutes, calendars, the news archive and the old member's district office lot page are records and
+are never rewritten. Share images in og/ are not redrawn.
 
-Usage: python3 scripts/seat_changes.py [--asof YYYY-MM-DD] [--check] [--stage]
-  --check   report, write nothing        --stage   git add what was written (for the daily job)"""
-import datetime, json, os, re, shutil, subprocess, sys
+The daily App pack job runs this with --stage; it does nothing on days with no change due.
+Usage: python3 scripts/seat_changes.py [--asof YYYY-MM-DD] [--check] [--left] [--stage]
+  --check   report, write nothing     --left   list what still names an old member     --stage   git add what was written"""
+import datetime, html as htmllib, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
@@ -45,7 +47,7 @@ CH = {
                    labels=lambda n: [r'(?:State )?Senate District %d' % n, r'SD[ -]?%d' % n]),
     'congress': dict(titles=['U.S. Representative', 'Representative', 'Congressman', 'Congresswoman', 'Congressmember', 'Congress Member', 'Rep.'],
                      house=r'in Congress', dir='https://www.house.gov/representatives', logo='assets/map-chips/congress.png', key='cd',
-                     labels=lambda n: [r'NY-%d' % n, r'(?:New York(?:’|\')s )?%d(?:st|nd|rd|th) Congressional District' % n, r'Congressional District %d' % n]),
+                     labels=lambda n: [r'NY[ -]?%d' % n, r'(?:New York(?:’|\')s )?%d(?:st|nd|rd|th) Congressional District' % n, r'Congressional District %d' % n]),
     'statewide': dict(titles=['Lieutenant Governor', 'Lt. Governor', 'Lt. Gov.'], house=None, dir='https://www.governor.ny.gov/', logo=None, key=None,
                       labels=lambda n: []),
 }
@@ -105,9 +107,27 @@ class Change:
         s.osite = None
         s.hits = 0
 
+    def set_site(s, site):
+        s.osite = site
+        if site: s.quick = re.compile(s.quick.pattern + '|' + re.escape(site))
+
     def rules(s, text, light=False):
         """Names the new member wherever the text names the old one as the holder of this seat."""
         if not s.quick.search(text): return text
+        if len(text) < 20000: return s._rules(text, light)
+        spans, last = [], None                  # a long file: only the stretches around each mention are worked on
+        for m in s.quick.finditer(text):
+            a, b = max(0, m.start() - 1200), min(len(text), m.end() + 1200)
+            if last and a <= last[1]: last[1] = max(last[1], b)
+            else:
+                last = [a, b]; spans.append(last)
+        parts, pos = [], 0
+        for a, b in spans:
+            parts.append(text[pos:a]); parts.append(s._rules(text[a:b], light)); pos = b
+        parts.append(text[pos:])
+        return ''.join(parts)
+
+    def _rules(s, text, light=False):
         n0 = [0]
         def sub(pat, rep, t, flags=0):
             t2, k = re.subn(pat, rep, t, flags=flags)
@@ -124,16 +144,23 @@ class Change:
         if kw and s.L and not light:                                       # block cards: the card keeps the district, not the old office
             lab = '(?:District %d|%s)' % (s.n, s.L[3:-1])
             text = sub(r'("k":"This block[^"]*%s[^"]*","name":")%s(","lines":\["%s")(?:,"[^"\]]*")*(\])' % (kw, NV, lab), lambda m: m.group(1) + new + m.group(2) + m.group(3), text)
+            text = re.sub(r'("name":"%s","lines":\["%s"\],"logo":"[^"]*","url":")/[a-z]+-district-%d/?(")' % (re.escape(new), lab, s.n), lambda m: m.group(1) + '/' + s.nslug + '/' + m.group(2), text)
             text = sub(r'(<span class="nm">)%s(</span><span class="kd">[^<]*</span>)<span class="ad">[^<]*</span>' % NV, lambda m: m.group(1) + new + m.group(2), text)
+        if not light:                                                      # lists of district offices: the old member's office comes off
+            text = sub(r"\{name:'%s',title:'[^']*',addr:'[^']*'[^{}]*\},?\s*" % NV, lambda m: '', text)
+            if 'District office' in text:
+                text = sub(r'<li class="row"><a class="rowlink"[^>]*>(?:(?!</li>).)*?<span class="nm">(?:%s%s)?%s</span><span class="kd">District office(?:(?!</li>).)*?</li>' % (s.T, SP, NV), lambda m: '', text, re.S)
         text = sub(r'(%s%s)%s' % (s.T, SP, NV), lambda m: m.group(1) + new, text)                         # Assembly Member Deborah J. Glick
         text = sub(r'(%s%s)%s(?![A-Za-z])(?!-[A-Za-z])' % (s.T, SP, flex(s.olast)), lambda m: m.group(1) + s.nlast, text)   # Assembly Member Glick
+        text = sub(r'(%s\s*[—–·:-]\s*)%s' % (s.T, NV), lambda m: m.group(1) + new, text)                                      # Lieutenant Governor — Antonio Delgado
         if not light:
-            text = sub(r'%s((?:\s*[·|,–—-]\s*|"\s*,\s*"(?:title|t|role|seat|sub|office)"\s*:\s*")%s)' % (NV, s.T), lambda m: new + m.group(1), text)   # Glick · Assembly Member
+            text = sub(r'%s((?:\s*[·|,–—-]\s*|"\s*,\s*"(?:title|t|role|seat|sub|office)"\s*:\s*"|</span><span[^>]*>)%s)' % (NV, s.T), lambda m: new + m.group(1), text)   # Glick · Assembly Member
             if s.L:
                 sep = r'[^A-Za-z0-9]{1,10}(?:(?:name|n)[^A-Za-z0-9]{1,6})?'
                 text = sub(r'((?<![A-Za-z])%s(?![0-9])%s)%s' % (s.L, sep, NV), lambda m: m.group(1) + new, text)               # Assembly District 66 · Glick
                 text = sub(r'%s((?:[^A-Za-z0-9]{1,8}|"\s*,\s*"office"\s*:\s*")%s(?![0-9]))' % (NV, s.L), lambda m: new + m.group(1), text)   # Glick, AD-66
                 text = sub(r'(?<![A-Za-z] )(?<![A-Za-z])%s(\s*[·,(–—-]\s*\(?%s(?![0-9]))' % (flex(s.olast), s.L), lambda m: s.nlast + m.group(1), text)   # Glick · AD66
+                text = sub(r'((?<![A-Za-z])%s(?![0-9])[^A-Za-z0-9]{1,4})%s(?![A-Za-z])(?!-[A-Za-z])' % (s.L, flex(s.olast)), lambda m: m.group(1) + s.nlast, text)   # NY-10 Goldman
                 text = sub(r'("%s%d"\s*:\s*\{\s*"name"\s*:\s*")%s' % (s.cfg['key'], s.n, NV), lambda m: m.group(1) + new, text, re.I)
                 text = sub(r'("title"\s*:\s*")%s(?="[^\n]{0,220}?(?<![A-Za-z])%s(?![0-9]))' % (NV, s.L), lambda m: m.group(1) + new, text)     # app screens
                 text = sub(r'(/(?:assembly|senate|congress)-member-%d(?:\.html|/)?"\s*,\s*"t"\s*:\s*")%s' % (s.n, NV), lambda m: m.group(1) + new, text)
@@ -164,7 +191,7 @@ class Change:
                 text = re.sub(r'(<a href="/?%s"[^>]*>%s</a> <span style="font-size:\.6rem;color:)#[0-9a-fA-F]{6}(">)[A-Z](</span>)' % (re.escape(s.oslug), re.escape(new)),
                               lambda m: m.group(1) + ('#b91c1c' if party == 'R' else '#1d4ed8') + m.group(2) + party + m.group(3), text)
         if s.osite:
-            text = sub(re.escape(s.osite) + r'(?![A-Za-z0-9\-])', lambda m: s.site, text)
+            text = sub(re.escape(s.osite.rstrip('/')) + r'/?(?=["\'\s<>)\]]|$)', lambda m: s.site, text)     # the member's own page, never a document on it
         if held:
             text = re.sub('\x00(\\d+)\x00', lambda m: held[int(m.group(1))], text)
         s.hits += n0[0]
@@ -193,6 +220,7 @@ def profile_page(html, ch):
     html, k = re.subn(r'<p><b>%s</b> won this seat on <b>[^<]*</b> and takes office [^<]*?term ends then\.</p>' % re.escape(ch.new), lambda m: '<p>' + line + '</p>', html, count=1)
     if not k:
         html, k = re.subn(r'<p>(?:(?!</p>).)*takes office as Lieutenant Governor on(?:(?!</p>).)*</p>', lambda m: '<p>' + line + '</p>', html, count=1, flags=re.S)
+    for d in c.get('drop', []): html = re.sub(d, '', html)
     html = re.sub(r'<a class="btn" href="[^"]*">The office address card</a>', '', html)
     html = re.sub(r'<a class="btn" href="/citywide-search\.html\?address=[^"]*">Full lot record</a>', '', html)
     html = re.sub(r'\s*Office address from .*?geocoder\.', '', html, flags=re.S)
@@ -225,6 +253,7 @@ for ch in seats:
     o = next((x for x in OFF if x['slug'] == ch.oslug), None)
     ch.osite = ((o or {}).get('office') or {}).get('site') or None
     if ch.osite and (ch.osite.rstrip('/') in (ch.cfg['dir'].rstrip('/'), 'https://www.governor.ny.gov') or ch.type == 'statewide'): ch.osite = None
+    ch.set_site(ch.osite)
 
 if seats:
     # ---- 1. every page and data file that names an old member or links to the seat's profile
@@ -279,34 +308,50 @@ if seats:
             t = rd(p)
             t = re.sub(ch.NV, ch.new, t)
             t = re.sub(r'<h2[^>]*>Contact</h2><div class="card">.*?</div>', '', t, count=1, flags=re.S)
+            for d in ch.c.get('drop', []): t = re.sub(d, '', t)
             t = re.sub(r'<p>%s won this seat on [^<]*?term ends then\.</p>' % re.escape(ch.new), lambda m: '<p>' + line + '</p>', t, count=1)
             if ch.osite: t = t.replace(ch.osite, ch.site)
             out[p] = t
-    # ---- 2c. the Directory's entry for the seat: the new member, without the old member's office, phone and committees
-    p = 'app/data/civic/orgs/orgs-profiles.json'
-    raw = rd(p); P = json.loads(raw); hit = False
-    for e in P.get('profiles', []):
-        for ch in seats:
-            if not isinstance(e, dict) or not (re.fullmatch(ch.NV, str(e.get('name', ''))) or e.get('name') == ch.new) or ch.cfg['titles'][0] not in str(e.get('seat', '')): continue
-            if ch.n and not re.search(r'(?<![0-9])%d(?![0-9])' % ch.n, str(e.get('seat', ''))): continue
-            line = re.sub(r'<[^>]+>', '', ch.c.get('line') or '%s took office on %s, after %s.' % (ch.new, longdate(ch.c['date']), ch.old))
-            gone = [x for x in (e.get('addr'), e.get('phone')) if x]
-            e['name'] = ch.new
-            for k in ('addr', 'zip', 'addr_note', 'phone', 'email'):
-                if k in e: e[k] = ''
-            for k in ('lat', 'lng'):
-                if k in e: e[k] = None
-            if 'weburl' in e: e['weburl'] = ch.site
-            if 'web' in e: e['web'] = re.sub(r'^https?://(www\.)?', '', ch.site).rstrip('/')
-            if 'does' in e: e['does'] = []
-            for k in ('desc',):
-                if isinstance(e.get(k), str): e[k] = re.sub(ch.NV, ch.new, e[k])
-            if isinstance(e.get('intro'), list):
-                e['intro'] = [re.sub(ch.NV, ch.new, x) for x in e['intro'] if isinstance(x, str) and not re.search(r'won this seat|term ends', x)] + [line]
-            if isinstance(e.get('kv'), list):
-                e['kv'] = [r for r in e['kv'] if not any(g in json.dumps(r, ensure_ascii=False) for g in gone)]
-            hit = True
-    if hit: out[p] = json.dumps(P, ensure_ascii=False, indent=1) + ('\n' if raw.endswith('\n') else '')
+    # ---- 2c. the Directory's and the government profiles' entry for the seat: the new member, without the old member's
+    #          office, phone and committees
+    for p, rows_of in (('app/data/civic/orgs/orgs-profiles.json', lambda P: P.get('profiles', [])), ('data/gov-profiles.json', lambda P: P)):
+        if not os.path.exists(p): continue
+        raw = rd(p); P = json.loads(raw); hit = False
+        fmt = next((kw for kw in (dict(indent=1), dict(indent=0), dict(indent=2), dict(separators=(',', ':')), dict())
+                    if json.dumps(json.loads(open(p, encoding='utf-8').read()), ensure_ascii=False, **kw) == open(p, encoding='utf-8').read().rstrip('\n')), None)
+        if fmt is None:
+            out.pop(p, None)                      # leave the file whole rather than half changed
+            print('  not rewritten (layout not recognised):', p); continue
+        for e in rows_of(P):
+            if not isinstance(e, dict): continue
+            for ch in seats:
+                if not any(re.fullmatch(ch.NV, x) or x == ch.new for x in (str(e.get('name', '')), str(e.get('title', '')))): continue
+                seat = htmllib.unescape(str(e.get('seat', '')))
+                if not any(tt in seat for tt in ch.cfg['titles']): continue
+                if ch.n and not re.search(r'(?<![0-9])%d(?![0-9])' % ch.n, seat): continue
+                line = re.sub(r'<[^>]+>', '', ch.c.get('line') or '%s took office on %s, after %s.' % (ch.new, longdate(ch.c['date']), ch.old))
+                gone = [x for x in (e.get('addr'), e.get('phone'), e.get('tel')) if x]
+                for k in ('addr', 'zip', 'addr_note', 'cityline', 'phone', 'tel', 'email', 'fax'):
+                    if k in e: e[k] = ''
+                for k in ('lat', 'lng'):
+                    if k in e: e[k] = '' if isinstance(e[k], str) else None
+                if 'weburl' in e: e['weburl'] = ch.site
+                if 'web' in e: e['web'] = re.sub(r'^https?://(www\.)?', '', ch.site).rstrip('/')
+                if 'does' in e: e['does'] = []
+                stale = r'won this seat|term ends|takes office|Appointed Lieutenant Governor|running mate'
+                added = False
+                for k, v in list(e.items()):
+                    if isinstance(v, str) and k not in ('slug', 'weburl', 'web'):
+                        e[k] = re.sub(ch.NV, ch.new, v)
+                    elif isinstance(v, list) and v and all(isinstance(x, str) for x in v):
+                        kept = [re.sub(ch.NV, ch.new, x) for x in v if not re.search(stale, x)]
+                        if k in ('intro', 'about') and not added:
+                            kept.append(line); added = True
+                        e[k] = kept
+                if isinstance(e.get('kv'), list):
+                    e['kv'] = [r for r in e['kv'] if not any(g in json.dumps(r, ensure_ascii=False) for g in gone)]
+                hit = True
+        if hit: out[p] = json.dumps(P, ensure_ascii=False, **fmt) + ('\n' if raw.endswith('\n') else '')
 
     # ---- 3. the apps' officials file: the seat's entry is the new member's
     text = out.get('app/data/civic/officials.json', OFF_RAW)
@@ -348,6 +393,8 @@ if seats:
                    'app/data/civic/officials/%s.png' % ch.oslug, 'bkcball18/img/o/%s.png' % ch.oslug, 'cb6app10226/img/o/%s.png' % ch.oslug]
         m = re.search(r'"/%s/?"\s*,\s*"(dir-[0-9a-f]+)"' % re.escape(ch.oslug), open('profiles/dir.json', encoding='utf-8').read())
         if m: targets.append('app/data/civic/icons/%s.png' % m.group(1))
+        nslug = re.sub(r'[^a-z]+', '-', ''.join(ACC.get(x, x) for x in ch.old.lower())).strip('-')
+        targets.append('site-icons/%s.png' % nslug)
         if key == 'cd':        # elected/CD10.png is the Council's; a House member's logo there goes by name
             targets = ['site-icons/congress/cd%d.png' % ch.n, 'app/data/civic/replogos/cd%d.png' % ch.n, 'elected/%s.png' % oldlast] + targets[3:]
         for t in targets:
@@ -381,7 +428,7 @@ out['data/seat-changes.json'] = json.dumps(DOC, ensure_ascii=False, indent=1) + 
 
 # ---- what still names an old member in the files this run looked at
 left = {}
-for ch in seats:
+for ch in (seats if '--left' in ARGS else []):
     rx = re.compile(ch.NV)
     for f in cand:
         if f in own: continue
@@ -392,7 +439,7 @@ for ch in seats:
 
 print('seat changes as of %s: %d due' % (ASOF, len(DUE)))
 for ch in seats:
-    print('  %-22s %-28s -> %-26s named in %4d places; still named in %3d files' % (ch.c.get('label') or ch.c.get('title'), ch.old, ch.new, ch.hits, len(left.get(ch.old, []))))
+    print('  %-22s %-28s -> %-26s named in %4d places' % (ch.c.get('label') or ch.c.get('title'), ch.old, ch.new, ch.hits))
 print('files to write: %d text, %d images%s' % (len(out), len(binaries), ' (check only, nothing written)' if CHECK else ''))
 if '--left' in ARGS:
     for name, fs in left.items():
@@ -407,6 +454,9 @@ for p, t in out.items():
     open(p, 'w', encoding='utf-8').write(t)
 for c in boards:
     subprocess.run([sys.executable, 'scripts/update_board_leadership.py', '--asof', ASOF], check=False)
-if STAGE:
-    subprocess.run(['git', 'add', '-A'], check=False)
+if STAGE:                                   # only what this run wrote
+    paths = sorted(set(out) | set(binaries))
+    for i in range(0, len(paths), 400):
+        subprocess.run(['git', 'add', '--'] + paths[i:i + 400], check=False)
+    if boards: subprocess.run(['git', 'add', '-u'], check=False)
 print('written')
