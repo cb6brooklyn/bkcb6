@@ -44,8 +44,13 @@ def cover_from(src, key=None):
     bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); flat = Image.alpha_composite(bg, im).convert('RGB')
     from PIL import ImageChops
     box = ImageChops.difference(flat, Image.new('RGB', im.size, (255, 255, 255))).convert('L').point(lambda v: 255 if v > 18 else 0).getbbox()
-    if box and (box[2] - box[0]) * (box[3] - box[1]) > 0.05 * im.width * im.height: im = im.crop(box)
-    c = Image.new('RGB', (CW, CH), (255, 255, 255))
+    navy = False
+    if not box:
+        # a white logo shows nothing on a white tile: it goes on the site's navy instead
+        solid = im.getchannel('A').point(lambda v: 255 if v > 40 else 0); ab = solid.getbbox()
+        if ab and solid.histogram()[255] < 0.9 * im.width * im.height: im = im.crop(ab); navy = True
+    elif (box[2] - box[0]) * (box[3] - box[1]) > 0.05 * im.width * im.height: im = im.crop(box)
+    c = Image.new('RGB', (CW, CH), (13, 27, 75) if navy else (255, 255, 255))
     sc = min((CW - 30) / im.width, (CH - 30) / im.height)
     im = im.resize((max(1, round(im.width * sc)), max(1, round(im.height * sc))), Image.LANCZOS)
     c.paste(im, ((CW - im.width) // 2, (CH - im.height) // 2), im)
