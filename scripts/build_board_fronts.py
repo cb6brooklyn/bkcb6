@@ -582,7 +582,7 @@ SHELL = '''<!DOCTYPE html>
 </body>
 </html>
 '''
-VERSION = '1'
+VERSION = '2'
 
 
 def write(cd):

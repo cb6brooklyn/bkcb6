@@ -111,7 +111,9 @@ function board(D){
   if(O.web)h+=row('Website','<a href="'+esc(O.web)+'" target="_blank" rel="noopener">'+esc(O.weblabel)+'</a>');
   $('bd-card').innerHTML=h+'</div>';
   h='';
-  B.people.forEach(function(o){h+='<div class="irow"><span class="k" style="width:132px">'+esc(o[0])+'</span><span class="v"><b>'+esc(o[1])+'</b>'+(o[2]?'<em>'+esc(o[2])+'</em>':'')+'</span></div>';});
+  /* a row can carry a first day and a last day (o[3], o[4]), so a change of officers shows on its date */
+  var today=todayISO();
+  B.people.filter(function(o){return (!o[3]||today>=o[3])&&(!o[4]||today<=o[4]);}).forEach(function(o){h+='<div class="irow"><span class="k" style="width:132px">'+esc(o[0])+'</span><span class="v"><b>'+esc(o[1])+'</b>'+(o[2]?'<em>'+esc(o[2])+'</em>':'')+'</span></div>';});
   if(B.people_note)h+='<div class="note">'+esc(B.people_note)+'</div>';
   $('bd-people').innerHTML=h;
   function names(el,items,title){
