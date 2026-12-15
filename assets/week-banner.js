@@ -34,7 +34,8 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   setTimeout(mount, 1500);
 
-  /* Past meetings come down by themselves on brooklyncb6.cityofnewyork.us. The day after a meeting (New York time):
+  /* Past meetings come down by themselves on brooklyncb6.cityofnewyork.us. A meeting pill (data-cb6-until) comes off when its
+     meeting ends. The day after a meeting (New York time):
      a meeting banner from bkcb6.app/press/banners/ (its file name carries the date, like cb6-full-board-2026-12-09.png)
      is taken off the page, and so is the "Next CB6 meeting" tile once the date written on it has passed. */
   if (!/(^|\.)brooklyncb6\.cityofnewyork\.us$/.test(location.hostname) || /\/event\//.test(location.pathname)) return;
@@ -55,6 +56,11 @@
   }
   function sweep() {
     var today = nyToday();
+    // meeting pills: data-cb6-until holds the meeting's end time; the pill comes off once it has passed
+    [].forEach.call(document.querySelectorAll('[data-cb6-until]'), function (el) {
+      var t = Date.parse(el.getAttribute('data-cb6-until'));
+      if (t && Date.now() >= t) drop(el);
+    });
     [].forEach.call(document.querySelectorAll('img[src*="bkcb6.app/press/banners/"]'), function (im) {
       if (im.closest('#week-banner')) return;
       var m = /(\d{4}-\d{2}-\d{2})/.exec((im.getAttribute('src') || '').split('?')[0].split('/').pop());
