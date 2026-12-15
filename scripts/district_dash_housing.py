@@ -37,12 +37,12 @@ def get(params):
 
 
 # ---- every job in the housing database that changes the number of homes
-if '--cached' in sys.argv and os.path.exists(CACHE):
+if '--cached' in sys.argv and os.path.exists(CACHE) and 'boro' in json.load(open(CACHE))[0]:
     jobs = json.load(open(CACHE))
 else:
     jobs, off = [], 0
     while True:
-        page = get({'$select': 'job_number,job_type,job_status,compltyear,classanet,the_geom', '$where': 'classanet != 0',
+        page = get({'$select': 'job_number,job_type,job_status,compltyear,classanet,boro,the_geom', '$where': 'classanet != 0',
                     '$order': 'job_number', '$limit': 50000, '$offset': off})
         jobs += page; off += len(page)
         print('  jobs', len(jobs), flush=True)
@@ -126,6 +126,33 @@ for key, poly in sorted(D.items()):
     e['hd'] = sorted(hd, key=lambda h: h['n'])
     out[key] = e
 
+# ---- each borough and the city as a whole: the same figures, as the City totals them
+BN5 = {'1': ('MN', 'manhattan', 'Manhattan'), '2': ('BX', 'bronx', 'the Bronx'), '3': ('BK', 'brooklyn', 'Brooklyn'), '4': ('QN', 'queens', 'Queens'), '5': ('SI', 'statenisland', 'Staten Island')}
+def from_site(site):
+    return ({str(Y): int(site.get('nb', {}).get(str(Y), 0)) + int(site.get('gain', {}).get(str(Y), 0)) for Y in YEARS},
+            {str(Y): abs(int(site.get('loss', {}).get(str(Y), 0))) + abs(int(site.get('demo', {}).get(str(Y), 0))) for Y in YEARS})
+def under_of(rows):
+    u = [float(j['classanet']) for j in rows if j['job_status'][:1] in ('3', '4') and float(j['classanet']) > 0 and j['job_type'] != 'Demolition']
+    return int(sum(u)), len(u)
+def hd_rows(code):
+    return sorted([{'n': pr['area_name'].replace('Historic Distric Extension', 'Historic District Extension'), 'lp': pr['lp_number'], 'y': (pr.get('desdate') or '')[:4], 'in': 100}
+                   for pr, g in HD if code is None or pr.get('borough') == code], key=lambda h: h['n'])
+city_lu, city_homes, city_lots = {}, 0, 0
+for b, (code, lukey, name) in BN5.items():
+    lu = LU['d'][lukey]
+    built, lost = from_site(SITE['boro'][code])
+    u, uj = under_of([j for j in jobs if str(j.get('boro')) == b])
+    out['boro-' + b] = {'name': name, 'built': built, 'lost': lost, 'under': u, 'under_jobs': uj, 'homes': lu['units'], 'lots': lu['lots'],
+                        'lu': sorted([[LABEL.get(c, c), v.get('units', 0), v.get('area', 0), v.get('lots', 0)] for c, v in lu['lu'].items()], key=lambda r: -r[2]),
+                        'hd': hd_rows(code)}
+    city_homes += lu['units']; city_lots += lu['lots']
+    for c, v in lu['lu'].items():
+        a = city_lu.setdefault(c, [LABEL.get(c, c), 0, 0, 0]); a[1] += v.get('units', 0); a[2] += v.get('area', 0); a[3] += v.get('lots', 0)
+built, lost = from_site(SITE['nyc'])
+u, uj = under_of(jobs)
+out['nyc'] = {'name': 'New York City', 'built': built, 'lost': lost, 'under': u, 'under_jobs': uj, 'homes': city_homes, 'lots': city_lots,
+              'lu': sorted(city_lu.values(), key=lambda r: -r[2]), 'hd': hd_rows(None)}
+
 doc = {'built': time.strftime('%Y-%m-%d', time.gmtime()), 'years': [str(Y) for Y in YEARS], 'partial_year': str(NOW),
        'hdb_version': version, 'jobs': len(jobs), 'jobs_without_coordinates': noxy,
        'src_homes': LU['source'],
@@ -150,3 +177,18 @@ for f in sorted(glob.glob('cb-??-*.html')):
              '<script src="/assets/district-dash.js?v=20261215" defer></script></div><!--/homes-->' % key)
     open(f, 'w', encoding='utf-8').write(s.replace('<!--/atlas-->', '<!--/atlas-->' + block, 1)); done += 1
 print('board pages given the cards:', done)
+
+# ---- the borough-wide and citywide officials' profiles carry the cards for their borough or the city
+WHO = {'bpmanhattan': '1', 'bpbronx': '2', 'bpbrooklyn': '3', 'bpqueens': '4', 'bpstatenisland': '5',
+       'dabragg': '1', 'daclark': '2', 'dagonzalez': '3', 'dakatz': '4', 'damcmahon': '5', 'mayor': 'nyc', 'publicadvocate': 'nyc', 'comptroller': 'nyc'}
+done = 0
+for slug, b in WHO.items():
+    f = slug + '/index.html'
+    if not os.path.exists(f): continue
+    s = open(f, encoding='utf-8').read()
+    if '<!--homes-->' in s or '<!--seathistory-->' not in s: continue
+    key = 'nyc' if b == 'nyc' else 'boro-' + b
+    block = ('<!--homes--><div class="sec" id="sec-homes"><h2>Homes and historic districts in %s</h2><div data-district-housing="%s"></div></div>'
+             '<script src="/assets/district-dash.js?v=20261215" defer></script><!--/homes-->\n' % (out[key]['name'][0].upper() + out[key]['name'][1:] if key != 'boro-2' else 'the Bronx', key))
+    open(f, 'w', encoding='utf-8').write(s.replace('<!--seathistory-->', block + '<!--seathistory-->', 1)); done += 1
+print('borough-wide and citywide profiles given the cards:', done)
