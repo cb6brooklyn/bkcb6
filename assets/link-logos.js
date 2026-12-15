@@ -19,6 +19,15 @@
     return host;
   }
   function src(v) { return v.charAt(0) === '/' ? v : ICON + v; }
+  // The logo for a page on this site. A page with no logo of its own that sits under a profile (a board's or an
+  // official's election results, zoning map or parks page) carries that profile's logo, not the site's.
+  function find(M, p) {
+    var v = (M[shard(p)] || {})[p]; if (v) return v;
+    var m = /^\/parks\/(mn|bx|bk|qn|si)-(\d+)$/.exec(p); if (m) p = '/cb-' + m[1] + '-' + m[2] + '/parks';
+    var s = p.split('/').filter(Boolean);
+    while (s.length > 1) { s.pop(); var q = '/' + s.join('/'); v = (M[shard(q)] || {})[q]; if (v) return v; }
+    return null;
+  }
   function css() {
     if (document.getElementById('ll-css')) return;
     var s = document.createElement('style'); s.id = 'll-css';
@@ -39,7 +48,7 @@
       var h = a.getAttribute('href'); if (!h || /^(#|mailto:|tel:|javascript:|sms:)/i.test(h)) continue;
       var u; try { u = new URL(h, location.href); } catch (e) { continue; }
       a.dataset.ll = '1';
-      if (u.origin === location.origin) { var p = norm(u.pathname); if (p === norm(location.pathname)) continue; todo.push([a, 'in', p]); need[shard(p)] = 1; }
+      if (u.origin === location.origin) { var p = norm(u.pathname); if (p === norm(location.pathname)) continue; todo.push([a, 'in', p]); need[shard(p)] = 1; need._root = 1; }
       else if (/^https?:$/.test(u.protocol)) { todo.push([a, 'out', u]); need._web = 1; }
     }
     if (!todo.length) return;
@@ -49,7 +58,7 @@
       var M = {}; names.forEach(function (n, i) { M[n] = maps[i]; });
       todo.forEach(function (t) {
         if (t[1] === 'in') {
-          var v = (M[shard(t[2])] || {})[t[2]];
+          var v = find(M, t[2]);
           put(t[0], v ? src(v) : '/app/data/Logos/cb306.png');
         } else {
           var w = (M._web || {})[webkey(t[2])] || (M._web || {})[t[2].hostname.toLowerCase().replace(/^www\./, '')];

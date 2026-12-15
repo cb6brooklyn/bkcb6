@@ -25,9 +25,27 @@
       '.phead{background:' + c0 + '!important}.btn.hot{background:' + c1 + '!important;border-color:' + c1 + '!important}';
     document.head.appendChild(s);
   }
+  // The words of a section as a person would read them: headings, buttons and fold labels left out, a space between
+  // one block and the next (so two lines never run together), and no pictographs or arrows.
+  function plain(node, title) {
+    var out = [];
+    (function walk(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) { out.push(c.nodeValue); continue; }
+        if (c.nodeType !== 1 || /^(H1|H2|H3|H4|SCRIPT|STYLE|SUMMARY|BUTTON|SELECT|SVG|NOSCRIPT)$/i.test(c.tagName) || (c.classList && c.classList.contains('drop-toggle'))) continue;
+        var block = /^(P|DIV|LI|UL|OL|TR|TD|TH|TABLE|SECTION|ARTICLE|DETAILS|BR|DT|DD|FIGURE|A)$/.test(c.tagName);
+        if (block) out.push(' ');
+        walk(c);
+        if (block) out.push(' ');
+      }
+    })(node);
+    var t = out.join('').replace(/[\u2190-\u21FF\u25A0-\u25FF\u2600-\u27BF\uFE0F\u200D]|[\uD83C-\uD83E][\uDC00-\uDFFF]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (title && t.toLowerCase().indexOf(title.toLowerCase()) === 0) t = t.slice(title.length).trim();
+    return t;
+  }
   function teaser(sec) {
-    var t = (sec.textContent || '').replace(/\s+/g, ' ').trim();
-    var h = sec.querySelector('h2'); if (h) t = t.replace(h.textContent.trim(), '').trim();
+    var h = sec.querySelector('h2');
+    var t = plain(sec, h ? h.textContent.trim() : '');
     var links = sec.querySelectorAll('a.btn, a.dl, a.chip, .ovcard, .dcard, tr').length;
     var maps = sec.querySelector('[data-profile-map], [data-race-map], [data-ed-results], .leaflet-container, iframe') ? 'Map. ' : '';
     return maps + (links >= 3 ? links + ' items. ' : '') + t.slice(0, 110);
@@ -180,7 +198,9 @@
       var tg = ds.querySelector('.drop-toggle'); if (!tg) return;
       var title = tg.textContent.replace(/[\u25bc\u25be\u25b6\u2713\u{1F517}]/gu, '').replace(/^[^A-Za-z0-9]+/, '').replace(/\s+/g, ' ').trim();
       var body = ds.querySelector('.drop-body'); var t = (body ? body.textContent : '').replace(/\s+/g, ' ').trim();
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'ptile'; b.innerHTML = '<span class="k">Section</span><span class="t">' + esc(title) + '</span><span class="d">' + esc(t.slice(0, 110)) + '</span>';
+      var say = body ? plain(body, title) : '';
+      if (!say && body && body.querySelector('[data-profile-map], .leaflet-container, .mk-map-view, iframe, canvas, svg')) say = 'Map';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ptile'; b.innerHTML = '<span class="k">Section</span><span class="t">' + esc(title) + '</span><span class="d">' + esc(say.slice(0, 110)) + '</span>';
       b.addEventListener('click', function () { if (!ds.classList.contains('open') && !(body && body.offsetParent)) tg.click(); setTimeout(function () { ds.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); });
       grid.appendChild(b); entries.push({ el: b, text: (title + ' ' + t).toLowerCase() });
     });
