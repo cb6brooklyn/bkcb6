@@ -192,3 +192,28 @@ for slug, b in WHO.items():
              '<script src="/assets/district-dash.js?v=20261215" defer></script><!--/homes-->\n' % (out[key]['name'][0].upper() + out[key]['name'][1:] if key != 'boro-2' else 'the Bronx', key))
     open(f, 'w', encoding='utf-8').write(s.replace('<!--seathistory-->', block + '<!--seathistory-->', 1)); done += 1
 print('borough-wide and citywide profiles given the cards:', done)
+
+# ---- the apps: each official's record carries the same figures as a section of plain lines (the apps draw no charts)
+OFF = 'app/data/civic/officials.json'
+offs = json.load(open(OFF, encoding='utf-8'))
+fmt = lambda n: format(int(n), ',')
+n_app = 0
+for o in offs:
+    key = WHO.get(o['slug'])
+    key = ('nyc' if key == 'nyc' else 'boro-' + key) if key else ('%s-%d' % (o['type'], int(o['district'])) if o.get('type') in ('council', 'assembly', 'senate', 'congress') and o.get('district') else None)
+    e = out.get(key) if key else None
+    if not e: continue
+    B, L = sum(e['built'].values()), sum(e['lost'].values())
+    peak = max(e['built'], key=lambda y: e['built'][y])
+    where = e.get('name') or o['seat'].split('·')[-1].strip()
+    lines = ['%s homes today.' % fmt(e['homes']),
+             'Since 2010: %s homes built and %s homes lost.' % (fmt(B), fmt(L)),
+             'Most built in one year: %s in %s.' % (fmt(e['built'][peak]), peak),
+             '%s homes under construction, in %s permitted jobs not yet completed.' % (fmt(e['under']), fmt(e['under_jobs'])),
+             ('Historic districts (%d): ' % len(e['hd']) + '; '.join('%s (%s)' % (h['n'], h['y']) for h in e['hd']) + '.') if e['hd'] else 'No historic district here.',
+             'Sources: PLUTO 26v2; NYC Department of City Planning Housing Database%s; Landmarks Preservation Commission.' % (' ' + version if version else '')]
+    sec = {'t': 'Homes and historic districts in %s' % where, 'p': lines}
+    o['extra'] = [x for x in (o.get('extra') or []) if not str(x.get('t', '')).startswith('Homes and historic districts')] + [sec]
+    n_app += 1
+json.dump(offs, open(OFF, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print("officials given the figures in the apps' file:", n_app, 'of', len(offs))

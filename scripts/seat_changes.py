@@ -360,7 +360,8 @@ if seats:
         for o in O2:
             if o['slug'] != ch.oslug: continue
             o['name'] = ch.new
-            o['committees'], o['bills'], o['about'], o['extra'] = [], [], [], []
+            o['committees'], o['bills'], o['about'] = [], [], []
+            o['extra'] = [x for x in (o.get('extra') or []) if str(x.get('t', '')).startswith('Homes and historic districts')]     # the district's own figures stay
             o['office'] = {k: (ch.site if k == 'site' else '') for k in (o.get('office') or {'site': ''})}
             line = re.sub(r'<[^>]+>', '', ch.c.get('line') or '%s took office on %s, after %s.' % (ch.new, longdate(ch.c['date']), ch.old))
             bio = [b for b in o.get('bio', []) if not re.search(r'won this seat|takes office|term ends|Appointed Lieutenant Governor', b) and not re.search(ch.NV, b)]
