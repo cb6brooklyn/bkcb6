@@ -31,7 +31,6 @@ LOGOS = {
  '/hospital/maimonides-medical-center-1305': ('health-maimonides-medical-center.png', 'https://maimo.org/wp-content/uploads/2022/03/Maimonides-Logo_MMC_Horizontal-CMYK.png', 'tile'),
  '/hospital/maimonides-midwood-community-hospital-1293': ('health-maimonides-medical-center.png', 'https://maimo.org/wp-content/uploads/2022/03/Maimonides-Logo_MMC_Horizontal-CMYK.png', 'tile'),
  '/biz/the-biggie-experience-503-atlantic-avenue.html': ('biz-the-biggie-experience.png', 'https://images.squarespace-cdn.com/content/v1/65baad00217f4e681bc58b2a/8c07593d-57e9-4c50-98ca-6ce236ac7467/TBE_LOGO_FINAL.pdf+%281%29.png', 'file'),
- '/biz/boy-luv-girl-147-atlantic-avenue.html': ('biz-boy-luv-girl.png', 'https://images.squarespace-cdn.com/content/v1/61c36446d1ea20119cd78370/f8b88932-61dd-443f-81c2-25ac8386d126/new_logo.png', 'file'),
  '/biz/boy-luv-girl-inc-105-atlantic-ave.html': ('biz-boy-luv-girl.png', 'https://images.squarespace-cdn.com/content/v1/61c36446d1ea20119cd78370/f8b88932-61dd-443f-81c2-25ac8386d126/new_logo.png', 'file'),
  '/biz/the-brazen-head-228-230-atlantic-avenue.html': ('biz-the-brazen-head.png', 'https://static.spotapps.co/web/brazenheadbrooklyn--com/custom/logo.png', 'file'),
  '/supermarket/food-garden-market-740672': ('mkt-food-garden-market.png', 'https://foodgardenmarket.com/wp-content/uploads/2023/12/fgm_logo-2.png', 'file'),
@@ -45,7 +44,7 @@ BG = {
 }
 # links to these websites show the listing's logo too
 WEB = {'thebiggieexperience.com': '/biz/the-biggie-experience-503-atlantic-avenue.html', 'priorityfitnesstraining.com': '/biz-priority-fitness/',
-       'ferrarocollision.com': '/biz/r-ferraro-collision.html', 'boyluvgirl.com': '/biz/boy-luv-girl-147-atlantic-avenue.html'}
+       'ferrarocollision.com': '/biz/r-ferraro-collision.html', 'boyluvgirl.com': '/biz/boy-luv-girl-inc-105-atlantic-ave.html'}
 CW = CH = 300
 
 
