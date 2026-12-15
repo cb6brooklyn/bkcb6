@@ -94,7 +94,10 @@ for r in S.get('Community boards', []):
     if not m: continue
     cd = str(BN[m.group(1)] * 100 + int(m.group(2)))
     for p in PR:
-        if p.get('group') == 'Community boards' and str(p.get('cd')) == cd: put(p, ([['What it does', CBG[1]], ['You may need to know this if', CBG[2]]] if CBG else []) + [['Neighborhoods', r[1]], ['Full board meets', r[2]]], r[0])
+        # the guide's general entry ends with a sentence about CB6's own neighborhoods: that sentence is for Brooklyn 6 only.
+        # Every other board gets the general description, then its own neighborhoods in the row below.
+        does = CBG[1] if CBG and cd == '306' else re.sub(r'\s*CB6 is [^.]*\.', '', CBG[1]) if CBG else ''
+        if p.get('group') == 'Community boards' and str(p.get('cd')) == cd: put(p, ([['What it does', does], ['You may need to know this if', CBG[2]]] if CBG else []) + [['Neighborhoods', r[1]], ['Full board meets', r[2]]], r[0])
 # write: profiles (glance, and first in intro for the apps), and the site's path map
 BOARDS = {b['borocd']: b for b in json.load(open(P('app/data/civic/boards.json'), encoding='utf-8'))}
 site = {}
