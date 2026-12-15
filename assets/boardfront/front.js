@@ -128,13 +128,22 @@ function board(D){
 /* ---------- who represents ---------- */
 function reps(D){
   var h='';
-  function card(it,sub){
+  function card(it,sub,note){
     var tag=it.h?'a':'div';
-    return '<'+tag+' class="rep"'+(it.h?' href="'+esc(it.h)+'"':'')+'><img src="'+esc(it.logo)+'" alt="" loading="lazy"><div><b>'+esc(it.n)+'</b><span>'+esc(sub)+'</span></div></'+tag+'>';
+    return '<'+tag+' class="rep"'+(it.h?' href="'+esc(it.h)+'"':'')+'><img src="'+esc(it.logo)+'" alt="" loading="lazy"><div><b>'+esc(it.n)+'</b><span>'+esc(sub)+'</span>'+(note?'<em>'+esc(note)+'</em>':'')+'</div></'+tag+'>';
   }
+  /* a seat that changes hands carries the next member and the day they take office: until that day the sitting
+     member is shown with a line naming who is coming, from that day on the new member is shown */
+  var today=todayISO();
+  function longdate(iso){var p=dparts(iso);return p.mon+' '+p.day+', '+p.y;}
   D.reps.forEach(function(g){
     h+='<div class="rk">'+esc(g[0])+'</div><div class="rgrid">';
-    g[1].forEach(function(it){h+=card(it,it.r+(it.eds?' · '+it.eds+' of '+D.total_eds+' election districts':''));});
+    g[1].forEach(function(it){
+      var sub=it.r+(it.eds?' · '+it.eds+' of '+D.total_eds+' election districts':''),nx=it.next;
+      if(nx&&today>=nx.from)h+=card({n:nx.n,logo:nx.logo,h:nx.h||it.h},sub);
+      else if(nx)h+=card(it,sub,nx.n+' takes office '+longdate(nx.from));
+      else h+=card(it,sub);
+    });
     h+='</div>';
   });
   h+='<div class="rk">Districts that serve '+esc(D.label)+'</div><div class="rgrid">';

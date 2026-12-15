@@ -100,6 +100,9 @@ HIST = J('data/historic-districts.geojson')['features']
 NYZD = J('app/data/civic/nyzd.json')
 ROUTES = J('app/data/civic/transit.json')['routes']
 SMALL = {'and', 'of', 'the', 'for', 'at', 'in', 'on', 'to'}
+SEATS = {c['old']['slug']: c for c in J('data/seat-changes.json')['changes'] if c['type'] in ('assembly', 'senate', 'congress')}
+CHAMBER_LOGO = {'assembly': '/assets/agency-logos/nys/new-york-assembly.png', 'senate': '/assets/agency-logos/nys/new-york-state-senate.png',
+                'congress': '/assets/map-chips/congress.png'}
 
 SE = {}
 for _k, _f in (('studio', 'Studio'), ('1br', 'OneBd'), ('2br', 'TwoBd'), ('3br', 'ThreePlusBd'), ('all', 'All')):
@@ -218,7 +221,13 @@ def build(cd):
         assert exists(href), (slug, href)
         for k in by:
             if dist.startswith(k):
-                by[k].append({'n': name, 'r': dist, 'logo': logo, 'h': href, 'eds': int(eds)})
+                item = {'n': name, 'r': dist, 'logo': logo, 'h': href, 'eds': int(eds)}
+                ch = SEATS.get(href.strip('/'))
+                if ch:      # the seat changes hands: the page shows the next member from that day on
+                    own = '/elected/%s.png' % re.sub(r'[^a-z]', '', ch['new']['name'].split()[-1].lower())
+                    item['next'] = {'n': ch['new']['name'], 'from': ch['date'], 'logo': own if exists(own) else CHAMBER_LOGO[ch['type']],
+                                    'h': '/%s/' % ch['new']['slug'] if exists('/%s/' % ch['new']['slug']) else ''}
+                by[k].append(item)
 
     def wide(o, logo):
         it = {'n': o[1], 'r': o[2], 'logo': '/elected/%s.png' % logo, 'h': '/%s/' % o[0]}
@@ -582,7 +591,7 @@ SHELL = '''<!DOCTYPE html>
 </body>
 </html>
 '''
-VERSION = '2'
+VERSION = '3'
 
 
 def write(cd):
