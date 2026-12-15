@@ -7,6 +7,7 @@ data/civic-calendar/ gets its own URL, so a person can be sent straight to that
 one calendar instead of the whole citywide pile:
 
     https://bkcb6.app/gov/bkcb14.html
+    https://bkcb6.app/gov/mncb7.html
     https://bkcb6.app/gov/council-committee-on-land-use.html
     https://bkcb6.app/gov/bp-queens.html
 
@@ -52,14 +53,21 @@ def collect():
     """(slug, display name, source key, group, upcoming count) per entity."""
     out = {}
 
-    boards = load("brooklyn-cbs")
-    if boards:
+    # every borough's boards: (file, borough, key prefix, source key in calendar.html)
+    for name, boro, pre, src in (("brooklyn-cbs", "Brooklyn", "bkcb", "bkcbs"),
+                                 ("manhattan-cbs", "Manhattan", "mncb", "mncbs"),
+                                 ("bronx-cbs", "Bronx", "bxcb", "bxcbs"),
+                                 ("queens-cbs", "Queens", "qncb", "qncbs"),
+                                 ("staten-island-cbs", "Staten Island", "sicb", "sicbs")):
+        boards = load(name)
+        if not boards:
+            continue
         for b in boards.get("boards", {}).values():
-            key = "bkcb%d" % b["cb"]
+            key = "%s%d" % (pre, b["cb"])
             out[key] = {
-                "name": "Brooklyn Community Board %d" % b["cb"],
-                "source": "bkcbs",
-                "group": "Brooklyn Community Boards",
+                "name": "%s Community Board %d" % (boro, b["cb"]),
+                "source": src,
+                "group": "%s Community Boards" % boro,
                 "count": len(b.get("events") or []),
                 "site": b.get("site"),
             }
@@ -178,7 +186,9 @@ INDEX_HEAD = """<!DOCTYPE html>
 <p class="sub">Each one opens on its own, so you see only that body&rsquo;s meetings.</p>
 """
 
-GROUP_ORDER = ["Brooklyn Community Boards", "NYC Council",
+GROUP_ORDER = ["Brooklyn Community Boards", "Manhattan Community Boards",
+               "Bronx Community Boards", "Queens Community Boards",
+               "Staten Island Community Boards", "NYC Council",
                "Borough Presidents", "City Agencies"]
 
 
