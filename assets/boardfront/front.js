@@ -1,0 +1,342 @@
+/* The front door page of every community board (/mncb1/ ... /sicb3/).
+   One script for all 59: everything board-specific comes from the page's own data.json,
+   built by scripts/build_board_fronts.py. */
+(function(){
+'use strict';
+var SRC=(document.currentScript&&document.currentScript.getAttribute('data-board'))||(location.pathname.replace(/[^\/]*$/,'')+'data.json');
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function num(n){return Math.round(n).toLocaleString('en-US');}
+function usd(n){return '$'+num(n);}
+function ord(n){var s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+function list(a){a=a.slice();if(a.length<2)return a.join('');var l=a.pop();return a.join(', ')+' and '+l;}
+var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function dparts(iso){var p=iso.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);return {d:d,mon:MON[d.getMonth()],day:d.getDate(),dow:DOW[d.getDay()],y:d.getFullYear()};}
+function todayISO(){var n=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}));return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);}
+
+/* ---------- tabs ---------- */
+var VIEWS=['home','meetings','board','reps','district'],map=null;
+function show(v,push){
+  if(VIEWS.indexOf(v)<0)v='home';
+  VIEWS.forEach(function(x){$('v-'+x).classList.toggle('on',x===v);});
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});
+  if(push){try{history.replaceState(null,'',v==='home'?location.pathname+location.search:'#'+v);}catch(e){}}
+  window.scrollTo(0,0);
+  if(v==='home'&&map){setTimeout(function(){map.invalidateSize();},60);}
+}
+Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.addEventListener('click',function(){show(b.getAttribute('data-v'),true);});});
+document.addEventListener('click',function(e){var a=e.target.closest('a[data-go]');if(!a)return;e.preventDefault();show(a.getAttribute('data-go'),true);});
+window.addEventListener('hashchange',function(){show(location.hash.slice(1),false);});
+
+fetch(SRC).then(function(r){return r.json();}).then(function(D){
+  meetings(D);board(D);reps(D);numbers(D);groups(D);
+  if(location.hash.length>1)show(location.hash.slice(1),false);
+  try{mapcard(D);}catch(e){if(window.console)console.error(e);}
+  live(D);
+});
+
+/* ---------- meetings ---------- */
+/* a board whose meetings sit in the site's own calendar file is read from it each time the page opens,
+   so a meeting that is moved or taken off the calendar changes here too */
+function live(D){
+  var lv=D.meetings.live;if(!lv)return;
+  fetch(lv.url,{cache:'no-cache'}).then(function(r){return r.json();}).then(function(c){
+    var today=todayISO();
+    var ev=(c.events||[]).filter(function(e){return e.ty===lv.ty&&e.d>=today;}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;});
+    D.meetings.upcoming=ev.map(function(e){return [e.d,e.t||'',e.l,e.loc||'',e.k==='board'?1:0];});
+    meetings(D);
+  }).catch(function(){});
+}
+function mname(D,l){
+  if(!D.meetings.live)return l;
+  l=String(l).replace(/^CB\d+\s+/,'');
+  var m=l.match(/^Committee Meeting\s*[–—:-]*\s*(.+)$/);
+  if(m)return m[1].replace(/\s+Committee$/,'')+' Committee';
+  return l;
+}
+function rule(r){
+  /* "Fourth Tuesday, 6:00 PM" reads as "the fourth Tuesday of the month at 6:00 PM" */
+  var m=r.match(/^(First|Second|Third|Fourth|Last) (Monday|Tuesday|Wednesday|Thursday|Friday), (\d{1,2}:\d\d [AP]M)$/);
+  return m?'The '+m[1].toLowerCase()+' '+m[2]+' of the month at '+m[3]:r;
+}
+function meetings(D){
+  var M=D.meetings,today=todayISO();
+  var all=M.upcoming.concat(M.later).filter(function(m){return m[0]>=today;});
+  var nx=all[0],fb=all.filter(function(m){return m[4];})[0];
+  function chip(m){var p=dparts(m[0]);return '<div class="dchip"><b>'+p.mon.slice(0,3).toUpperCase()+'</b><span>'+p.day+'</span></div>';}
+  function when(m){var p=dparts(m[0]);return p.dow+', '+p.mon+' '+p.day+', '+p.y+(m[1]?' at '+m[1]:'');}
+  function sched(link){
+    var body='<div class="eyebrow">Full Board meetings</div><div class="t">'+(M.rule?esc(rule(M.rule)):'Dates are on the board&rsquo;s site')+'</div>'+
+      '<div class="s">'+(M.rule?'The board&rsquo;s regular schedule, from the city&rsquo;s community board listing. ':'')+'Dates, place and agendas are on the board&rsquo;s site.</div>';
+    return link?'<a class="sched schedl" data-go="meetings" href="#meetings">'+body+'</a>':'<div class="sched">'+body+'</div>';
+  }
+  function nextCard(link){
+    if(!nx)return sched(link);
+    var h='<'+(link?'a data-go="meetings" href="#meetings"':'div')+' class="next">'+chip(nx)+'<div><div class="eyebrow">Next meeting</div><div class="t">'+esc(mname(D,nx[2]))+'</div><div class="s">'+esc(when(nx))+(nx[3]?'<br>'+esc(nx[3]):'')+'</div></div>'+(link?'<span class="go">&rsaquo;</span>':'')+'</'+(link?'a':'div')+'>';
+    if(fb&&fb!==nx)h+='<div class="fbline">Next Full Board meeting: <b>'+esc(when(fb))+'</b>'+(fb[3]?', '+esc(fb[3]):'')+'</div>';
+    return h;
+  }
+  $('home-next').innerHTML=nextCard(true);
+  $('mt-next').innerHTML=nextCard(false);
+  var h='',cur='';
+  all.forEach(function(m){
+    var p=dparts(m[0]),k=p.mon+' '+p.y;
+    if(k!==cur){cur=k;h+='<div class="mo">'+k+'</div>';}
+    h+='<div class="row'+(m[4]?' fb':'')+'">'+chip(m)+'<div><div class="t">'+esc(mname(D,m[2]))+'</div><div class="s">'+p.dow+(m[1]?' at '+m[1]:'')+(m[3]?' &middot; '+esc(m[3]):'')+'</div></div></div>';
+  });
+  if(all.length&&nx&&M.rule&&!M.later.length)h+='<div class="note">Full Board regular schedule: '+esc(rule(M.rule)).replace(/^The /,'the ')+'.</div>';
+  h+='<div class="btns">'+M.links.map(function(l,i){return '<a class="btn'+(i?' alt':'')+'" href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>';}).join('')+'</div>';
+  $('mt-list').innerHTML=h;
+  function comm(el,items,title){
+    if(!items||!items.length){el.hidden=true;return;}
+    var s='<summary>'+title+' <small>'+items.length+'</small><span class="arr">&#9660;</span></summary>';
+    items.forEach(function(c){s+='<div class="crow"><b>'+esc(c[0])+'</b>'+(c[1]?'<span>'+esc(c[1])+'</span>':'')+'<em>'+esc(c[2])+'</em></div>';});
+    el.innerHTML=s;el.hidden=false;
+  }
+  var C=D.committees||{};
+  comm($('mt-comm'),C.standing,'Standing committees');
+  comm($('mt-task'),C.task,'Task forces');
+}
+
+/* ---------- board ---------- */
+function board(D){
+  var B=D.board,O=B.office;
+  function row(k,v){return '<div class="irow"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';}
+  var h='<div class="bhead"><div><h3>'+esc(B.name)+'</h3><p>'+esc(B.hoods_text)+'</p></div></div><div class="info">';
+  if(B.bounds_text)h+=row('Covers',esc(B.bounds_text));
+  if(O.addr)h+=row('Office',(O.maps?'<a href="https://maps.apple.com/?address='+encodeURIComponent(O.maps)+'" target="_blank" rel="noopener">'+esc(O.addr)+'</a>':esc(O.addr))+(O.cross?'<small>'+esc(O.cross)+'</small>':''));
+  if(O.phone)h+=row('Phone','<a href="tel:'+esc(O.tel)+'">'+esc(O.phone)+'</a>');
+  if(O.email)h+=row('Email','<a href="mailto:'+esc(O.email)+'">'+esc(O.email)+'</a>');
+  if(O.web)h+=row('Website','<a href="'+esc(O.web)+'" target="_blank" rel="noopener">'+esc(O.weblabel)+'</a>');
+  $('bd-card').innerHTML=h+'</div>';
+  h='';
+  B.people.forEach(function(o){h+='<div class="irow"><span class="k" style="width:132px">'+esc(o[0])+'</span><span class="v"><b>'+esc(o[1])+'</b>'+(o[2]?'<em>'+esc(o[2])+'</em>':'')+'</span></div>';});
+  if(B.people_note)h+='<div class="note">'+esc(B.people_note)+'</div>';
+  $('bd-people').innerHTML=h;
+  function names(el,items,title){
+    if(!items||!items.length){el.hidden=true;return;}
+    el.innerHTML='<summary>'+title+' <small>'+items.length+'</small><span class="arr">&#9660;</span></summary><div class="names">'+items.map(function(n){return '<div>'+esc(n)+'</div>';}).join('')+'</div>';
+    el.hidden=false;
+  }
+  names($('bd-members'),B.members,'Board members');
+  names($('bd-public'),B.public_members,'Public members');
+}
+
+/* ---------- who represents ---------- */
+function reps(D){
+  var h='';
+  function card(it,sub){
+    var tag=it.h?'a':'div';
+    return '<'+tag+' class="rep"'+(it.h?' href="'+esc(it.h)+'"':'')+'><img src="'+esc(it.logo)+'" alt="" loading="lazy"><div><b>'+esc(it.n)+'</b><span>'+esc(sub)+'</span></div></'+tag+'>';
+  }
+  D.reps.forEach(function(g){
+    h+='<div class="rk">'+esc(g[0])+'</div><div class="rgrid">';
+    g[1].forEach(function(it){h+=card(it,it.r+(it.eds?' · '+it.eds+' of '+D.total_eds+' election districts':''));});
+    h+='</div>';
+  });
+  h+='<div class="rk">Districts that serve '+esc(D.label)+'</div><div class="rgrid">';
+  D.districts.forEach(function(it){h+=card(it,it.r);});
+  h+='</div>';
+  $('rp').innerHTML=h;
+}
+
+/* ---------- the district in numbers ---------- */
+function numbers(D){
+  var S=D.stats,c=S.cd,b=S.boro,n=S.city,BN=esc(D.boro.cmp),L=esc(D.label);
+  function pct(v){return v.toFixed(1)+'%';}
+  function cmp(f){return BN+' <b>'+f(b)+'</b> &middot; New York City <b>'+f(n)+'</b>';}
+  var rows=[
+    ['Residents',num(c.pop),cmp(function(x){return num(x.pop);})],
+    ['Median age',c.median_age.toFixed(1),cmp(function(x){return x.median_age.toFixed(1);})],
+    ['Median household income',usd(c.median_income),cmp(function(x){return usd(x.median_income);})],
+    ['Homes',num(c.units),'<b>'+pct(c.renter_pct)+'</b> of households rent. '+cmp(function(x){return pct(x.renter_pct);})],
+    ['Median rent paid',usd(c.median_rent),'What renters pay now, leases of every age. '+cmp(function(x){return usd(x.median_rent);})],
+    ['Rent burdened',pct(c.rent_burden_pct),'Renters paying 30% or more of income in rent. '+cmp(function(x){return pct(x.rent_burden_pct);})],
+    ['Median home value',usd(c.median_home_value),cmp(function(x){return usd(x.median_home_value);})],
+    ['Below the poverty line',pct(c.poverty_pct),cmp(function(x){return pct(x.poverty_pct);})],
+    ['Unemployment',pct(c.unemployment_pct),cmp(function(x){return pct(x.unemployment_pct);})]
+  ];
+  var h='<div class="sgrid">';
+  rows.forEach(function(r){h+='<div class="stat"><div class="l">'+r[0]+'</div><div class="n">'+r[1]+'</div><div class="c">'+r[2]+'</div></div>';});
+  h+='</div><div class="src">'+esc(S.acs)+', U.S. Census Bureau.'+(S.shared?' The Census Bureau reports '+esc(S.shared)+' as one area, so these figures cover both.':'')+'</div>';
+
+  var R=S.rent,beds=[['studio','Studio'],['1br','One bedroom'],['2br','Two bedrooms'],['3br','Three or more']];
+  if(R){
+    h+='<h2 class="vt">Asking rents</h2><div class="sgrid">';
+    beds.forEach(function(x){var r=R[x[0]];if(!r)return;h+='<div class="stat"><div class="l">'+x[1]+'</div><div class="n">'+usd(r.rent)+'</div><div class="c"><b>'+ord(r.city)+'</b> highest of the city&rsquo;s 59 community districts, <b>'+ord(r.boro)+'</b> of '+esc(D.boro.poss)+' '+D.boro.n+(r.month?'. Latest figure: '+esc(r.month):'')+'</div></div>';});
+    h+='</div><div class="src">Median asking rent for apartments listed in '+esc(S.rent_month)+', StreetEasy'+
+      (S.rent_hoods.length>1?': the middle of its figures for '+esc(list(S.rent_hoods)):' ('+esc(S.rent_hoods[0])+')')+
+      '. <a href="/cd/'+esc(D.slug)+'/" style="color:var(--blue);font-weight:700">Rents and housing in '+L+' &rsaquo;</a></div>';
+  }
+
+  var E=D.e2025.mayor,FULL={Mamdani:'Zohran Mamdani',Cuomo:'Andrew Cuomo',Sliwa:'Curtis Sliwa'};
+  var C=[['Zohran Mamdani',E.mamdani_pct,E.mamdani_votes,'#0c549c'],['Andrew Cuomo',E.cuomo_pct,E.cuomo_votes,'#e08a1e'],['Curtis Sliwa',E.sliwa_pct,E.sliwa_votes,'#b3261e']];
+  h+='<h2 class="vt">How '+L+' voted for mayor</h2><div class="card pad"><div class="eyebrow">November 4, 2025 general election</div>'+
+    '<div class="bar">'+C.map(function(x){return '<i style="width:'+x[1]+'%;background:'+x[3]+'"></i>';}).join('')+'</div>'+
+    '<div class="leg">'+C.map(function(x){return '<span><i style="background:'+x[3]+'"></i><b>'+x[0]+' '+x[1]+'%</b><em>'+num(x[2])+' votes</em></span>';}).join('')+'</div>'+
+    '<div class="src" style="margin:12px 0 0">'+esc((FULL[E.winner_name]||E.winner_name).split(' ').pop())+' carried '+E.winner_ed_count+' of the district&rsquo;s '+E.total_eds+' election districts. <a href="/'+esc(D.profile)+'/elections/" style="color:var(--blue);font-weight:700">Every contest, by election district &rsaquo;</a></div></div>';
+  $('nums').innerHTML=h;
+}
+
+/* ---------- every tool for the district ---------- */
+function groups(D){
+  var now=new Date(),TO=now.getFullYear(),FROM=TO-(now.getMonth()<2?1:0);
+  var h='';
+  D.tiles.forEach(function(g){
+    h+='<div class="grp"><div class="gh"><img src="'+esc(g[1])+'" alt="" loading="lazy"><h3>'+esc(g[0])+'</h3></div><div class="tiles">';
+    g[2].forEach(function(t){h+='<a class="tile" href="'+t[2].replace('{FROM}',FROM).replace('{TO}',TO)+'"><b>'+esc(t[0])+'</b><span>'+esc(t[1])+'</span></a>';});
+    h+='</div></div>';
+  });
+  $('groups').innerHTML=h;
+}
+
+/* ---------- the map ---------- */
+function mapcard(D){
+  var T=D.theme,LBL=esc(D.label);
+  map=L.map('map',{zoomControl:false,scrollWheelZoom:false,attributionControl:true,zoomSnap:.25});
+  map.fitBounds(D.bounds,{padding:[8,8]});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_2hyw_1_9cda1572a3817275ed412c0e',{subdomains:'abcd',maxZoom:20,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
+  L.control.zoom({position:'topright'}).addTo(map);
+  map.on('click',function(){map.scrollWheelZoom.enable();});
+  function zcls(){$('map').classList.toggle('zlow',map.getZoom()<14.5);}
+  map.on('zoomend',zcls);zcls();
+
+  function zColor(z){z=String(z||'').toUpperCase();if(/^R/.test(z))return'#f5a55a';if(/^C/.test(z))return'#2f6fe0';if(/^M/.test(z))return'#9b5de5';if(/PARK/.test(z))return'#7cc47c';return'#b8bec6';}
+  function zLabel(z){z=String(z||'').toUpperCase();if(/^R/.test(z))return'Residential';if(/^C/.test(z))return'Commercial';if(/^M/.test(z))return'Manufacturing';if(/PARK/.test(z))return'Park';return'Other';}
+  function feat(g,p){return {type:'Feature',properties:p||{},geometry:g};}
+  var LY={};
+
+  LY.zoning=L.geoJSON({type:'FeatureCollection',features:D.zoning.map(function(z){return feat(z.g,{z:z.z});})},{
+    style:function(f){var c=zColor(f.properties.z);return{color:c,weight:1,opacity:.75,fillColor:c,fillOpacity:.3};},
+    onEachFeature:function(f,l){var z=f.properties.z;l.bindTooltip(/PARK/i.test(z)?'Park':esc(z)+' · '+zLabel(z)+' zoning',{sticky:true});}
+  });
+
+  LY.parks=L.featureGroup();
+  D.parks.forEach(function(p){
+    var g={type:'MultiPolygon',coordinates:p.r.map(function(r){return [r];})};
+    var tip='<b>'+esc(p.n)+'</b><br>'+esc(p.t)+(p.ac?' · '+(+p.ac).toFixed(+p.ac<10?1:0)+' acres':'');
+    L.geoJSON(feat(g),{style:{color:'#1d6b33',weight:1.5,fillColor:'#3fa35a',fillOpacity:.45},onEachFeature:function(f,l){l.bindTooltip(tip,{sticky:true});}}).addTo(LY.parks);
+  });
+
+  var RC=D.routes||{};
+  function bullet(r){var c=RC[r]||{c:'#555',t:'#fff'};return '<b style="background:'+c.c+';color:'+c.t+'">'+esc(r)+'</b>';}
+  LY.subway=L.featureGroup();
+  D.subway.forEach(function(s){
+    var w=s.r.reduce(function(a,r){return a+(r.length>1?31:21);},0);
+    var m=L.marker(s.ll,{icon:L.divIcon({className:'',html:'<div class="sub">'+s.r.map(bullet).join('')+'</div>',iconSize:[w,19],iconAnchor:[w/2,9]})});
+    m.bindTooltip('<b>'+esc(s.n)+'</b><br>'+(s.r.length===1&&s.r[0]==='SIR'?'Staten Island Railway':esc(s.r.join(' '))+' train'+(s.r.length>1?'s':'')));
+    m.addTo(LY.subway);
+  });
+
+  LY.schools=L.featureGroup();
+  D.schools.forEach(function(s){
+    var m=L.marker(s.ll,{icon:L.divIcon({className:'',html:'<div class="sch" style="background-image:url('+s.logo+')"></div>',iconSize:[26,26],iconAnchor:[13,13]})});
+    m.bindTooltip('<b>'+esc(s.n)+'</b>');
+    m.addTo(LY.schools);
+  });
+
+  LY.historic=L.featureGroup();
+  D.historic.forEach(function(x){
+    var tip='<b>'+esc(x.n)+'</b>'+(x.y?'<br>Designated '+x.y:'');
+    L.geoJSON(feat(x.g),{style:{color:'#8e4424',weight:2,dashArray:'5 4',fillColor:'#8e4424',fillOpacity:.14},onEachFeature:function(f,l){l.bindTooltip(tip,{sticky:true});}}).addTo(LY.historic);
+  });
+
+  var BK={I:['Protected bike lane or path',{color:'#0a8f8f',weight:4,opacity:.95}],II:['Bike lane',{color:'#0a8f8f',weight:2.5,opacity:.95}],III:['Shared lane',{color:'#0a8f8f',weight:2.5,opacity:.95,dashArray:'6 5'}],L:['Link between routes',{color:'#0a8f8f',weight:1.5,opacity:.9,dashArray:'2 4'}]};
+  function tc(s){return String(s).toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase();});}
+  LY.bike=L.featureGroup();
+  D.bike.forEach(function(x){
+    var k=BK[x[0]]||BK.II;
+    var tip='<b>'+esc(tc(x[1]))+'</b><br>'+k[0];
+    L.geoJSON(feat({type:'MultiLineString',coordinates:x[2]}),{style:k[1],onEachFeature:function(f,l){l.bindTooltip(tip,{sticky:true});}}).addTo(LY.bike);
+  });
+
+  var line=L.geoJSON(feat(D.boundary),{style:{color:T.deep,weight:4,fill:false},interactive:false}).addTo(map);
+  var ctr=line.getBounds().getCenter();
+  L.marker([ctr.lat,ctr.lng],{interactive:false,zIndexOffset:2000,icon:L.divIcon({className:'',html:'<div class="cdlbl">'+LBL+'</div>',iconSize:[110,24],iconAnchor:[55,12]})}).addTo(map);
+  (D.park_labels||[]).forEach(function(p){
+    L.marker(p[1],{interactive:false,icon:L.divIcon({className:'',html:'<div class="pklbl">'+esc(p[0])+'</div>',iconSize:[160,14],iconAnchor:[80,7]})}).addTo(map);
+  });
+  var railOnly=D.subway.length&&D.subway.every(function(s){return s.r.length===1&&s.r[0]==='SIR';});
+  var PILLS=[
+    ['zoning','Zoning','<img src="/assets/agency-logos/dcp.png" alt="">',D.zoning.length],
+    ['parks','Parks','<img src="/assets/agency-logos/dpr.png" alt="">',D.parks.length],
+    ['subway',railOnly?'Staten Island Railway':'Subway','<img src="/assets/map-icons/mta.png" alt="">',D.subway.length],
+    ['schools','Schools','<img src="/assets/agency-logos/nycps.png" alt="">',D.schools.length],
+    ['historic','Historic districts','<img src="/assets/agency-logos/lpc.png" alt="">',D.historic.length],
+    ['bike','Bike lanes','<i></i>',D.bike.length]
+  ].filter(function(p){return p[3];});
+  var ON={zoning:true};
+  /* the subway key: one entry for each line color, with the routes that stop in the district */
+  var byColor=[],seen={};
+  Object.keys(RC).forEach(function(r){var c=RC[r].c;if(seen[c]==null){seen[c]=byColor.length;byColor.push([c,[]]);}byColor[seen[c]][1].push(r);});
+  var has={};D.bike.forEach(function(x){has[x[0]]=1;});
+  var KEY={
+    zoning:'<span><i style="background:#f5a55a"></i>Residential zoning</span><span><i style="background:#2f6fe0"></i>Commercial zoning</span><span><i style="background:#9b5de5"></i>Manufacturing zoning</span><span><i style="background:#7cc47c"></i>Park</span>',
+    parks:'<span><i style="background:#3fa35a;border:1.5px solid #1d6b33"></i>Parks, playgrounds and gardens</span>',
+    subway:byColor.map(function(g){return '<span><i class="rt" style="background:'+g[0]+'"></i>'+(g[1].length===1&&g[1][0]==='SIR'?'Staten Island Railway':esc(g[1].join(' ')))+'</span>';}).join(''),
+    schools:'<span><img src="/assets/blocks/school-nycps.png" alt="">Schools</span>',
+    historic:'<span><i class="hd"></i>Historic districts</span>',
+    bike:(has.I?'<span><i class="ln" style="background:#0a8f8f"></i>Protected bike lane or path</span>':'')+(has.II?'<span><i class="ln" style="background:#0a8f8f;height:2.5px"></i>Bike lane</span>':'')+(has.III?'<span><i class="dash"></i>Shared lane</span>':'')
+  };
+  function paint(){
+    var k='<span><i class="ln" style="background:'+T.deep+'"></i>'+LBL+'</span>';
+    PILLS.forEach(function(p){
+      var on=!!ON[p[0]];
+      if(on&&!map.hasLayer(LY[p[0]]))LY[p[0]].addTo(map);
+      if(!on&&map.hasLayer(LY[p[0]]))map.removeLayer(LY[p[0]]);
+      if(on)k+=KEY[p[0]];
+    });
+    $('key').innerHTML=k;
+    if(line.bringToFront)line.bringToFront();
+    Array.prototype.forEach.call($('pills').children,function(b){b.classList.toggle('on',!!ON[b.getAttribute('data-l')]);b.setAttribute('aria-pressed',ON[b.getAttribute('data-l')]?'true':'false');});
+  }
+  $('pills').innerHTML=PILLS.map(function(p){return '<button type="button" class="pill" data-l="'+p[0]+'">'+p[2]+esc(p[1])+'</button>';}).join('');
+  Array.prototype.forEach.call($('pills').children,function(b){b.addEventListener('click',function(){var l=b.getAttribute('data-l');ON[l]=!ON[l];paint();});});
+  paint();
+
+  /* address and corner search */
+  function pip(lng,lat,g){var polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];for(var p=0;p<polys.length;p++){var o=polys[p][0],ins=false;for(var i=0,j=o.length-1;i<o.length;j=i++){var xi=o[i][0],yi=o[i][1],xj=o[j][0],yj=o[j][1];if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))ins=!ins;}if(ins)return true;}return false;}
+  var pin=null,BORO=D.boro.name,BRX=new RegExp(BORO,'i');
+  function found(lat,lng,label){
+    map.setView([lat,lng],17);
+    if(pin)map.removeLayer(pin);
+    pin=L.circleMarker([lat,lng],{radius:9,color:'#fff',weight:3,fillColor:T.blue,fillOpacity:1}).addTo(map);
+    label=/[a-z]/.test(label)?label:tc(label);
+    var inside=pip(lng,lat,D.boundary),z='',hd='';
+    D.zoning.forEach(function(x){if(!z&&pip(lng,lat,x.g))z=x.z;});
+    D.historic.forEach(function(x){if(!hd&&pip(lng,lat,x.g))hd=x.n;});
+    var r=$('res');r.style.display='block';
+    var link=' <a href="/citywide-search.html?address='+encodeURIComponent(label+', '+BORO)+'">Full address card &rsaquo;</a>';
+    if(!inside){r.innerHTML='<b>'+esc(label)+'</b> is outside '+LBL+'.'+link;return;}
+    r.innerHTML='<b>'+esc(label)+'</b> is in '+LBL+'.'+(z&&!/PARK/i.test(z)?' Zoning: <b>'+esc(z)+'</b> ('+zLabel(z)+').':'')+(hd?' In the <b>'+esc(hd)+'</b>.':'')+link;
+  }
+  var B0=D.bounds,RECT='&boundary.rect.min_lon='+(B0[0][1]-.03).toFixed(3)+'&boundary.rect.max_lon='+(B0[1][1]+.03).toFixed(3)+'&boundary.rect.min_lat='+(B0[0][0]-.03).toFixed(3)+'&boundary.rect.max_lat='+(B0[1][0]+.03).toFixed(3);
+  var q=$('q'),ac=$('ac'),t=null;
+  q.addEventListener('input',function(){
+    clearTimeout(t);var v=q.value.trim();if(v.length<3){ac.style.display='none';return;}
+    t=setTimeout(function(){
+      fetch('https://geosearch.planninglabs.nyc/v2/autocomplete?text='+encodeURIComponent(v)+RECT).then(function(r){return r.json();}).then(function(d){
+        var fs=(d.features||[]).filter(function(f){return BRX.test(f.properties.borough||'');}).slice(0,6);
+        ac.innerHTML=fs.map(function(f,i){return'<li data-i="'+i+'">'+esc(f.properties.label)+'</li>';}).join('');
+        ac.style.display=fs.length?'block':'none';
+        Array.prototype.forEach.call(ac.children,function(li){li.onclick=function(){var f=fs[+li.getAttribute('data-i')];ac.style.display='none';q.value=tc(f.properties.name);found(f.geometry.coordinates[1],f.geometry.coordinates[0],f.properties.name);};});
+      }).catch(function(){});
+    },220);
+  });
+  q.addEventListener('keydown',function(e){if(e.key==='Enter'){var li=ac.querySelector('li');if(li)li.click();}});
+  function mode(c){$('m-addr').classList.toggle('on',!c);$('m-corner').classList.toggle('on',c);$('addr-wrap').style.display=c?'none':'block';$('corner-wrap').style.display=c?'flex':'none';}
+  $('m-addr').onclick=function(){mode(false);};
+  $('m-corner').onclick=function(){mode(true);};
+  var ST=D.streets;
+  $('st').innerHTML='<option value="">Street</option>'+ST.streets.map(function(n){return'<option>'+esc(n)+'</option>';}).join('');
+  $('st').onchange=function(){var l=ST.cross[this.value]||[];$('cx').innerHTML='<option value="">Cross street</option>'+l.map(function(n){return'<option>'+esc(n)+'</option>';}).join('');};
+  $('go').onclick=function(){
+    var a=$('st').value,b=$('cx').value,r=$('res');
+    if(!a||!b){r.style.display='block';r.textContent='Pick a street and a cross street.';return;}
+    fetch('https://geosearch.planninglabs.nyc/v2/search?text='+encodeURIComponent(a+' and '+b+', '+BORO+', NY')+'&size=1').then(function(x){return x.json();}).then(function(d){
+      var f=d.features&&d.features[0];if(!f)throw 0;found(f.geometry.coordinates[1],f.geometry.coordinates[0],a+' and '+b);
+    }).catch(function(){r.style.display='block';r.textContent='That corner was not found. Try the other cross street.';});
+  };
+}
+})();
