@@ -1,0 +1,39 @@
+name: Home meetings
+
+# Takes meeting buttons off the apps' Home once the meeting is over (scripts/expire_home_meetings.py),
+# with app/manifest.json updated in the same commit so phones accept the change.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: home-meetings
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Take past meetings off Home
+        run: python scripts/expire_home_meetings.py
+      - name: Commit
+        run: |
+          git config user.email "Mike@bkcb6.org"
+          git config user.name "Mike Racioppo"
+          git add app/data/civic/ui app/manifest.json
+          git diff --cached --quiet && exit 0
+          git commit -m "App Home: meeting over $(date -u +%Y-%m-%dT%H:%M)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash -q origin main && git push && exit 0
+            sleep 10
+          done
+          exit 1
