@@ -3,7 +3,9 @@
 eighteen whose tile was a blank white square because no usable logo was on file.
 
 Each logo is the one the organization uses on its own website (address beside each entry below) and is kept in
-app/data/civic/orgs/logos/. The tile is drawn exactly as scripts/app_directory_tiles.py draws it (white and very
+app/data/civic/orgs/logos/. Where the Drive folders "NYC Council Funded Organizations - Logos" and "Health system
+logos" already hold the logo, the tile follows that copy: the same mark on the same background color (BG below),
+and Maimonides Midwood uses the same Maimonides logo as the Medical Center. The tile is drawn exactly as scripts/app_directory_tiles.py draws it (white and very
 pale logos on the site's navy), and only that listing's entries are pointed at it: the web Directory, the apps'
 Directory lists and map, the link logos, the profile and the listing's own page. Run once; rerunning changes nothing.
 """
@@ -24,15 +26,22 @@ LOGOS = {
  '/cbo/liberated-success/': ('logo-cbo-liberated-success.png', 'https://img1.wsimg.com/isteam/ip/487f3578-34ba-45b6-871b-40ab4107d5dc/LS_Logo_Vert_Tag_White_NOT_FINAL%404x.png', 'tile'),
  '/cbo/people-s-theatre-project/': ('logo-cbo-people-s-theatre-project.png', 'https://thepeoplestheatre.org/wp-content/uploads/2025/02/the-peoples-theatre-logo.png', 'tile'),
  '/cbo/queens-jewish-community-council/': ('logo-cbo-queens-jewish-community-council.png', 'https://qjcc.org/wp-content/uploads/2022/03/QJCCTransp2_WHITE.png', 'tile'),
- '/cbo/the-american-museum-of-lesbian-gay-bisexual-transgender-history-cultur/': ('logo-cbo-the-american-museum-of-lesbian-gay-bisexual-transgender-history-cultur.png', 'https://americanlgbtqmuseum.org/wp-content/uploads/2021/03/Screen-Shot-2019-04-19-at-12.47.43-PM.png', 'tile'),
+ '/cbo/the-american-museum-of-lesbian-gay-bisexual-transgender-history-cultur/': ('logo-cbo-the-american-museum-of-lesbian-gay-bisexual-transgender-history-cultur.png', 'https://americanlgbtqmuseum.org/ (the lockup in the page header, drawn in white)', 'tile'),
  '/cbo/united-war-veterans-council/': ('logo-cbo-united-war-veterans-council.png', 'https://www.uwvc.org/logos/uwvc-white.png', 'tile'),
  '/hospital/maimonides-medical-center-1305': ('health-maimonides-medical-center.png', 'https://maimo.org/wp-content/uploads/2022/03/Maimonides-Logo_MMC_Horizontal-CMYK.png', 'tile'),
- '/hospital/maimonides-midwood-community-hospital-1293': ('health-maimonides-midwood-community-hospital.png', 'https://maimo.org/wp-content/uploads/2022/03/MaimonidesHealth_stacked_RBG_WHITE-e1646867383387.png', 'tile'),
+ '/hospital/maimonides-midwood-community-hospital-1293': ('health-maimonides-medical-center.png', 'https://maimo.org/wp-content/uploads/2022/03/Maimonides-Logo_MMC_Horizontal-CMYK.png', 'tile'),
  '/biz/the-biggie-experience-503-atlantic-avenue.html': ('biz-the-biggie-experience.png', 'https://images.squarespace-cdn.com/content/v1/65baad00217f4e681bc58b2a/8c07593d-57e9-4c50-98ca-6ce236ac7467/TBE_LOGO_FINAL.pdf+%281%29.png', 'file'),
  '/biz/boy-luv-girl-147-atlantic-avenue.html': ('biz-boy-luv-girl.png', 'https://images.squarespace-cdn.com/content/v1/61c36446d1ea20119cd78370/f8b88932-61dd-443f-81c2-25ac8386d126/new_logo.png', 'file'),
  '/biz/boy-luv-girl-inc-105-atlantic-ave.html': ('biz-boy-luv-girl.png', 'https://images.squarespace-cdn.com/content/v1/61c36446d1ea20119cd78370/f8b88932-61dd-443f-81c2-25ac8386d126/new_logo.png', 'file'),
  '/biz/the-brazen-head-228-230-atlantic-avenue.html': ('biz-the-brazen-head.png', 'https://static.spotapps.co/web/brazenheadbrooklyn--com/custom/logo.png', 'file'),
  '/supermarket/food-garden-market-740672': ('mkt-food-garden-market.png', 'https://foodgardenmarket.com/wp-content/uploads/2023/12/fgm_logo-2.png', 'file'),
+}
+# the background each of these logos sits on in the copy kept in Drive
+BG = {
+ '/cbo/a-very-special-place/': (59, 132, 187), '/cbo/aid-for-life-international/': (4, 95, 192),
+ '/cbo/queens-jewish-community-council/': (62, 47, 23), '/cbo/united-war-veterans-council/': (30, 61, 105),
+ '/cbo/the-american-museum-of-lesbian-gay-bisexual-transgender-history-cultur/': (79, 190, 180),
+ '/cbo/brooklyn-bridge-manhattan/': (111, 121, 62),
 }
 # links to these websites show the listing's logo too
 WEB = {'thebiggieexperience.com': '/biz/the-biggie-experience-503-atlantic-avenue.html', 'priorityfitnesstraining.com': '/biz-priority-fitness/',
@@ -40,15 +49,16 @@ WEB = {'thebiggieexperience.com': '/biz/the-biggie-experience-503-atlantic-avenu
 CW = CH = 300
 
 
-def tile(src):
+def tile(src, bg_color=None):
     im = Image.open(src).convert('RGBA')
     bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); flat = Image.alpha_composite(bg, im).convert('RGB')
     box = ImageChops.difference(flat, Image.new('RGB', im.size, (255, 255, 255))).convert('L').point(lambda v: 255 if v > 18 else 0).getbbox()
     solid = im.getchannel('A').point(lambda v: 255 if v > 40 else 0); ab = solid.getbbox(); n_solid = solid.histogram()[255]
     navy = bool(ab) and n_solid < 0.9 * im.width * im.height and sum(im.convert('L').histogram(mask=solid)[:200]) < 0.05 * n_solid
+    if bg_color and ab: navy = True
     if navy: im = im.crop(ab)
     elif box and (box[2] - box[0]) * (box[3] - box[1]) > 0.05 * im.width * im.height: im = im.crop(box)
-    c = Image.new('RGB', (CW, CH), (13, 27, 75) if navy else (255, 255, 255))
+    c = Image.new('RGB', (CW, CH), (bg_color or (13, 27, 75)) if navy else (255, 255, 255))
     sc = min((CW - 30) / im.width, (CH - 30) / im.height)
     im = im.resize((max(1, round(im.width * sc)), max(1, round(im.height * sc))), Image.LANCZOS)
     c.paste(im, ((CW - im.width) // 2, (CH - im.height) // 2), im)
@@ -76,7 +86,7 @@ for p in profs:
     if full and web: site[full[0]] = re.sub(r'^https?://(www\.)?', '', web[0]).rstrip('/')
 todo = []   # (name, url, old tile, new tile)
 for u, (fn, src, mode) in LOGOS.items():
-    old = rows[u][2]; new = tile(L + fn)
+    old = rows[u][2]; new = tile(L + fn, BG.get(u))
     todo.append((rows[u][0], u, old, new))
     # the profile's own logo
     p = by_url.get(u.replace('.html', '') if u not in by_url else u) or by_url.get(u)
