@@ -205,7 +205,9 @@ def build(cd):
                 'links': HM.get('links') or [['Board website', L['web']]]}
     if HM.get('live'):
         meetings['live'] = HM['live']
-        for e in sorted((e for e in CAL if e.get('ty') == HM['live']['ty'] and e['d'] >= TODAY), key=lambda e: e['d']):
+        # {'url', 'ty'}: the site's city calendar. {'url', 'board'}: the board's own feed in its borough's calendar file,
+        # read by the page when it opens; the dates entered above stay as what shows if the feed is empty that day.
+        for e in sorted((e for e in CAL if HM['live'].get('ty') and e.get('ty') == HM['live']['ty'] and e['d'] >= TODAY), key=lambda e: e['d']):
             meetings['upcoming'].append([e['d'], e.get('t', ''), e['l'], e.get('loc', ''), 1 if e.get('k') == 'board' else 0])
 
     # ---------- who represents the district ----------
@@ -594,7 +596,7 @@ SHELL = '''<!DOCTYPE html>
 </body>
 </html>
 '''
-VERSION = '5'
+VERSION = '6'
 
 
 def write(cd):

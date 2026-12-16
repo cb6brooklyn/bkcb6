@@ -53,6 +53,14 @@ function live(D){
   var lv=D.meetings.live;if(!lv)return;
   fetch(lv.url,{cache:'no-cache'}).then(function(r){return r.json();}).then(function(c){
     var today=todayISO();
+    if(lv.board){
+      /* the board's own calendar, read into the borough's calendar file every day. Nothing from it that day: the dates on file stay. */
+      var bd=c.boards&&c.boards[lv.board],fe=((bd&&bd.events)||[]).filter(function(e){return e.source==='feed'&&e.date>=today;});
+      if(!fe.length)return;
+      D.meetings.upcoming=fe.map(function(e){return [e.date,e.time||'',e.label,String(e.location||'').replace(/,?\s*(NY|New York),?\s*\d{5}(-\d{4})?$/,''),/\bfull board\b/i.test(e.label)?1:0];});
+      D.meetings.later=[];D.meetings.fed=1;
+      meetings(D);return;
+    }
     var ev=(c.events||[]).filter(function(e){return e.ty===lv.ty&&e.d>=today;}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0;});
     D.meetings.upcoming=ev.map(function(e){return [e.d,e.t||'',e.l,e.loc||'',e.k==='board'?1:0];});
     meetings(D);
@@ -89,13 +97,21 @@ function meetings(D){
   }
   $('home-next').innerHTML=nextCard(true);
   $('mt-next').innerHTML=nextCard(false);
+  /* a calendar that runs a year ahead is listed for this month and the two after it; the rest are counted and linked */
+  var shown=all,more=0;
+  if(M.fed&&all.length>30){
+    var tp=today.split('-'),cy=+tp[0],cm=+tp[1]+3;if(cm>12){cm-=12;cy++;}
+    var cut=cy+'-'+('0'+cm).slice(-2)+'-01';
+    shown=all.filter(function(m){return m[0]<cut;});more=all.length-shown.length;
+  }
   var h='',cur='';
-  all.forEach(function(m){
+  shown.forEach(function(m){
     var p=dparts(m[0]),k=p.mon+' '+p.y;
     if(k!==cur){cur=k;h+='<div class="mo">'+k+'</div>';}
     h+='<div class="row'+(m[4]?' fb':'')+'">'+chip(m)+'<div><div class="t">'+esc(mname(D,m[2]))+'</div><div class="s">'+p.dow+(m[1]?' at '+m[1]:'')+(m[3]?' &middot; '+esc(m[3]):'')+'</div></div></div>';
   });
-  if(all.length&&nx&&M.rule&&!M.later.length)h+='<div class="note">Full Board regular schedule: '+esc(rule(M.rule)).replace(/^The /,'the ')+'.</div>';
+  if(more){var lp=dparts(all[all.length-1][0]);h+='<div class="note"><b>'+more+' more</b>, through '+lp.mon+' '+lp.y+', are on <a href="/gov/'+esc(D.slug)+'.html" style="color:var(--blue);font-weight:700">the full calendar &rsaquo;</a></div>';}
+  if(all.length&&nx&&M.rule&&!M.later.length&&!M.fed)h+='<div class="note">Full Board regular schedule: '+esc(rule(M.rule)).replace(/^The /,'the ')+'.</div>';
   h+='<div class="btns">'+M.links.map(function(l,i){return '<a class="btn'+(i?' alt':'')+'" href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+'</a>';}).join('')+'</div>';
   $('mt-list').innerHTML=h;
   function comm(el,items,title){

@@ -42,6 +42,14 @@ BOROUGHS = ["Manhattan", "Bronx", "Brooklyn", "Queens", "Staten Island"]
 
 
 GUIDE = "data/guide/what-it-does-2026-11-30.md"
+
+# A board whose own site shows its meetings from a public Google Calendar. The probe looks for a feed on the board's
+# site and cannot find these, so they are named here. Manhattan 7's is the calendar on mcb7.org ("MCB7 Public Calendar").
+EXTRA_FEEDS = {
+    ("Manhattan", 7): ("https://calendar.google.com/calendar/ical/"
+                       "2423cfeea1b6a6edeb8dcb3c1b25e7563b8371b026f0707ff433621c1765198e%40group.calendar.google.com"
+                       "/public/basic.ics"),
+}
 FULL_BOARD = re.compile(r"\b(full board|general board|monthly board)\b", re.I)
 
 
@@ -244,10 +252,126 @@ def ics_datetime(raw):
     return d, "%d:%s %s" % (h12, minute, ampm)
 
 
-def fetch_feed(url):
+def parse_ics_full(text):
+    """Every VEVENT with what a repeating meeting needs: UID, RRULE, EXDATE, RECURRENCE-ID, STATUS, each date's zone."""
+    events, cur = [], None
+    for line in unfold(text):
+        if line.startswith("BEGIN:VEVENT"):
+            cur = {"exdate": []}
+            continue
+        if line.startswith("END:VEVENT"):
+            if cur:
+                events.append(cur)
+            cur = None
+            continue
+        if cur is None or ":" not in line:
+            continue
+        name, value = line.split(":", 1)
+        parts = name.split(";")
+        key = parts[0].upper()
+        tzid = next((x.split("=", 1)[1] for x in parts[1:] if x.upper().startswith("TZID=")), None)
+        if key in ("DTSTART", "RECURRENCE-ID"):
+            cur[key.lower()] = (value.strip(), tzid)
+        elif key == "EXDATE":
+            cur["exdate"] += [(v.strip(), tzid) for v in value.split(",") if v.strip()]
+        elif key in ("UID", "RRULE", "STATUS"):
+            cur[key.lower()] = value.strip()
+        elif key in ("SUMMARY", "LOCATION", "URL"):
+            cur[key.lower()] = unescape(value)
+    return events
+
+
+def local_start(raw, tzid, zone):
+    """(New York date-time, all day?) for an iCalendar date or date-time, whatever zone it was written in."""
+    from zoneinfo import ZoneInfo
+    m = re.match(r"(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$", raw)
+    if not m:
+        return None, False
+    y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    if m.group(4) is None:
+        return datetime(y, mo, d, tzinfo=zone), True
+    if m.group(7):
+        src = timezone.utc
+    else:
+        try:
+            src = ZoneInfo(tzid) if tzid else zone
+        except Exception:
+            src = zone
+    return datetime(y, mo, d, int(m.group(4)), int(m.group(5)), tzinfo=src).astimezone(zone), False
+
+
+def expand_recurring(text, start, end):
+    """A Google Calendar feed as one row per meeting from start up to end (dates), in New York time.
+
+    Google lists a repeating meeting once, with a rule. Each date that was edited or moved is a second entry that
+    stands in for that one date, and a date taken off the series is listed as an exception. Reading only each
+    entry's own start date misses every meeting that comes from a rule and keeps a date that has been moved, so
+    the rule is carried out here. Rows come back in the shape parse_ics gives.
+    """
+    from zoneinfo import ZoneInfo
+    from dateutil.rrule import rrulestr
+    zone = ZoneInfo("America/New_York")
+    lo = datetime(start.year, start.month, start.day)
+    hi = datetime(end.year, end.month, end.day)
+    evs = parse_ics_full(text)
+    moved = set()       # (uid, original start) for every date that has an entry of its own
+    for e in evs:
+        if e.get("recurrence-id") and e.get("uid"):
+            rid, _ = local_start(e["recurrence-id"][0], e["recurrence-id"][1], zone)
+            if rid:
+                moved.add((e["uid"], rid.replace(tzinfo=None)))
+    out = []
+
+    def add(e, when, allday):
+        if e.get("status", "").upper() == "CANCELLED" or not (lo <= when < hi):
+            return
+        row = {"dtstart": when.strftime("%Y%m%d") if allday else when.strftime("%Y%m%dT%H%M%S"), "allday": allday}
+        if e.get("summary"):
+            # "Parks Committee **New Date**" reads as "Parks Committee (new date)"
+            row["summary"] = re.sub(r"\s*\*\*\s*(.+?)\s*\*\*", lambda m: " (%s)" % m.group(1).lower(), e["summary"]).strip()
+        if e.get("location"):
+            # the street address without the city, state, ZIP and country the calendar adds
+            row["location"] = re.sub(r"(,\s*New York)?(,\s*NY)?(\s+\d{5}(-\d{4})?)?(,\s*(USA|United States))?$", "", e["location"]).strip()
+        if e.get("url"):
+            row["url"] = e["url"]
+        out.append(row)
+
+    for e in evs:
+        if not e.get("dtstart"):
+            continue
+        first, allday = local_start(e["dtstart"][0], e["dtstart"][1], zone)
+        if not first:
+            continue
+        first = first.replace(tzinfo=None)      # New York clock time: a 6:30 PM meeting stays at 6:30 PM across the clock change
+        if e.get("rrule") and not e.get("recurrence-id"):
+            rule = e["rrule"]
+            m = re.search(r"UNTIL=(\d{8}T\d{6}Z?|\d{8})", rule)
+            if m:
+                until, day_only = local_start(m.group(1), None, zone)
+                until = until.replace(tzinfo=None)
+                rule = rule.replace(m.group(0), "UNTIL=" + (until.strftime("%Y%m%d") + "T235959" if day_only else until.strftime("%Y%m%dT%H%M%S")))
+            skip = set()
+            for raw, tz in e["exdate"]:
+                x, _ = local_start(raw, tz, zone)
+                if x:
+                    skip.add(x.replace(tzinfo=None))
+            for occ in rrulestr(rule, dtstart=first).between(lo, hi, inc=True):
+                if occ in skip or (e.get("uid"), occ) in moved:
+                    continue
+                add(e, occ, allday)
+        else:
+            add(e, first, allday)
+    out.sort(key=lambda r: r["dtstart"])
+    return out
+
+
+def fetch_feed(url, start=None, end=None):
     try:
         r = requests.get(url, headers=UA, timeout=TIMEOUT)
         r.raise_for_status()
+        if "calendar.google.com" in url:
+            # all of it or none of it: if the rules cannot be carried out, the board is left without a feed for the day
+            return expand_recurring(r.text, start, end)
         return parse_ics(r.text)
     except Exception as exc:
         print("  feed failed (%s): %s" % (type(exc).__name__, url))
@@ -274,6 +398,8 @@ def main():
                  for b in probe["boards"] if b.get("feed")}
     else:
         print("note: probe.json absent, standing schedules only")
+    for key, url in EXTRA_FEEDS.items():
+        feeds.setdefault(key, url)
 
     today = datetime.now(timezone.utc).date()
     horizon = date(today.year + 1, today.month, 1)
@@ -300,7 +426,7 @@ def build_borough(borough, boards, feeds, today, horizon, guide):
         feed_url = feeds.get((borough, cb))
         feed_months = set()
         if feed_url:
-            for ev in fetch_feed(feed_url):
+            for ev in fetch_feed(feed_url, today, horizon):
                 d, tm = ics_datetime(ev.get("dtstart", ""))
                 if not d or d < today or d >= horizon:
                     continue
