@@ -1,72 +1,57 @@
-/* A community board's profile page (/cb-xx-n.html), laid out like the Old Stone House profile with the 311 district
-   page's cards: one name band with the board's banner, the short description, where it is (the district map and who
-   represents it), what is coming up, the board's own details, the district by the numbers, where to go next, and then
-   every data section the page already had, each as one titled card that opens when tapped.
-   Nothing the page had is dropped: the sections are moved, not removed. Loaded by profile-tiles.js on board pages. */
+/* A community board's profile page (/cb-xx-n.html), laid out like the app.
+   The look and the parts are the board front door's (assets/boardfront/front.css and front.js): the board's banner,
+   the Apple map card with Address / Street and cross street, the key above the map and the layer pills under it,
+   the next-meeting card, logo rows for who represents the district, number tiles, tool tiles, and a tab bar at the
+   foot of the screen. Five short screens instead of one long page:
+     Home        the map, the next Full Board meeting, the description, every tool for the district
+     Board       where the board is, who chairs and manages it, what a board does
+     Represents  everyone who represents the district, local first
+     Numbers     the district in numbers
+     Data        every data section the page already had, one card each, closed until tapped
+   Nothing the page had is dropped: the sections are moved into cards, not rebuilt.
+   Loaded by profile-tiles.js on board pages. The scoped styles are built by scripts/board_profile_css.py. */
 (function () {
   'use strict';
   var m = /^\/cb-(mn|bx|bk|qn|si)-(\d+)\.html$/.exec(location.pathname);
   var pw = document.querySelector('.page-wrap');
   if (!m || !pw || window.__boardProfile) return;
   window.__boardProfile = 1;
-  var B = { mn: ['Manhattan', 1, 'manhattan-cbs', 'mncb', '#0c549c', '#0c306c'], bx: ['Bronx', 2, 'bronx-cbs', 'bxcb', '#3054a8', '#f06c0c'], bk: ['Brooklyn', 3, 'brooklyn-cbs', 'bkcb', '#003060', '#f2c94c'],
-    qn: ['Queens', 4, 'queens-cbs', 'qncb', '#8a7440', '#b85040'], si: ['Staten Island', 5, 'staten-island-cbs', 'sicb', '#486c60', '#a6c4b8'] }[m[1]];
-  var num = +m[2], cd = String(B[1] * 100 + num), code = m[1].toUpperCase() + 'CB' + num;
-  // each borough in the colors of its seal; BKCB6 in its own navy and orange
-  var C0 = cd === '306' ? '#0d1b4b' : B[4], C1 = cd === '306' ? '#f47920' : B[5];
+  var V = '2';
+  var B = { mn: ['Manhattan', 1, 'manhattan-cbs', 'mncb'], bx: ['Bronx', 2, 'bronx-cbs', 'bxcb'], bk: ['Brooklyn', 3, 'brooklyn-cbs', 'bkcb'], qn: ['Queens', 4, 'queens-cbs', 'qncb'], si: ['Staten Island', 5, 'staten-island-cbs', 'sicb'] }[m[1]];
+  var num = +m[2], cd = String(B[1] * 100 + num), code = m[1].toUpperCase() + 'CB' + num, slug = m[1] + 'cb' + num;
   var tiles = document.querySelector('[data-profile-tiles]');
   function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function clean(s) { return String(s || '').replace(/[\u2190-\u21FF\u25A0-\u25FF\u2600-\u27BF\u21EA\uFE0F\u200D]|[\uD83C-\uD83E][\uDC00-\uDFFF]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function clean(s) { return String(s || '').replace(/[\u2190-\u21FF\u25A0-\u25FF\u2600-\u27BF\uFE0F\u200D]|[\uD83C-\uD83E][\uDC00-\uDFFF]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function J(u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
   function fmt(n) { return Number(n).toLocaleString('en-US'); }
-  function path(h) { try { return new URL(h, location.href).pathname.replace(/\/index\.html$/, '/') + new URL(h, location.href).search; } catch (e) { return h; } }
+  function path(h) { try { var u = new URL(h, location.href); return u.pathname.replace(/\/index\.html$/, '/') + u.search; } catch (e) { return h; } }
+  var $ = function (id) { return document.getElementById(id); };
 
   // ---------- the look ----------
+  function add(tag, attrs) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); document.head.appendChild(e); return e; }
+  add('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800;900&display=swap' });
+  var sheet = add('link', { rel: 'stylesheet', href: '/assets/boardfront/profile.css?v=' + V });
   var st = document.createElement('style');
   st.textContent =
-    'body{background:#f8f7f4!important}' +
-    '.page-wrap{max-width:860px!important;width:100%!important;margin:0 auto!important;padding:0!important;background:#fff!important;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;box-sizing:border-box!important;visibility:visible!important}' +
-    '#bp{font-family:"DM Sans",-apple-system,system-ui,sans-serif;color:#0d1b4b;text-align:left}#bp *{box-sizing:border-box}' +
-    '#bp .bp-head{background:' + C0 + ';color:#fff;padding:20px 18px 22px;display:flex;gap:16px;align-items:center;border-bottom:5px solid ' + C1 + '}' +
-    '#bp .bp-mark{flex:none;width:132px;height:66px;border-radius:10px;background:#fff;overflow:hidden;display:block}#bp .bp-mark img{width:100%;height:100%;object-fit:contain;display:block}' +
-    '#bp .bp-crumb{font-family:"DM Mono",monospace;font-size:.62rem;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.7)}#bp .bp-crumb a{color:#fff;text-decoration:none}#bp .bp-crumb img.ll{display:none}' +
-    '#bp h1{font-size:clamp(1.45rem,4.4vw,2rem);line-height:1.12;font-weight:900;margin:5px 0 0;color:#fff;letter-spacing:-.01em;text-wrap:balance}' +
-    '#bp .bp-seat{font-family:"DM Mono",monospace;font-size:.75rem;color:rgba(255,255,255,.82);margin-top:6px;line-height:1.5}' +
-    '@media(max-width:520px){#bp .bp-head{flex-direction:column;align-items:flex-start;gap:12px}#bp .bp-mark{width:112px;height:56px}}' +
-    '#bp .bp-sec{padding:16px 18px;border-top:1px solid #e5e2db}#bp .bp-head+.bp-sec{border-top:0}' +
-    '#bp .bp-h{font-family:"DM Mono",monospace;font-size:.63rem;text-transform:uppercase;letter-spacing:.11em;color:#6b6760;font-weight:500;margin:0 0 9px}' +
-    '#bp .bp-h2{margin-top:16px}' +
-    '#bp .bp-card{border:1px solid #e5e2db;border-radius:11px;padding:14px 15px;background:#fff}' +
-    '#bp .bp-bio{border:0;border-left:4px solid #f47920;border-radius:0 11px 11px 0;background:#f8f7f4;padding:14px 16px}#bp .bp-bio p{font-size:.92rem;color:#1f2937;line-height:1.65;margin:0}#bp .bp-bio p+p{margin-top:9px}#bp .bp-bio p{font-family:inherit!important;font-size:.92rem!important;line-height:1.65!important;margin-bottom:0!important}' +
-    '#bp .bp-kv{list-style:none;margin:0;padding:0}#bp .bp-kv li{display:flex;gap:10px;padding:10px 0;border-top:1px solid #eceae4;font-size:.9rem;line-height:1.5}#bp .bp-kv li:first-child{border-top:0;padding-top:0}#bp .bp-kv li:last-child{padding-bottom:0}' +
-    '#bp .bp-kv .k{flex:none;width:96px;font-family:"DM Mono",monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.09em;color:#6b6760;font-weight:700;padding-top:4px}#bp .bp-kv .v{flex:1;min-width:0;color:#0d1b4b;font-weight:600}' +
-    '#bp .bp-kv li.wide{display:block}#bp .bp-kv li.wide .k{display:block;width:auto;padding:0 0 3px}#bp .bp-kv li.wide .v{display:block;font-weight:400;color:#1f2937}' +
-    '#bp .bp-kv .v a{color:#0d1b4b;font-weight:700;text-decoration:underline;text-underline-offset:2px;text-decoration-color:#f47920;text-decoration-thickness:2px}' +
-    '#bp .bp-ev{background:' + C0 + ';color:#fff;border-radius:12px;padding:15px 16px;box-shadow:0 3px 14px rgba(13,27,75,.18)}' +
-    '#bp .bp-evk{font-family:"DM Mono",monospace;font-size:.57rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.75);margin-bottom:6px}' +
-    '#bp .bp-evt{font-size:1.3rem;font-weight:900;line-height:1.2}#bp .bp-evl{font-size:.86rem;line-height:1.5;margin-top:4px;color:rgba(255,255,255,.95)}' +
-    '#bp .bp-evm{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid rgba(255,255,255,.25)}#bp .bp-evm li{font-size:.86rem;line-height:1.65;color:#fff}#bp .bp-evm li.t{font-family:"DM Mono",monospace;font-size:.57rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.75);font-weight:700;margin-bottom:2px}' +
-    '#bp .bp-evn{font-size:.76rem;line-height:1.45;color:rgba(255,255,255,.8);margin-top:10px}' +
-    '#bp .bp-evb{display:inline-block;margin-top:12px;font-family:"DM Mono",monospace;font-size:.72rem;font-weight:500;color:#fff;text-decoration:none;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;padding:7px 14px}' +
-    '#bp .bp-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:7px}#bp .bp-chip{display:flex;align-items:center;gap:9px;text-decoration:none;border:1.5px solid #e5e2db;border-radius:11px;padding:7px 9px 7px 7px;background:#fff;color:#0d1b4b;min-width:0}' +
-    '#bp .bp-chip img.ll{width:40px;height:40px;margin:0;border-radius:7px;flex:none;vertical-align:0;object-fit:contain}#bp .bp-chip span{display:block;min-width:0}#bp .bp-chip b{display:block;font-size:.82rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}#bp .bp-chip i{display:block;font-style:normal;font-size:.68rem;color:#6b6760;line-height:1.3;margin-top:2px}' +
-    '@media(min-width:700px){#bp .bp-chips{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}' +
-    '#bp .bp-link{display:inline-block;margin-top:9px;font-size:.8rem;font-weight:800;color:#0d1b4b;text-decoration:none;border-bottom:2px solid #f47920}' +
-    '#bp details.bp-more{margin-top:8px}#bp details.bp-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:800;color:#0d1b4b;border:1.5px solid #0d1b4b;border-radius:8px;padding:8px 12px}#bp details.bp-more>summary::-webkit-details-marker{display:none}#bp details.bp-more[open]>summary{margin-bottom:8px}#bp details.bp-more>summary .arr{font-size:.62rem;transition:transform .15s}#bp details.bp-more[open]>summary .arr{transform:rotate(180deg)}' +
-    '#bp .bp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}#bp .bp-stat{border:1px solid #e5e2db;border-radius:9px;padding:11px 12px;background:#fff}#bp .bp-stat .sv{font-size:1.3rem;font-weight:900;color:#0d1b4b;line-height:1.1}#bp .bp-stat .sl{font-size:.72rem;color:#6b6760;line-height:1.4;margin-top:3px}' +
-    '#bp .bp-btns{display:flex;flex-wrap:wrap;gap:8px}#bp .bp-btn{font-size:.82rem;font-weight:800;text-decoration:none;padding:10px 14px;border-radius:8px;border:1.5px solid #0d1b4b;color:#0d1b4b;background:#fff;display:inline-flex;align-items:center}#bp .bp-btn.hot{background:#f47920;border-color:#f47920;color:#fff}' +
-    '#bp #bp-map>*{margin:0!important;border-radius:11px!important;box-shadow:none!important;border:1px solid #e5e2db!important;max-width:100%!important}' +
-    // the data cards: one plain white card per section, the same whether the page built it as a fold-out or not
-    '#bp-data{padding:16px 18px 84px;background:#f8f7f4;border-top:1px solid #e5e2db}' +
-    '#bp-data .bp-c{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;margin:0 0 10px!important;padding:0!important;border:1px solid #e5e2db!important;border-radius:14px!important;background:#fff!important;overflow:hidden!important;box-shadow:none!important}' +
-    '#bp-data .bp-c>.drop-toggle,#bp-data .bp-c>summary{width:100%!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:15px 16px!important;margin:0!important;background:#fff!important;border:0!important;border-radius:0!important;text-align:left!important;cursor:pointer!important;font-family:"DM Sans",sans-serif!important;color:#0d1b4b!important;list-style:none!important;min-height:0!important}' +
+    'body{background:#f4f6f9!important;padding-bottom:calc(78px + env(safe-area-inset-bottom))!important}' +
+    '.page-wrap{max-width:none!important;width:100%!important;margin:0!important;padding:0!important;background:#f4f6f9!important;border:0!important;box-sizing:border-box!important;visibility:visible!important}' +
+    '#bp{font-family:"DM Sans",-apple-system,BlinkMacSystemFont,sans-serif;color:#12233f;text-align:left}#bp.wait{visibility:hidden}' +
+    '#bpa .about p{font-size:.93rem;line-height:1.6;color:#12233f;margin-top:8px}#bpa .about p:first-child{margin-top:0}#bpa .about a{color:var(--blue);font-weight:700}' +
+    '#bpa .what .eyebrow{margin-top:14px}#bpa .what .eyebrow:first-child{margin-top:0}#bpa .what p{font-size:.93rem;line-height:1.55;margin-top:5px}' +
+    '#bpa .fbline a,#bpa .src a{color:var(--blue);font-weight:700}' +
+    '#bpa .sharerow{display:flex;justify-content:center;padding:4px 0 6px}' +
+    '#bpa .embed-fab{position:static!important;box-shadow:none!important;background:#fff!important;color:var(--blue)!important;border:1.5px solid var(--blue)!important;border-radius:999px!important;font:700 .9rem "DM Sans",sans-serif!important;padding:9px 16px!important;z-index:auto!important}' +
+    '#bpa .dsub{font-size:.86rem;color:var(--muted);margin:-6px 4px 12px;line-height:1.4}' +
+    // the data cards: the app's fold, one per section, the same whether the page built it as a fold-out or not
+    '#bp-data,#bp-rest{max-width:760px;margin:0 auto;padding:0 12px;display:none;box-sizing:border-box}#bp.t-data #bp-data,#bp.t-home #bp-rest{display:block}#bp-rest>*{max-width:100%!important}' +
+    '#bp-data .bp-c{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;margin:0 0 10px!important;padding:0!important;border:1px solid #dfe4ec!important;border-radius:16px!important;background:#fff!important;overflow:hidden!important;box-shadow:none!important;box-sizing:border-box!important}' +
+    '#bp-data .bp-c>.drop-toggle,#bp-data .bp-c>summary{width:100%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:14px 16px!important;margin:0!important;background:#fff!important;border:0!important;border-radius:0!important;text-align:left!important;cursor:pointer!important;font-family:"DM Sans",sans-serif!important;list-style:none!important;min-height:0!important}' +
     '#bp-data .bp-c>summary::-webkit-details-marker{display:none}' +
-    '#bp-data .bp-ct{display:block;min-width:0;flex:1}#bp-data .bp-ct b{display:block;font-size:1rem;font-weight:800;line-height:1.25;color:#0d1b4b}#bp-data .bp-ct i{display:block;font-style:normal;font-family:"DM Mono",monospace;font-size:.6rem;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:#6b6760;line-height:1.45;margin-top:4px}' +
-    '#bp-data .bp-arr{flex:none!important;font-size:.7rem!important;color:#6b6760!important;transition:transform .15s!important;transform:none}#bp-data .bp-c[open]>summary .bp-arr,#bp-data .bp-c>.drop-toggle.open .bp-arr{transform:rotate(180deg)!important}' +
-    '#bp-data .bp-c>.drop-body{border:0!important;border-top:1px solid #e5e2db!important;border-radius:0!important;margin:0!important}' +
-    '#bp-data .bp-c>.bp-in{border-top:1px solid #e5e2db;margin:0!important;max-width:100%!important;width:100%!important;border-radius:0!important;box-shadow:none!important;padding:12px 12px 14px!important}' +
+    '#bp-data .bp-ct{display:block;min-width:0;flex:1}#bp-data .bp-ct b{display:block;font-size:.98rem;font-weight:800;line-height:1.25;color:var(--bp-deep,#0c306c)}#bp-data .bp-ct i{display:block;font-style:normal;font-size:.8rem;font-weight:400;color:#5b6675;line-height:1.35;margin-top:2px}' +
+    '#bp-data .bp-arr{flex:none!important;font-size:.72rem!important;color:var(--bp-blue,#0c549c)!important;transition:transform .15s!important;transform:none}#bp-data .bp-c[open]>summary .bp-arr,#bp-data .bp-c>.drop-toggle.open .bp-arr{transform:rotate(180deg)!important}' +
+    '#bp-data .bp-c>.drop-body{border:0!important;border-top:1px solid #eef1f5!important;border-radius:0!important;margin:0!important}' +
+    '#bp-data .bp-c>.bp-in{border-top:1px solid #eef1f5;margin:0!important;max-width:100%!important;width:100%!important;border-radius:0!important;box-shadow:none!important;padding:12px 12px 14px!important;box-sizing:border-box!important}' +
     '#bp-data .bp-c>.bp-in.bp-flush{padding:0!important}' +
-    '#bp-rest>*{max-width:100%!important}' +
     '.page-wrap>.cb-hero,.page-wrap>a.back-btn,.page-wrap>[data-profile-tiles],.page-wrap>.pbrief,#glance{display:none!important}';
   document.head.appendChild(st);
 
@@ -77,65 +62,72 @@
     var a = v.querySelector('a'); meta[l.textContent.trim().toLowerCase()] = { t: clean(v.textContent), h: a ? a.getAttribute('href') : '' };
   });
   var name = hero && hero.querySelector('h2') ? hero.querySelector('h2').textContent.trim() : B[0] + ' Community Board ' + num;
+  // a signed introduction on the page (BKCB6's) is the description; the generated one then stays as its own card
   var about = [], signed = null;
   Array.prototype.forEach.call(pw.children, function (n) { if (!signed && n.tagName === 'DIV' && !n.id && !n.className && !n.querySelector('h2, h3, iframe, button') && n.querySelectorAll(':scope > p').length > 1 && n.querySelector('a[href^="mailto:"]')) signed = n; });
   Array.prototype.forEach.call(signed ? signed.querySelectorAll(':scope > p') : document.querySelectorAll('#sec-description .cd-description p'), function (p) { if (p.textContent.trim()) about.push(p.innerHTML); });
-  // the old banner, title strip and trail above the page say the board's name three times over; the name band replaces them
+  // the old banner, title strip and trail above the page say the board's name three times over; the banner replaces them
   var oldHead = document.querySelector('.hdr-banner-wrap'); oldHead = oldHead && (oldHead.closest('header') || oldHead);
   var trail = document.querySelector('body > .breadcrumb'), boroLink = trail && trail.querySelectorAll('a')[1];
   if (oldHead) oldHead.style.display = 'none';
   if (trail) trail.style.display = 'none';
   var boroHref = boroLink ? boroLink.getAttribute('href') : '';
 
-  var root = document.createElement('div'); root.id = 'bp';
+  // ---------- the shell: the front door's own markup ----------
+  var ICON = {
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    board: '<circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.9 2 6.5 5.6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.6.1 4.2 1.8 4.7 4.5"/>',
+    reps: '<path d="M3 21h18M5 21V10M9.5 21V10M14.5 21V10M19 21V10M2.5 10h19L12 3z"/>',
+    numbers: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+    data: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>'
+  };
+  var TABS = [['home', 'Home'], ['board', 'Board'], ['reps', 'Represents'], ['numbers', 'Numbers'], ['data', 'Data']];
+  var root = document.createElement('div'); root.id = 'bp'; root.className = 'wait t-home';
   root.innerHTML =
-    '<div class="bp-head"><span class="bp-mark"><img src="/banners/banner-' + m[1] + '-' + num + '.png" alt=""></span><div style="min-width:0">' +
-      '<div class="bp-crumb"><a href="/">bkcb6.app</a> &middot; ' + (boroHref ? '<a href="' + esc(boroHref) + '">' + esc(B[0]) + '</a>' : esc(B[0])) + ' &middot; Community board</div>' +
-      '<h1>' + esc(name) + '</h1><div class="bp-seat" id="bp-seat"></div></div></div>' +
-    (about.length ? '<div class="bp-sec"><div class="bp-bio">' + about.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div></div>' : '') +
-    '<div class="bp-sec"><h2 class="bp-h">Where it is</h2><div id="bp-map"></div><div id="bp-reps" hidden><h2 class="bp-h bp-h2">Who represents it</h2><div id="bp-who"></div></div></div>' +
-    '<div class="bp-sec" id="bp-up" hidden><h2 class="bp-h">Coming up at ' + esc(code) + '</h2><div id="bp-ev"></div></div>' +
-    '<div class="bp-sec"><h2 class="bp-h">The board</h2><div class="bp-card"><ul class="bp-kv" id="bp-kv"></ul></div></div>' +
-    '<div class="bp-sec" id="bp-num" hidden><h2 class="bp-h">By the numbers</h2><div class="bp-stats" id="bp-stats"></div></div>' +
-    '<div class="bp-sec"><h2 class="bp-h">Go on</h2><div class="bp-btns" id="bp-go"></div></div>' +
-    '<div id="bp-data"><h2 class="bp-h" style="margin-bottom:11px">The district in detail</h2></div><div id="bp-rest"></div>';
+    '<div id="bpa" data-nologo>' +
+    '<header class="hd"><h1 class="sr">' + esc(name) + '</h1><img src="/banners/banner-' + m[1] + '-' + num + '.png" width="540" height="270" alt="' + esc(name) + '"><p id="bp-hoods"></p></header>' +
+    '<div class="bpmain">' +
+    '<section class="view on" id="bpv-home">' +
+      '<div class="card"><div class="top">' +
+        '<div class="seg"><button id="bpf-m-addr" class="on" type="button">Address</button><button id="bpf-m-corner" type="button">Street and cross street</button></div>' +
+        '<div id="bpf-addr-wrap"><div class="box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12233f" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>' +
+          '<input id="bpf-q" type="search" placeholder="Address" autocomplete="off" aria-label="Address"></div><div class="drop"><ul id="bpf-ac"></ul></div></div>' +
+        '<div id="bpf-corner-wrap" class="corner"><select id="bpf-st" aria-label="Street"><option value="">Street</option></select><select id="bpf-cx" aria-label="Cross street"><option value="">Cross street</option></select><button id="bpf-go" type="button">Go</button></div>' +
+        '<div class="eyebrow" style="margin-top:12px">Key</div><div class="key" id="bpf-key"></div></div>' +
+        '<div id="bpf-res" class="result"></div><div id="bpf-map"></div><div class="foot"><div class="pills" id="bpf-pills"></div></div></div>' +
+      '<div class="card" id="bp-next" hidden></div>' +
+      (about.length ? '<div class="card pad about">' + (signed ? '' : '<div class="eyebrow">About the district</div>') + about.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>' : '') +
+      '<div id="bpf-groups"></div><div class="sharerow" id="bp-share"></div>' +
+    '</section>' +
+    '<section class="view" id="bpv-board"><h2 class="vt">The board</h2><div class="card" id="bp-bcard"></div><div class="card" id="bp-people"></div><div class="card pad what" id="bp-what" hidden></div></section>' +
+    '<section class="view" id="bpv-reps"><h2 class="vt">Who represents ' + esc(code) + '</h2><div id="bpf-rp"></div></section>' +
+    '<section class="view" id="bpv-numbers"><h2 class="vt">' + esc(code) + ' in numbers</h2><div id="bpf-nums"></div><div id="bp-homes"></div></section>' +
+    '<section class="view" id="bpv-data"><h2 class="vt">' + esc(code) + ' in detail</h2><p class="dsub">Every map, chart and record for the district. Tap one to open it.</p></section>' +
+    '</div>' +
+    '<nav class="tabs" aria-label="Sections"><div>' + TABS.map(function (t, i) { return '<button type="button" data-v="' + t[0] + '"' + (i ? '' : ' class="on"') + '><svg viewBox="0 0 24 24">' + ICON[t[0]] + '</svg>' + t[1] + '</button>'; }).join('') + '</div></nav>' +
+    '</div><div id="bp-data"></div><div id="bp-rest"></div>';
   pw.insertBefore(root, pw.firstChild);
-  var $ = function (id) { return document.getElementById(id); };
 
-  // ---------- the board's own details ----------
-  var web = meta.website && meta.website.h;
-  function kv(g, b) {
-    var rows = [];
-    if (g['What it does']) rows.push(['What it does', esc(g['What it does']), 1]);
-    if (g['You may need to know this if']) rows.push(['You may need to know this if', esc(g['You may need to know this if']), 1]);
-    rows.push(['Full Board', esc(g['Full board meets'] || '')]);
-    rows.push(['Chair', esc((meta.chairperson || {}).t || (b && b.chair) || '')]);
-    rows.push(['District manager', esc((meta['district manager'] || {}).t || (b && b.dm) || '')]);
-    rows.push(['Office', esc((b && b.office) || '')]);
-    if (web) rows.push(['Website', '<a href="' + esc(web) + '" target="_blank" rel="noopener" data-ll="1">' + esc(web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')) + ' &#8599;</a>']);
-    $('bp-kv').innerHTML = rows.filter(function (r) { return r[1]; }).map(function (r) { return '<li' + (r[2] ? ' class="wide"' : '') + '><span class="k">' + esc(r[0]) + '</span><span class="v">' + r[1] + '</span></li>'; }).join('');
+  // ---------- the tab bar ----------
+  var VIEWS = TABS.map(function (t) { return t[0]; }), theMap = null, mapData = null;
+  function drawMap() {
+    if (theMap || !mapData || !window.BoardFront || !window.L || !$('bpv-home').classList.contains('on')) return;
+    try { window.BoardFront.prefix('bpf-'); theMap = window.BoardFront.mapcard(mapData); } catch (e) { if (window.console) console.error(e); }
   }
-  kv({}, null);
-
-  // ---------- where it is: the district map the page already draws ----------
-  var map = pw.querySelector(':scope > #sec-map');
-  if (map) {
-    $('bp-map').appendChild(map);
-    var bar = map.firstElementChild, bh = bar && bar.tagName === 'DIV' && bar.children.length <= 2 ? bar.querySelector('h3') : null, full = bh ? bar.querySelector(':scope > a[href]') : null;
-    if (bh && bar.querySelector('p')) bh.style.display = 'none';   // the bar also explains the map: only its title, which repeats the board's name, goes
-    else if (full) { bar.style.display = 'none'; var fl = document.createElement('a'); fl.className = 'bp-link'; fl.href = full.getAttribute('href'); fl.textContent = 'Open the full map'; fl.setAttribute('data-ll', '1'); $('bp-map').appendChild(fl); }
+  function show(v, push) {
+    if (VIEWS.indexOf(v) < 0) v = 'home';
+    VIEWS.forEach(function (x) { $('bpv-' + x).classList.toggle('on', x === v); });
+    root.className = root.className.replace(/\bt-\w+/, 't-' + v);
+    Array.prototype.forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+    if (push) { try { history.replaceState(null, '', v === 'home' ? location.pathname + location.search : '#' + v); } catch (e) {} window.scrollTo(0, 0); }
+    if (v === 'home') { if (theMap) setTimeout(function () { theMap.invalidateSize(); }, 60); else drawMap(); }
   }
-
-  // ---------- go on ----------
-  var go = [], goSeen = {};
-  function addGo(label, href, out) { var k = path(href); if (!href || goSeen[k] || goSeen[label]) return; goSeen[k] = goSeen[label] = 1; go.push([label, href, out]); }
-  if (tiles) [['data-elections', 'Election results'], ['data-parks', 'Parks and activities'], ['data-zoning', 'Land use, zoning and housing']].forEach(function (x) { addGo(x[1], tiles.getAttribute(x[0])); });
-  addGo('311 reports', '/311-district.html?cd=' + m[1] + '-' + num);
-  function drawGo() { $('bp-go').innerHTML = go.map(function (x, i) { return '<a class="bp-btn' + (i ? '' : ' hot') + '" href="' + esc(x[1]) + '"' + (x[2] ? ' target="_blank" rel="noopener"' : '') + ' data-ll="1">' + esc(x[0]) + (x[2] ? ' &#8599;' : '') + '</a>'; }).join(''); }
+  Array.prototype.forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-v'), true); }); });
 
   // ---------- every data section the page already has, one card each ----------
   // title and the line under it, by section; a section not listed keeps its own heading
   var T = {
+    'sec-map': ['District map, every layer', 'Overlapping districts, transit, parks and libraries'],
     'sec-description': ['About this district', ''],
     'tools': [code + ' maps and tools', 'Calendar, budget, maps, 311, permits and parks'],
     'crash': ['Traffic crashes', 'Deaths and injuries on this district\u2019s streets'],
@@ -143,7 +135,7 @@
     'sec-parks-map': ['Parks and activities map', 'Courts, fields, pools, playgrounds and dog runs'],
     'sec-rent-map-boro': [B[0] + ' median rent by board', 'Where this district ranks in the borough'],
     'sec-rent-map': ['New York City median rent by board', 'Where this district ranks in the city'],
-    'sec-atlas': ['The district in numbers', 'People, households, income and housing'],
+    'sec-atlas': ['Census atlas', 'People, households, income and housing, mapped'],
     'sec-homes': ['Homes and historic districts', 'Built, lost and being built, year by year'],
     'sec-registration': ['Voter registration by party', 'Every election district, searchable by address'],
     'sec-rephistory': ['Who represented ' + code + ', on any date', 'Pick a date to see who held each seat'],
@@ -159,8 +151,10 @@
     'sec-elected': ['District representatives', 'Council, Assembly, State Senate and Congress, district by district'],
     'leg-overlap-map': ['Legislative overlap map', 'Every elected official\u2019s district that overlaps this one']
   };
-  var LINKS = { 'sec-transportmap': 'Transportation map', 'transportmap': 'Transportation map', 'crashes': 'Crash Count', 'sec-crashes': 'Crash Count' };   // sections that are one link: a button under Go on
-  var data = $('bp-data'), rest = $('bp-rest');
+  var LINKS = { 'sec-transportmap': ['Transportation map', 'Speed limits, bikes, buses, subway and trucks on one map'], 'transportmap': ['Transportation map', 'Speed limits, bikes, buses, subway and trucks on one map'],
+    'crashes': ['Crash Count', 'Deaths and injuries from crashes, day by day'], 'sec-crashes': ['Crash Count', 'Deaths and injuries from crashes, day by day'] };   // sections that are one link: a tile on Home
+  var data = $('bp-data'), rest = $('bp-rest'), extra = [];
+  function addTile(label, sub, href) { if (href) extra.push([label, sub, href]); }
   function headHTML(t, cap) { return '<span class="bp-ct"><b>' + esc(t) + '</b>' + (cap ? '<i>' + esc(cap) + '</i>' : '') + '</span><span class="bp-arr">&#9660;</span>'; }
   // A frame inside a closed card would load at no size, and a map in it would open on the whole East Coast:
   // each frame waits for its card to open, and the outside parts (Crash Count, New Yorkers for Parks) open with it.
@@ -219,22 +213,22 @@
     return out;
   }
   var all = gather(pw).concat(Array.prototype.filter.call(document.body.children, function (n) { return n !== pw && (n.classList.contains('drop-section') || /^sec-/.test(n.id)); }));
-  var late = [];
+  var late = [], fab = document.querySelector('.embed-fab');
   all.forEach(function (n) {
-    if (n === root || n === hero || n === tiles || /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(n.tagName)) return;
-    if (n.id === 'embedModal' || n.id === 'share-modal' || n.classList.contains('embed-modal-bg') || n.classList.contains('embed-fab') || n.classList.contains('pbrief')) return;
-    var pos = getComputedStyle(n).position; if (pos === 'fixed') return;
-    if (n === signed) { n.style.display = 'none'; return; }                    // its words are the description at the top
+    if (n === root || n === hero || n === tiles || n === fab || /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(n.tagName)) return;
+    if (n.id === 'embedModal' || n.id === 'share-modal' || n.classList.contains('embed-modal-bg') || n.classList.contains('pbrief')) return;
+    if (getComputedStyle(n).position === 'fixed') return;
+    if (n === signed) { n.style.display = 'none'; return; }                    // its words are the description on Home
     if (n.id === 'sec-description' && !signed) { n.style.display = 'none'; return; }
-    if (n.classList.contains('cb6-nav-grid')) { var ng = document.createElement('div'); ng.id = 'bp-tools'; pw.insertBefore(ng, n); ng.appendChild(n); card(ng, 'tools'); data.insertBefore(ng.parentNode, data.children[1] || null); return; }
-    if (n.tagName === 'BUTTON') { if (/share/i.test(n.textContent) && pw.querySelectorAll('button[onclick*="openShareModal"], .embed-fab').length > 1) n.style.display = 'none'; return; }   // the same button is at the foot of the page
+    if (n.classList.contains('cb6-nav-grid')) { var ng = document.createElement('div'); ng.id = 'bp-tools'; pw.insertBefore(ng, n); ng.appendChild(n); card(ng, 'tools'); data.insertBefore(ng.parentNode, data.firstChild); return; }
+    if (n.tagName === 'BUTTON') { if (/share/i.test(n.textContent) && document.querySelectorAll('button[onclick*="openShareModal"], .embed-fab').length > 1) n.style.display = 'none'; return; }   // the same button is at the foot of Home
     if (n.tagName === 'A') {
-      // a loose link: the one back to the borough is in the trail, the one to the parks page is a Go on button; any other becomes a button
+      // a loose link: the one back to the borough and the one to the parks page are covered by the tiles on Home; any other becomes a tile
       var ah = n.getAttribute('href') || '', back = /^\s*\u2190/.test(n.textContent) || (boroHref && path(ah) === path(boroHref));
-      if (!back) addGo(tiles && path(ah) === path(tiles.getAttribute('data-parks') || '') ? 'Parks and activities' : clean(n.textContent), ah);
+      if (!back) addTile(clean(n.textContent), '', ah);
       n.style.display = 'none'; return;
     }
-    if (LINKS[n.id]) { var a = n.querySelector('a[href]'); if (a) { addGo(LINKS[n.id], a.getAttribute('href'), /^https?:/.test(a.getAttribute('href'))); n.style.display = 'none'; return; } }
+    if (LINKS[n.id]) { var a = n.querySelector('a[href]'); if (a) { addTile(LINKS[n.id][0], LINKS[n.id][1], a.getAttribute('href')); n.style.display = 'none'; return; } }
     if (!n.textContent.trim() && !n.querySelector('iframe, img, canvas, svg, [data-rep-board], [data-crashcount]')) return;
     if (n.classList.contains('ccsec')) {
       // two outside sources share this block: Crash Count, and New Yorkers for Parks' open space profile; one card each
@@ -246,8 +240,9 @@
     if (!card(n)) { if (n.querySelector('[data-rep-board]') || n.id) late.push(n); else rest.appendChild(n); }
   });
   emptied.forEach(function (n) { n.style.display = 'none'; });   // the wrapper itself, now that its sections are cards
-  if (meta['crash count'] && meta['crash count'].h && !document.querySelector('[data-crashcount]')) addGo('Crash Count', meta['crash count'].h, 1);
-  drawGo();
+  if (meta['crash count'] && meta['crash count'].h && !document.querySelector('[data-crashcount]')) addTile('Crash Count', 'Deaths and injuries from crashes, day by day', meta['crash count'].h);
+  // the floating Share / Embed button covered the page's own words: it sits at the foot of Home instead
+  if (fab) $('bp-share').appendChild(fab);
   // a section another script fills in later (who has held each seat) becomes a card once it has its heading
   late.forEach(function (n) {
     n.style.display = 'none';
@@ -260,31 +255,59 @@
     tryIt();
     if (!done && window.MutationObserver) { var ob = new MutationObserver(function () { tryIt(); if (done) ob.disconnect(); }); ob.observe(n, { childList: true, subtree: true }); }
   });
-  // a link to a section of the page opens its card
-  function openHash() {
-    var t = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!t) return;
-    var c = t.closest('.bp-c'); if (!c) return;
+
+  // ---------- the address bar: #board, #reps, #numbers, #data open that screen; a section's own id opens its card ----------
+  function route() {
+    var h = decodeURIComponent(location.hash.slice(1));
+    if (!h) return;
+    if (VIEWS.indexOf(h) >= 0) { show(h, false); return; }
+    var t = document.getElementById(h), c = t && t.closest('.bp-c'); if (!c) return;
+    show('data', false);
     if (c.tagName === 'DETAILS') c.open = true;
     else { var tg = c.querySelector(':scope > .drop-toggle'), bd = c.querySelector(':scope > .drop-body'); if (tg && bd && !bd.classList.contains('open')) tg.click(); }
     setTimeout(function () { c.scrollIntoView({ block: 'start' }); }, 120);
   }
-  window.addEventListener('hashchange', openHash); setTimeout(openHash, 400);
-  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href').length > 1) setTimeout(openHash, 0); });
+  window.addEventListener('hashchange', route);
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || a.getAttribute('href').length < 2) return;
+    var h = a.getAttribute('href').slice(1);
+    if (VIEWS.indexOf(h) >= 0) { e.preventDefault(); show(h, true); } else setTimeout(route, 0);
+  });
 
   // ---------- the parts that come from the site's data files ----------
+  var ready = 0, shown = false;
+  function reveal() { if (shown) return; shown = true; root.classList.remove('wait'); route(); drawMap(); }
+  function step() { if (++ready >= 2) reveal(); }
+  sheet.addEventListener('load', step); sheet.addEventListener('error', step);
+  setTimeout(reveal, 3500);
+  var lib = document.createElement('script'); lib.src = '/assets/boardfront/front.js?v=p' + V; lib.setAttribute('data-lib', '1'); lib.onload = function () { fill(); };
+  document.head.appendChild(lib);
+  var D = null, G = {}, cal = null, hx = null, got = false;
   var hour = Math.floor(Date.now() / 3600000);
-  Promise.all([J('/profiles/glance.json'), J('/app/data/civic/boards.json'), J('/data/civic-calendar/' + B[2] + '.json?_=' + hour), J('/data/officials-wide.json'), J('/data/dashboards/_cd.json'), J('/data/dashboards/_housing.json')]).then(function (r) {
-    var G = {}; ((r[0] && r[0][location.pathname]) || []).forEach(function (x) { G[x[0]] = x[1]; });
-    var b = null; (r[1] || []).forEach(function (x) { if (String(x.borocd) === cd) b = x; });
-    if (!web && b && b.website) web = b.website;
-    kv(G, b);
-    $('bp-seat').textContent = cd === '306' ? 'Park Slope \u00b7 Carroll Gardens \u00b7 Cobble Hill \u00b7 Red Hook \u00b7 Gowanus \u00b7 Columbia Street Waterfront District' : (G.Neighborhoods || '').split(/,\s*/).filter(Boolean).join(' \u00b7 ');
+  Promise.all([J('/' + slug + '/data.json?v=' + hour), J('/profiles/glance.json'), J('/data/civic-calendar/' + B[2] + '.json?_=' + hour), J('/data/dashboards/_housing.json')]).then(function (r) {
+    D = r[0]; ((r[1] && r[1][location.pathname]) || []).forEach(function (x) { G[x[0]] = x[1]; });
+    cal = r[2] && r[2].boards && r[2].boards[String(num)]; hx = r[3] && r[3].d && r[3].d['cb-' + cd];
+    got = true; fill(); step();
+  });
 
-    // coming up: the next Full Board dates from the board's calendar, read each time the page opens, so a date that has passed is gone
-    var cal = r[2] && r[2].boards && r[2].boards[String(num)];
+  function fill() {
+    if (!got || !window.BoardFront || fill.done) return;
+    fill.done = true;
+    var F = window.BoardFront; F.prefix('bpf-');
+    var a = $('bpa');
+    if (D) {
+      var th = D.theme || {};
+      ['blue', 'deep', 'accent', 'tint'].forEach(function (k) { if (th[k]) a.style.setProperty('--' + k, th[k]); });
+      if (th.blue) root.style.setProperty('--bp-blue', th.blue); if (th.deep) root.style.setProperty('--bp-deep', th.deep);
+      $('bp-hoods').innerHTML = (D.board.hoods || []).map(esc).join(' &middot; ');
+      if (D.example) $('bpf-q').placeholder = 'Address, e.g. ' + D.example;
+    }
+
+    // the next Full Board meeting, from the board's calendar, read each time the page opens, so a date that has passed is gone
+    var nx = $('bp-next'), gov = '/gov/' + B[3] + num + '.html';
     if (cal) {
       var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()), yr = today.slice(0, 4), seen = {};
-      // a meeting that began three hours ago or more today is over, and comes off the list like any past date
+      // a meeting that began three hours ago or more today is over, and comes off like any past date
       var hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':'), nowMin = (+hm[0] % 24) * 60 + (+hm[1]);
       var began = function (t) { var x = /(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m/i.exec(t || ''); return x ? ((+x[1] % 12) + (/p/i.test(x[3]) ? 12 : 0)) * 60 + (+(x[2] || 0)) : null; };
       var ev = (cal.events || []).filter(function (e) {
@@ -293,49 +316,64 @@
         if (e.source !== 'standing' && !/\b(full board|general board|monthly board)\b/i.test(e.label || '')) return false;
         seen[e.date] = 1; return true;
       }).slice(0, 4);
-      var day = function (d, long) { var p = d.split('-'), x = new Date(+p[0], +p[1] - 1, +p[2]); var o = { weekday: long ? 'long' : 'short', month: long ? 'long' : 'short', day: 'numeric' }; if (p[0] !== yr) o.year = 'numeric'; return x.toLocaleDateString('en-US', o); };
-      var h = '<div class="bp-ev">';
+      var dt = function (d) { var p = d.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+      var long = function (d) { var o = { weekday: 'long', month: 'long', day: 'numeric' }; if (d.slice(0, 4) !== yr) o.year = 'numeric'; return dt(d).toLocaleDateString('en-US', o); };
+      var short = function (d) { return dt(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+      var h = '';
       if (ev.length) {
-        var where = [ev[0].time, ev[0].location].filter(Boolean).join(' \u00b7 ');
-        h += '<div class="bp-evk">Next Full Board meeting</div><div class="bp-evt">' + esc(day(ev[0].date, 1)) + '</div>' + (where ? '<div class="bp-evl">' + esc(where) + '</div>' : '');
-        if (ev.length > 1) h += '<ul class="bp-evm"><li class="t">After that</li>' + ev.slice(1).map(function (e) { return '<li>' + esc(day(e.date)) + (e.time ? ' \u00b7 ' + esc(e.time) : '') + '</li>'; }).join('') + '</ul>';
-        if (ev.some(function (e) { return e.source === 'standing'; })) h += '<div class="bp-evn">From the board\u2019s standing schedule. Boards move meetings for holidays, so check with the board before you go.</div>';
-      } else h += '<div class="bp-evk">Full Board meetings</div><div class="bp-evl">' + esc(cal.standing_rule || G['Full board meets'] || 'See the board\u2019s calendar for dates.') + '</div>';
-      h += '<a class="bp-evb" href="/gov/' + B[3] + num + '.html" data-ll="1">Full calendar</a></div>';
-      $('bp-ev').innerHTML = h; $('bp-up').hidden = false;
+        var e0 = ev[0], place = String(e0.location || '').replace(/,\s*United States$/, '').replace(/,?\s*(NY|New York),?\s*\d{5}(-\d{4})?$/, ''), where = [e0.time, place].filter(Boolean).join(' \u00b7 ');
+        h = '<a class="next" href="' + gov + '"><div class="dchip"><b>' + dt(e0.date).toLocaleDateString('en-US', { month: 'short' }).toUpperCase() + '</b><span>' + dt(e0.date).getDate() + '</span></div>' +
+          '<div><div class="eyebrow">Next Full Board meeting</div><div class="t">' + esc(long(e0.date)) + '</div>' + (where ? '<div class="s">' + esc(where) + '</div>' : '') + '</div><span class="go">&rsaquo;</span></a>';
+        if (ev.length > 1) h += '<div class="fbline">After that: ' + ev.slice(1).map(function (e) { return '<b>' + esc(short(e.date)) + '</b>'; }).join(', ') + '. <a href="' + gov + '">Full calendar &rsaquo;</a></div>';
+        if (ev.some(function (e) { return e.source === 'standing'; })) h += '<div class="note">From the board\u2019s standing schedule. Boards move meetings for holidays, so check with the board before you go.</div>';
+      } else {
+        h = '<a class="sched schedl" href="' + gov + '"><div class="eyebrow">Full Board meetings</div><div class="t">' + esc(cal.standing_rule || G['Full board meets'] || 'Dates are on the board\u2019s calendar') + '</div><div class="s">Dates, place and agendas are on the board\u2019s calendar.</div></a>';
+      }
+      nx.innerHTML = h; nx.hidden = false;
     }
 
-    // who represents it, local first: City Council, Borough President, Assembly, State Senate, Congress, District Attorney;
-    // then the Comptroller, Public Advocate and Mayor, the state's officials, and the two U.S. senators
-    var W = r[3] || {}, dists = (tiles && tiles.getAttribute('data-dists') || '').split('|').filter(Boolean).map(function (x) { return x.split(';'); });
-    var chip = function (href, nm, sub) { return '<a class="bp-chip" href="' + esc(href) + '"><span><b>' + esc(nm) + '</b><i>' + esc(sub) + '</i></span></a>'; };
-    // the seat goes under the name, so the name itself drops its title
-    var bare = function (nm) { return nm.replace(/^(Council Member|Assembly Member|Assemblymember|State Senator|Senator|Representative|Congress Member|Rep\.)\s+/i, ''); };
-    var pick = function (re) { return dists.filter(function (p) { return re.test(p[0]); }).map(function (p) {
-      var sl = (p[1] || '').split('/')[1], nm = p[2] || p[0];
-      if (/^NY-/.test(p[0]) && W.names && W.names[sl]) nm = W.names[sl];
-      return chip(p[1], bare(nm), /^NY-/.test(p[0]) ? 'Congress, ' + p[0] : p[0].replace(/^Senate District/, 'State Senate District')); }).join(''); };
-    var SEAT = { comptroller: 'NYC Comptroller', publicadvocate: 'Public Advocate', mayor: 'Mayor', attorneygeneral: 'Attorney General', statecomptroller: 'State Comptroller', governor: 'Governor', lieutenantgovernor: 'Lieutenant Governor' };
-    var one = function (o, seat) { return o ? chip('/' + o[0] + '/', o[1], seat || SEAT[o[0]] || (/^ussen/.test(o[0]) ? 'U.S. Senator' : o[2])) : ''; };
-    var local = pick(/^Council/) + one(W.bp && W.bp[B[0]], 'Borough President') + pick(/^Assembly/) + pick(/^Senate/) + pick(/^NY-/) + one(W.da && W.da[B[0]], 'District Attorney');
-    var each = function (o) { return one(o); }, wide = (W.city || []).map(each).join('') + (W.state || []).map(each).join('') + (W.us || []).map(each).join('');
-    if (local || wide) {
-      var nw = (W.city || []).length + (W.state || []).length + (W.us || []).length;
-      $('bp-who').innerHTML = '<div class="bp-chips">' + local + '</div>' + (wide ? '<details class="bp-more"><summary>Citywide and statewide officials \u00b7 ' + nw + '<span class="arr">&#9660;</span></summary><div class="bp-chips">' + wide + '</div></details>' : '');
-      $('bp-reps').hidden = false;
+    // every tool for the district: the front door's tiles, less the one that points back at this page, plus the page's own loose links
+    if (D) {
+      var here = path(location.pathname), seenT = {}, groups = (D.tiles || []).map(function (g) { return [g[0], g[1], g[2].filter(function (t) { var k = path(t[2].split('#')[0]); if (k === here) return false; seenT[k] = seenT[t[0]] = 1; return true; })]; }).filter(function (g) { return g[2].length; });
+      var more = extra.filter(function (t) { var k = path(t[2]); if (seenT[k] || seenT[t[0]]) return false; seenT[k] = seenT[t[0]] = 1; return true; });
+      if (more.length) { var ga = groups.filter(function (g) { return /getting around/i.test(g[0]); })[0]; if (ga) ga[2] = ga[2].concat(more); else groups.push(['More', '/app/data/Logos/cb' + cd + '.png', more]); }
+      try { F.groups({ tiles: groups }); } catch (e) {}
+      Array.prototype.forEach.call(a.querySelectorAll('#bpf-groups a.tile[href^="http"]'), function (x) { x.target = '_blank'; x.rel = 'noopener'; });
     }
 
-    // by the numbers
-    var S = [], c = r[4] && r[4].cd && r[4].cd[cd], hx = r[5] && r[5].d && r[5].d['cb-' + cd];
-    if (c && c.Overall_Pop) { var py = r[4].chp && r[4].chp.Overall_Pop && r[4].chp.Overall_Pop.years; S.push([fmt(Math.round(c.Overall_Pop)), 'residents' + (py ? ', ' + py + ' estimate' : '')]); }
+    // the board: where it is, who chairs and manages it, what a board does
+    if (D) {
+      var Bd = D.board, O = Bd.office || {}, row = function (k, v, w) { return '<div class="irow"><span class="k"' + (w ? ' style="width:' + w + 'px"' : '') + '>' + k + '</span><span class="v">' + v + '</span></div>'; };
+      var bh = '<div class="bhead"><div><h3>' + esc(Bd.name) + '</h3><p>' + esc(Bd.hoods_text || '') + '</p></div></div><div class="info">';
+      if (Bd.bounds_text) bh += row('Covers', esc(Bd.bounds_text));
+      if (O.addr) bh += row('Office', (O.maps ? '<a href="https://maps.apple.com/?address=' + encodeURIComponent(O.maps) + '" target="_blank" rel="noopener">' + esc(O.addr) + '</a>' : esc(O.addr)) + (O.cross ? '<small>' + esc(O.cross) + '</small>' : ''));
+      if (O.phone) bh += row('Phone', '<a href="tel:' + esc(O.tel) + '">' + esc(O.phone) + '</a>');
+      if (O.email) bh += row('Email', '<a href="mailto:' + esc(O.email) + '">' + esc(O.email) + '</a>');
+      if (O.web) bh += row('Website', '<a href="' + esc(O.web) + '" target="_blank" rel="noopener">' + esc(O.weblabel || O.web) + '</a>');
+      $('bp-bcard').innerHTML = bh + '</div>';
+      // a row can carry a first day and a last day, so a change of chair shows on its date
+      var td = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      var ph = (Bd.people || []).filter(function (o) { return /^((interim|acting)\s+)?(chair|chairperson|co-chair|chair elect|district manager)$/i.test(o[0]) && (!o[3] || td >= o[3]) && (!o[4] || td <= o[4]); })
+        .map(function (o) { return row(esc(o[0]), '<b>' + esc(o[1]) + '</b>' + (o[2] ? '<em>' + esc(o[2]) + '</em>' : ''), 132); }).join('');
+      if (G['Full board meets']) ph += row('Full Board', esc(G['Full board meets']) + '<small><a href="' + gov + '">Full calendar &rsaquo;</a></small>', 132);
+      $('bp-people').innerHTML = ph;
+    }
+    var wh = '';
+    if (G['What it does']) wh += '<div class="eyebrow">What it does</div><p>' + esc(G['What it does']) + '</p>';
+    if (G['You may need to know this if']) wh += '<div class="eyebrow">You may need to know this if</div><p>' + esc(G['You may need to know this if']) + '</p>';
+    if (wh) { $('bp-what').innerHTML = wh; $('bp-what').hidden = false; }
+
+    // who represents it, and the district in numbers: the front door's own parts
+    if (D) { try { F.reps(D); } catch (e) {} try { F.numbers(D); } catch (e) {} }
     if (hx) {
-      var sum = function (o) { var t = 0; for (var k in (o || {})) t += +o[k] || 0; return t; }, ys = Object.keys(hx.built || {}).sort(), span = ys.length ? ', ' + ys[0] + ' to ' + ys[ys.length - 1] : '';
-      if (hx.homes) S.push([fmt(hx.homes), 'homes']);
-      if (ys.length) { S.push([fmt(sum(hx.built)), 'homes built' + span]); S.push([fmt(sum(hx.lost)), 'homes lost' + span]); }
-      if (hx.under != null) S.push([fmt(hx.under), 'homes being built now']);
-      if (hx.hd && hx.hd.length) S.push([fmt(hx.hd.length), hx.hd.length === 1 ? 'historic district' : 'historic districts']);
+      var sum = function (o) { var t = 0; for (var k in (o || {})) t += +o[k] || 0; return t; }, ys = Object.keys(hx.built || {}).sort(), span = ys.length ? ys[0] + ' to ' + ys[ys.length - 1] : '';
+      var S = [];
+      if (ys.length) { S.push(['Homes built', fmt(sum(hx.built)), span]); S.push(['Homes lost', fmt(sum(hx.lost)), span]); }
+      if (hx.under != null) S.push(['Being built now', fmt(hx.under), 'Homes in buildings under construction']);
+      if (hx.hd && hx.hd.length) S.push(['Historic districts', fmt(hx.hd.length), '']);
+      if (S.length) $('bp-homes').innerHTML = '<h2 class="vt">Homes built and lost</h2><div class="sgrid">' + S.map(function (x) { return '<div class="stat"><div class="l">' + x[0] + '</div><div class="n">' + x[1] + '</div>' + (x[2] ? '<div class="c">' + x[2] + '</div>' : '') + '</div>'; }).join('') +
+        '</div><div class="src"><a href="#sec-homes">Year by year, and each historic district &rsaquo;</a></div>';
     }
-    if (S.length) { $('bp-stats').innerHTML = S.map(function (x) { return '<div class="bp-stat"><div class="sv">' + esc(x[0]) + '</div><div class="sl">' + esc(x[1]) + '</div></div>'; }).join(''); $('bp-num').hidden = false; }
-    document.dispatchEvent(new Event('ll:run'));   // the logo beside each person, from the site's link logos
-  });
+    mapData = D; drawMap();
+  }
 })();

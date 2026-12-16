@@ -3,8 +3,12 @@
    built by scripts/build_board_fronts.py. */
 (function(){
 'use strict';
-var SRC=(document.currentScript&&document.currentScript.getAttribute('data-board'))||(location.pathname.replace(/[^\/]*$/,'')+'data.json');
-function $(id){return document.getElementById(id);}
+var CS=document.currentScript;
+var SRC=(CS&&CS.getAttribute('data-board'))||(location.pathname.replace(/[^\/]*$/,'')+'data.json');
+/* A board's profile page (assets/board-profile.js) loads this file with data-lib and draws the same parts itself:
+   nothing runs on its own then, and the parts' elements carry a prefix so they cannot meet the page's own ids. */
+var LIB=!!(CS&&CS.hasAttribute('data-lib')),PRE='';
+function $(id){return document.getElementById(PRE+id);}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function num(n){return Math.round(n).toLocaleString('en-US');}
 function usd(n){return '$'+num(n);}
@@ -25,6 +29,9 @@ function show(v,push){
   window.scrollTo(0,0);
   if(v==='home'&&map){setTimeout(function(){map.invalidateSize();},60);}
 }
+if(LIB){
+  window.BoardFront={prefix:function(p){PRE=p||'';},mapcard:function(D){mapcard(D);return map;},reps:reps,numbers:numbers,groups:groups,map:function(){return map;}};
+}else{
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.addEventListener('click',function(){show(b.getAttribute('data-v'),true);});});
 document.addEventListener('click',function(e){var a=e.target.closest('a[data-go]');if(!a)return;e.preventDefault();show(a.getAttribute('data-go'),true);});
 window.addEventListener('hashchange',function(){show(location.hash.slice(1),false);});
@@ -35,6 +42,7 @@ fetch(SRC).then(function(r){return r.json();}).then(function(D){
   try{mapcard(D);}catch(e){if(window.console)console.error(e);}
   live(D);
 });
+}
 
 /* ---------- meetings ---------- */
 /* a board whose meetings sit in the site's own calendar file is read from it each time the page opens,
@@ -205,7 +213,7 @@ function groups(D){
 /* ---------- the map ---------- */
 function mapcard(D){
   var T=D.theme,LBL=esc(D.label);
-  map=L.map('map',{zoomControl:false,scrollWheelZoom:false,attributionControl:true,zoomSnap:.25});
+  map=L.map($('map'),{zoomControl:false,scrollWheelZoom:false,attributionControl:true,zoomSnap:.25});
   map.fitBounds(D.bounds,{padding:[8,8]});
   L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_2hyw_1_9cda1572a3817275ed412c0e',{subdomains:'abcd',maxZoom:20,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
   L.control.zoom({position:'topright'}).addTo(map);
