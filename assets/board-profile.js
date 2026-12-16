@@ -16,7 +16,7 @@
   var pw = document.querySelector('.page-wrap');
   if (!m || !pw || window.__boardProfile) return;
   window.__boardProfile = 1;
-  var V = '4';
+  var V = '5';
   var B = { mn: ['Manhattan', 1, 'manhattan-cbs', 'mncb'], bx: ['Bronx', 2, 'bronx-cbs', 'bxcb'], bk: ['Brooklyn', 3, 'brooklyn-cbs', 'bkcb'], qn: ['Queens', 4, 'queens-cbs', 'qncb'], si: ['Staten Island', 5, 'staten-island-cbs', 'sicb'] }[m[1]];
   var num = +m[2], cd = String(B[1] * 100 + num), code = m[1].toUpperCase() + 'CB' + num, slug = m[1] + 'cb' + num;
   var tiles = document.querySelector('[data-profile-tiles]');

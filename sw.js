@@ -1,5 +1,5 @@
 // CB6 & Beyond — Service Worker
-const CACHE_VERSION = 'cb6-v-1797405061';
+const CACHE_VERSION = 'cb6-v-1797408456';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -97,7 +97,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for static assets
+  // Scripts and styles: ask the network first, every time, and check the copy the browser holds against the site.
+  // The saved copy is only for when the network is down. They used to be served from the saved copy first, so a
+  // phone that had visited before showed the previous version of a page on its first visit after every change.
+  if (req.destination === 'script' || req.destination === 'style' || /\.(js|css)$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then((res) => {
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Cache-first for what is left (fonts and the like)
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
