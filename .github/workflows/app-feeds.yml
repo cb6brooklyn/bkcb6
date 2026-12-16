@@ -44,15 +44,34 @@ jobs:
       - name: CrashCount map card
         run: pip install shapely pillow && python scripts/crashcount_mapcard.py || true
 
+      # The 311 page and the board profiles read these two: every community district's 311 reports by year and by kind.
+      # Only the current year is asked for again; a year that fails leaves the file as it was.
+      - name: 311 by community district, by year and kind
+        run: (python build-rank.py && python build-cats.py) || true
+
       - name: Commit
         run: |
           git config user.email "Mike@bkcb6.org"
           git config user.name "Mike Racioppo"
-          git add app/data/civic/feeds app/data/civic/311 app/data/civic/complaints311.json app/data/civic/orgs/orgs-profiles.json app/data/civic/crashcount app/manifest.json app/data/civic/orgs/going/crashcount-citymap.png app/data/civic/crashcount
-          git diff --cached --quiet && exit 0
-          git commit -m "App feeds refresh $(date -u +%Y-%m-%d)"
+          # app/manifest.json is rewritten by every job that lands on main, and this job runs for half an hour, so
+          # committing this run's copy of it collided on the pull and the whole day's build was thrown away (every
+          # day from October 24 to December 16, 2026). Now: the data is committed without the manifest and put on
+          # top of the newest main, then this run's files are listed in main's own manifest, and that is saved.
+          git checkout -- app/manifest.json
+          git add app/data/civic/feeds app/data/civic/311 app/data/civic/complaints311.json app/data/civic/orgs/orgs-profiles.json app/data/civic/crashcount app/data/civic/orgs/going/crashcount-citymap.png 33159by5-rank.json 33159by5-cats.json
+          git diff --cached --quiet || git commit -q -m "App feeds refresh $(date -u +%Y-%m-%d)"
           for i in 1 2 3 4 5; do
-            git pull --rebase --autostash -q origin main && git push && exit 0
+            git checkout -- app/manifest.json 2>/dev/null || true
+            if git pull --rebase -q origin main; then
+              python -c "import sys; sys.path.insert(0, 'scripts'); import build_app_feeds, build_311_boards; build_app_feeds.manifest(); build_311_boards.manifest()"
+              git add app/manifest.json
+              made=0
+              if ! git diff --cached --quiet; then git commit -q -m "App feeds refresh $(date -u +%Y-%m-%d): manifest"; made=1; fi
+              git push && exit 0
+              if [ "$made" = 1 ]; then git reset -q --hard HEAD~1; fi
+            else
+              git rebase --abort 2>/dev/null || true
+            fi
             echo "push attempt $i failed, retrying"
             sleep 10
           done
