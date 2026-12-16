@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,6 +28,20 @@ jobs:
       # this step used to sit at the end of App feeds, which had not reached it
       - name: 311 by community district, by year and kind
         run: (python build-rank.py && python build-cats.py) || true
+      # saved at once, so the board profiles' 311 card is current even on a day the district step below runs long
+      - name: Commit the community district files
+        run: |
+          git config user.email "Mike@bkcb6.org"
+          git config user.name "Mike Racioppo"
+          git add 33159by5-rank.json 33159by5-cats.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "311 by community district $(date -u +%Y-%m-%d)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin main && git push && exit 0
+            echo "push attempt $i failed, retrying"
+            sleep 10
+          done
+          exit 1
       - name: This year's 311 by district
         run: |
           python scripts/district_311_year.py
