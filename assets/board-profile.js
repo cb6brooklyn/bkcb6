@@ -16,7 +16,7 @@
   var pw = document.querySelector('.page-wrap');
   if (!m || !pw || window.__boardProfile) return;
   window.__boardProfile = 1;
-  var V = '2';
+  var V = '3';
   var B = { mn: ['Manhattan', 1, 'manhattan-cbs', 'mncb'], bx: ['Bronx', 2, 'bronx-cbs', 'bxcb'], bk: ['Brooklyn', 3, 'brooklyn-cbs', 'bkcb'], qn: ['Queens', 4, 'queens-cbs', 'qncb'], si: ['Staten Island', 5, 'staten-island-cbs', 'sicb'] }[m[1]];
   var num = +m[2], cd = String(B[1] * 100 + num), code = m[1].toUpperCase() + 'CB' + num, slug = m[1] + 'cb' + num;
   var tiles = document.querySelector('[data-profile-tiles]');
@@ -52,6 +52,9 @@
     '#bp-data .bp-c>.drop-body{border:0!important;border-top:1px solid #eef1f5!important;border-radius:0!important;margin:0!important}' +
     '#bp-data .bp-c>.bp-in{border-top:1px solid #eef1f5;margin:0!important;max-width:100%!important;width:100%!important;border-radius:0!important;box-shadow:none!important;padding:12px 12px 14px!important;box-sizing:border-box!important}' +
     '#bp-data .bp-c>.bp-in.bp-flush{padding:0!important}' +
+    '#bp-data .bp-g{margin:0 0 6px}#bp-data .bp-gh{font:800 .98rem/1.2 "DM Sans",sans-serif;color:var(--bp-deep,#0c306c);margin:18px 4px 9px}#bp-data .bp-g:first-child .bp-gh{margin-top:2px}' +
+    '@keyframes bpIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}#bp-data .bp-c[open]>.bp-in,#bp-data .bp-c>.drop-body.open{animation:bpIn .22s ease}' +
+    '#bp-data .bp-c>.drop-toggle,#bp-data .bp-c>summary{transition:background .15s ease}#bp-data .bp-c>.drop-toggle:active,#bp-data .bp-c>summary:active{background:#f4f6f9!important}' +
     '.page-wrap>.cb-hero,.page-wrap>a.back-btn,.page-wrap>[data-profile-tiles],.page-wrap>.pbrief,#glance{display:none!important}';
   document.head.appendChild(st);
 
@@ -93,8 +96,9 @@
         '<div id="bpf-addr-wrap"><div class="box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12233f" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>' +
           '<input id="bpf-q" type="search" placeholder="Address" autocomplete="off" aria-label="Address"></div><div class="drop"><ul id="bpf-ac"></ul></div></div>' +
         '<div id="bpf-corner-wrap" class="corner"><select id="bpf-st" aria-label="Street"><option value="">Street</option></select><select id="bpf-cx" aria-label="Cross street"><option value="">Cross street</option></select><button id="bpf-go" type="button">Go</button></div>' +
-        '<div class="eyebrow" style="margin-top:12px">Key</div><div class="key" id="bpf-key"></div></div>' +
-        '<div id="bpf-res" class="result"></div><div id="bpf-map"></div><div class="foot"><div class="pills" id="bpf-pills"></div></div></div>' +
+        '</div><div id="bpf-res" class="result"></div><div id="bpf-map"></div>' +
+        '<div class="foot"><p class="mnote" id="bpf-mnote"></p><div class="eyebrow">Key</div><div class="key" id="bpf-key"></div>' +
+        '<div class="pills"><span class="pgrp" id="bpf-pills"></span><span class="pgrp" id="bpf-dpills"></span></div><div class="acts" id="bpf-acts"></div></div></div>' +
       '<div class="card" id="bp-next" hidden></div>' +
       (about.length ? '<div class="card pad about">' + (signed ? '' : '<div class="eyebrow">About the district</div>') + about.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>' : '') +
       '<div id="bpf-groups"></div><div class="sharerow" id="bp-share"></div>' +
@@ -102,7 +106,7 @@
     '<section class="view" id="bpv-board"><h2 class="vt">The board</h2><div class="card" id="bp-bcard"></div><div class="card" id="bp-people"></div><div class="card pad what" id="bp-what" hidden></div></section>' +
     '<section class="view" id="bpv-reps"><h2 class="vt">Who represents ' + esc(code) + '</h2><div id="bpf-rp"></div></section>' +
     '<section class="view" id="bpv-numbers"><h2 class="vt">' + esc(code) + ' in numbers</h2><div id="bpf-nums"></div><div id="bp-homes"></div></section>' +
-    '<section class="view" id="bpv-data"><h2 class="vt">' + esc(code) + ' in detail</h2><p class="dsub">Every map, chart and record for the district. Tap one to open it.</p></section>' +
+    '<section class="view" id="bpv-data"><h2 class="vt">' + esc(code) + ' in detail</h2><p class="dsub">Charts and records for the district, by subject. Tap one to open it. The maps are on Home.</p></section>' +
     '</div>' +
     '<nav class="tabs" aria-label="Sections"><div>' + TABS.map(function (t, i) { return '<button type="button" data-v="' + t[0] + '"' + (i ? '' : ' class="on"') + '><svg viewBox="0 0 24 24">' + ICON[t[0]] + '</svg>' + t[1] + '</button>'; }).join('') + '</div></nav>' +
     '</div><div id="bp-data"></div><div id="bp-rest"></div>';
@@ -127,7 +131,7 @@
   // ---------- every data section the page already has, one card each ----------
   // title and the line under it, by section; a section not listed keeps its own heading
   var T = {
-    'sec-map': ['District map, every layer', 'Overlapping districts, transit, parks and libraries'],
+    'sec-map': ['Interactive map', 'Every layer and overlay on one map'],
     'sec-description': ['About this district', ''],
     'tools': [code + ' maps and tools', 'Calendar, budget, maps, 311, permits and parks'],
     'crash': ['Traffic crashes', 'Deaths and injuries on this district\u2019s streets'],
@@ -154,7 +158,38 @@
   var LINKS = { 'sec-transportmap': ['Transportation map', 'Speed limits, bikes, buses, subway and trucks on one map'], 'transportmap': ['Transportation map', 'Speed limits, bikes, buses, subway and trucks on one map'],
     'crashes': ['Crash Count', 'Deaths and injuries from crashes, day by day'], 'sec-crashes': ['Crash Count', 'Deaths and injuries from crashes, day by day'] };   // sections that are one link: a tile on Home
   var data = $('bp-data'), rest = $('bp-rest'), extra = [];
-  function addTile(label, sub, href) { if (href) extra.push([label, sub, href]); }
+  function addTile(label, sub, href, group) { if (href) extra.push([label, sub, href, group || 'Getting around']); }
+  // the Data screen, by subject, so a person can find their way in a glance
+  var GROUPS = [['home', 'Homes and land'], ['votes', 'Votes and representation'], ['health', 'Health and safety'], ['parks', 'Parks and open space'], ['services', 'Business and services'], ['more', 'More']], GEL = {};
+  var GOF = { 'sec-homes': 'home', 'sec-landuse-zoning': 'home', 'sec-results': 'votes', 'sec-rephistory': 'votes', 'sec-elected': 'votes', 'leg-overlap-map': 'votes',
+    'crash': 'health', 'sec-health-profile': 'health', 'sec-health-data': 'health', 'sec-publicsafety': 'health', 'cb-publicsafety-link': 'health', 'ny4p': 'parks',
+    'sec-business': 'services', 'sec-overlaps': 'services', 'overlaps': 'services' };
+  GROUPS.forEach(function (g) { var d = document.createElement('div'); d.className = 'bp-g'; d.hidden = true; d.innerHTML = '<h3 class="bp-gh">' + g[1] + '</h3>'; data.appendChild(d); GEL[g[0]] = d; });
+  function place(el, key, first) { var g = GEL[GOF[key] || 'more']; g.hidden = false; if (first) g.insertBefore(el, g.children[1] || null); else g.appendChild(el); }
+  // A section that is only another page of the site inside a frame is a page in a page: its own search, its own
+  // buttons, its own map. It opens as its own screen from a tile on Home instead; most already have that tile.
+  var FRAMED = { 'sec-map': 0, 'sec-parks-map': 0, 'sec-atlas': 0, 'sec-registration': 0,
+    'sec-rent-map-boro': [B[0] + ' rents by board', 'Asking rents in every ' + B[0] + ' district, month by month', 'Land use and housing'],
+    'sec-rent-map': ['New York City rents by board', 'Asking rents in every district in the city', 'Land use and housing'],
+    'sec-compplan': ['', 'What the borough\u2019s plan says about the district', 'Land use and housing'] };
+  function framed(n) {
+    if (!(n.id in FRAMED)) return false;
+    if (n.id === 'sec-map' && !n.querySelector('iframe')) {   // BKCB6 carries its whole map inside the page, under a link to the same map on its own page
+      var full = n.querySelector('.map-header a[href]'); if (!full) return false;
+      addTile('District map', 'Every layer on one map', new URL(full.getAttribute('href'), location.href).pathname, 'Land use and housing');
+      n.style.display = 'none'; return true;
+    }
+    var fs = n.querySelectorAll('iframe'); if (fs.length !== 1) return false;
+    var src = fs[0].getAttribute('src') || ''; if (!src || (/^https?:/.test(src) && src.indexOf(location.origin) !== 0)) return false;
+    var t = FRAMED[n.id];
+    if (t) {
+      var u = new URL(src, location.href); u.searchParams.delete('embed'); u.searchParams.delete('v');
+      var h = n.querySelector('h2, h3, .drop-toggle');
+      addTile(t[0] || clean(h ? h.textContent : ''), t[1], u.pathname + u.search, t[2]);
+    }
+    fs[0].removeAttribute('src'); n.style.display = 'none';
+    return true;
+  }
   function headHTML(t, cap) { return '<span class="bp-ct"><b>' + esc(t) + '</b>' + (cap ? '<i>' + esc(cap) + '</i>' : '') + '</span><span class="bp-arr">&#9660;</span>'; }
   // A frame inside a closed card would load at no size, and a map in it would open on the whole East Coast:
   // each frame waits for its card to open, and the outside parts (Crash Count, New Yorkers for Parks) open with it.
@@ -177,14 +212,14 @@
       tg.addEventListener('click', function () { setTimeout(function () { if (bd.classList.contains('open')) opened(n.id, bd); }, 0); });
       // a second fold-out inside the first (the rent maps) opens with its card
       Array.prototype.forEach.call(bd.querySelectorAll('button[id^="map-toggle-"]'), function (b2) { b2.style.display = 'none'; var c = b2.nextElementSibling; if (c) c.style.display = 'block'; if (b2.parentNode && b2.parentNode !== bd) { b2.parentNode.style.border = '0'; b2.parentNode.style.margin = '0'; b2.parentNode.style.borderRadius = '0'; } });
-      data.appendChild(n); return true;
+      place(n, key || n.id); return true;
     }
     var h = n.querySelector('h2, h3'), title = info ? info[0] : h ? clean(h.textContent) : '';
     if (!title) return false;
     n.dataset.bpDone = '1'; hold(n);
     var d = document.createElement('details'); d.className = 'bp-c';
     var sm = document.createElement('summary'); sm.innerHTML = headHTML(title.replace(new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[\u2014\u2013-]\\s*'), ''), info ? info[1] : '');
-    d.appendChild(sm); data.appendChild(d); d.appendChild(n);
+    d.appendChild(sm); place(d, key || n.id, key === 'tools'); d.appendChild(n);
     n.classList.add('bp-in'); n.style.margin = '0'; n.style.maxWidth = '100%';
     if (n.querySelector(':scope > iframe') && n.children.length <= 2) n.classList.add('bp-flush');
     // the card's title says it: the section's own heading goes, and so does a title bar that only repeats it beside a link the frame under it has too
@@ -220,15 +255,16 @@
     if (getComputedStyle(n).position === 'fixed') return;
     if (n === signed) { n.style.display = 'none'; return; }                    // its words are the description on Home
     if (n.id === 'sec-description' && !signed) { n.style.display = 'none'; return; }
-    if (n.classList.contains('cb6-nav-grid')) { var ng = document.createElement('div'); ng.id = 'bp-tools'; pw.insertBefore(ng, n); ng.appendChild(n); card(ng, 'tools'); data.insertBefore(ng.parentNode, data.firstChild); return; }
+    if (n.classList.contains('cb6-nav-grid')) { var ng = document.createElement('div'); ng.id = 'bp-tools'; pw.insertBefore(ng, n); ng.appendChild(n); card(ng, 'tools'); return; }
+    if (framed(n)) return;
     if (n.tagName === 'BUTTON') { if (/share/i.test(n.textContent) && document.querySelectorAll('button[onclick*="openShareModal"], .embed-fab').length > 1) n.style.display = 'none'; return; }   // the same button is at the foot of Home
     if (n.tagName === 'A') {
       // a loose link: the one back to the borough and the one to the parks page are covered by the tiles on Home; any other becomes a tile
       var ah = n.getAttribute('href') || '', back = /^\s*\u2190/.test(n.textContent) || (boroHref && path(ah) === path(boroHref));
-      if (!back) addTile(clean(n.textContent), '', ah);
+      if (!back && !(tiles && path(ah) === path(tiles.getAttribute('data-parks') || ''))) addTile(clean(n.textContent), '', ah, 'More');
       n.style.display = 'none'; return;
     }
-    if (LINKS[n.id]) { var a = n.querySelector('a[href]'); if (a) { addTile(LINKS[n.id][0], LINKS[n.id][1], a.getAttribute('href')); n.style.display = 'none'; return; } }
+    if (LINKS[n.id]) { var a = n.querySelector('a[href]'); if (a) { addTile(LINKS[n.id][0], LINKS[n.id][1], a.getAttribute('href'), 'Getting around'); n.style.display = 'none'; return; } }
     if (!n.textContent.trim() && !n.querySelector('iframe, img, canvas, svg, [data-rep-board], [data-crashcount]')) return;
     if (n.classList.contains('ccsec')) {
       // two outside sources share this block: Crash Count, and New Yorkers for Parks' open space profile; one card each
@@ -284,8 +320,9 @@
   document.head.appendChild(lib);
   var D = null, G = {}, cal = null, hx = null, got = false;
   var hour = Math.floor(Date.now() / 3600000);
-  Promise.all([J('/' + slug + '/data.json?v=' + hour), J('/profiles/glance.json'), J('/data/civic-calendar/' + B[2] + '.json?_=' + hour), J('/data/dashboards/_housing.json')]).then(function (r) {
-    D = r[0]; ((r[1] && r[1][location.pathname]) || []).forEach(function (x) { G[x[0]] = x[1]; });
+  Promise.all([J('/' + slug + '/data.json?v=' + hour), J('/profiles/glance.json'), J('/data/civic-calendar/' + B[2] + '.json?_=' + hour), J('/data/dashboards/_housing.json'), J('/app/data/civic/board-offices.json')]).then(function (r) {
+    D = r[0];
+    if (D) D.office = (r[4] && r[4].boards && r[4].boards[cd]) || null;   // where the board's logo goes on the map ((r[1] && r[1][location.pathname]) || []).forEach(function (x) { G[x[0]] = x[1]; });
     cal = r[2] && r[2].boards && r[2].boards[String(num)]; hx = r[3] && r[3].d && r[3].d['cb-' + cd];
     got = true; fill(); step();
   });
@@ -334,9 +371,14 @@
 
     // every tool for the district: the front door's tiles, less the one that points back at this page, plus the page's own loose links
     if (D) {
-      var here = path(location.pathname), seenT = {}, groups = (D.tiles || []).map(function (g) { return [g[0], g[1], g[2].filter(function (t) { var k = path(t[2].split('#')[0]); if (k === here) return false; seenT[k] = seenT[t[0]] = 1; return true; })]; }).filter(function (g) { return g[2].length; });
-      var more = extra.filter(function (t) { var k = path(t[2]); if (seenT[k] || seenT[t[0]]) return false; seenT[k] = seenT[t[0]] = 1; return true; });
-      if (more.length) { var ga = groups.filter(function (g) { return /getting around/i.test(g[0]); })[0]; if (ga) ga[2] = ga[2].concat(more); else groups.push(['More', '/app/data/Logos/cb' + cd + '.png', more]); }
+      var pn = function (h) { try { return new URL(h, location.href).pathname.replace(/\/index\.html$/, '/'); } catch (e) { return h; } };
+      var here = pn(location.pathname), seenT = {}, groups = (D.tiles || []).map(function (g) { return [g[0], g[1], g[2].filter(function (t) { var k = pn(t[2]); if (k === here) return false; seenT[k] = seenT[t[0]] = 1; return true; })]; }).filter(function (g) { return g[2].length; });
+      extra.forEach(function (t) {
+        var k = pn(t[2]); if (seenT[k] || seenT[t[0]]) return; seenT[k] = seenT[t[0]] = 1;
+        var gr = groups.filter(function (g) { return g[0].toLowerCase() === String(t[3]).toLowerCase(); })[0];
+        if (!gr) { gr = [t[3], '/app/data/Logos/cb' + cd + '.png', []]; groups.push(gr); }
+        gr[2].push([t[0], t[1], t[2]]);
+      });
       try { F.groups({ tiles: groups }); } catch (e) {}
       Array.prototype.forEach.call(a.querySelectorAll('#bpf-groups a.tile[href^="http"]'), function (x) { x.target = '_blank'; x.rel = 'noopener'; });
     }
