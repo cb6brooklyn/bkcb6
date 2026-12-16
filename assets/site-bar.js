@@ -226,6 +226,8 @@
     return;
   }
   if (hidden() || document.getElementById('cb6bar')) {
+    // inside a frame or an ?embed= part the page around it carries the App Store badge, so the part's own strip goes
+    try { if (self !== top || /[?&]embed=/.test(location.search || '')) { var asbOff = function () { var o = document.getElementById('asb'); if (o) o.style.display = 'none'; }; if (document.body) asbOff(); document.addEventListener('DOMContentLoaded', asbOff); } } catch (e) {}
     if (!svPart && !document.getElementById('cb6sv')) {
       var svMount = function () { svCss(); document.body.insertBefore(svStrip(true), document.body.firstChild); };
       if (document.body) svMount(); else document.addEventListener('DOMContentLoaded', svMount);
@@ -267,7 +269,7 @@
 
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
   // the guide at the top of Directory profiles
-  try { var g = document.createElement('script'); g.src = '/assets/glance.js?v=2'; g.defer = true; (document.head || document.documentElement).appendChild(g); } catch (e) {}
+  try { var g = document.createElement('script'); g.src = '/assets/glance.js?v=3'; g.defer = true; (document.head || document.documentElement).appendChild(g); } catch (e) {}
   // the logo beside every link
-  try { var ll = document.createElement('script'); ll.src = '/assets/link-logos.js?v=2'; ll.defer = true; (document.head || document.documentElement).appendChild(ll); } catch (e) {}
+  try { var ll = document.createElement('script'); ll.src = '/assets/link-logos.js?v=3'; ll.defer = true; (document.head || document.documentElement).appendChild(ll); } catch (e) {}
 })();

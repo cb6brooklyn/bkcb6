@@ -68,5 +68,6 @@
     });
   }
   function start() { run(); setTimeout(run, 1500); setTimeout(run, 4000); }
+  document.addEventListener('ll:run', run);   // a page that adds links after it loads asks for another pass
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

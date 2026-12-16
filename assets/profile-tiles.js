@@ -101,37 +101,6 @@
       a.setAttribute('data-kind', p[0].indexOf('Council') === 0 ? 'council' : 'other');
       grid.appendChild(a); entries.push({ el: a, text: (p[0] + ' ' + p[2]).toLowerCase() });
     });
-    // A community board page lists everyone who represents it, in the order people know them: council members, the
-    // Borough President, Assembly, State Senate, Congress, the District Attorney, then the city's Comptroller, Public
-    // Advocate and Mayor, the state's Attorney General, Comptroller, Governor and Lieutenant Governor, and the US senators.
-    if (/^\/cb-[a-z]{2}-\d+\.html$/.test(location.pathname) && el.getAttribute('data-dists') && window.fetch) {
-      var boroW = el.getAttribute('data-boro') || '';
-      fetch('/data/officials-wide.json').then(function (r) { return r.json(); }).then(function (W) {
-        var mk = function (o, kind) {
-          var a = document.createElement('a'); a.className = 'ptile cb'; a.href = '/' + o[0] + '/';
-          a.innerHTML = '<span class="k">' + esc(kind) + '</span><span class="t">' + esc(o[1]) + '</span><span class="d">' + esc(o[2]) + '</span>';
-          entries.push({ el: a, text: (kind + ' ' + o[1] + ' ' + o[2]).toLowerCase() });
-          return a;
-        };
-        Array.prototype.forEach.call(grid.querySelectorAll('a[data-kind]'), function (a) {
-          var sl = (a.getAttribute('href') || '').split('/')[1], t = a.querySelector('.t');
-          if (W.names && W.names[sl] && t && /Congressional District/.test(t.textContent)) t.textContent = 'Representative ' + W.names[sl];
-        });
-        var dist = grid.querySelectorAll('a[data-kind]');
-        var firstOther = grid.querySelector('a[data-kind="other"]'), lastDist = dist[dist.length - 1];
-        var after = lastDist ? lastDist.nextSibling : null;
-        if (W.bp[boroW]) grid.insertBefore(mk(W.bp[boroW], 'Borough President'), firstOther || after);
-        var tail = [];
-        if (W.da[boroW]) tail.push(mk(W.da[boroW], 'District Attorney'));
-        (W.city || []).forEach(function (o) { tail.push(mk(o, 'New York City')); });
-        (W.state || []).forEach(function (o) { tail.push(mk(o, 'New York State')); });
-        (W.us || []).forEach(function (o) { tail.push(mk(o, 'U.S. Senate')); });
-        tail.forEach(function (a) { grid.insertBefore(a, after); });
-        // the people come first in the grid, ahead of the board's own pages
-        var first = grid.firstChild;
-        Array.prototype.forEach.call(grid.querySelectorAll('a.ptile.cb'), function (a) { grid.insertBefore(a, first); });
-      }).catch(function () {});
-    }
     // fold every section after this block, one tile each
     var secs = [];
     var n = el.nextElementSibling;
@@ -158,28 +127,6 @@
       grid.appendChild(b); entries.push({ el: b, text: (title + ' ' + (sec.textContent || '')).replace(/\s+/g, ' ').toLowerCase(), fold: d });
     }
     secs.forEach(foldSec);
-    // A community board page reads like an official's: the board's name, its bio, its map, the people who represent it,
-    // and every other part folded under its title.
-    var pw = document.querySelector('.page-wrap');
-    if (/^\/cb-[a-z]{2}-\d+\.html$/.test(location.pathname) && pw) {
-      var st = document.createElement('style');
-      st.textContent = '.page-wrap{min-width:0;max-width:min(1400px,100%)!important;box-sizing:border-box}.page-wrap>details.pfold{margin:0 0 10px;background:#fff;border-radius:12px}.page-wrap>.pbrief{background:#fff;border-radius:12px;margin:0 0 12px;padding:16px 18px 8px}.page-wrap>.ptiles{background:#fff;border-radius:12px;margin:0 0 12px}';
-      document.head.appendChild(st);
-      var hero = pw.querySelector(':scope > .cb-hero'), bx3 = pw.querySelector(':scope > .pbrief'), mp = pw.querySelector(':scope > #sec-map');
-      var at = hero;
-      [bx3, mp, el].forEach(function (n) { if (n && at) { at.parentNode.insertBefore(n, at.nextSibling); at = n; } });
-      Array.prototype.forEach.call(pw.children, function (n) {
-        if (n === hero || n === bx3 || n === mp || n === el || /^(SCRIPT|STYLE|A|BUTTON|DETAILS)$/.test(n.tagName)) return;
-        if (n.classList.contains('drop-section') || n.classList.contains('cb6-nav-grid') || n.id === 'share-modal' || n.style.display === 'none') return;
-        var h = n.querySelector('h2, h3'); if (!h) return;
-        var title = h.textContent.replace(/\s+/g, ' ').trim();
-        var d = document.createElement('details'); d.className = 'pfold';
-        var sm = document.createElement('summary'); sm.innerHTML = esc(title) + '<span class="arr">&#9660;</span>';
-        n.parentNode.insertBefore(d, n); d.appendChild(sm); d.appendChild(n);
-        // a map drawn while folded needs to redraw once it opens
-        d.addEventListener('toggle', function () { if (d.open) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60); });
-      });
-    }
     // sections other scripts add later (the related-officials block) get folded and tiled too
     var wrap = el.closest('.pwrap') || document.body;
     if (window.MutationObserver) new MutationObserver(function (ms) {
@@ -211,6 +158,17 @@
     }
     q.addEventListener('input', search);
   }
-  function boot() { Array.prototype.forEach.call(document.querySelectorAll('[data-profile-tiles]'), init); }
+  function boot() {
+    // a community board's page has its own layout (assets/board-profile.js); hold the old one out of sight while it loads
+    if (/^\/cb-(mn|bx|bk|qn|si)-\d+\.html$/.test(location.pathname) && document.querySelector('.page-wrap')) {
+      var hold = document.createElement('style'); hold.textContent = '.page-wrap,body>.drop-section{visibility:hidden}body>header,.hdr-banner-wrap,body>.breadcrumb{display:none}';
+      document.head.appendChild(hold);
+      var free = function () { if (hold.parentNode) hold.parentNode.removeChild(hold); };
+      var sc = document.createElement('script'); sc.src = '/assets/board-profile.js?v=1'; sc.onload = free; sc.onerror = free;
+      document.head.appendChild(sc); setTimeout(free, 4000);
+      return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-profile-tiles]'), init);
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
