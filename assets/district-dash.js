@@ -224,9 +224,11 @@
         + (Wd ? '* Estimated. The Health Department publishes case rates and emergency room visits by United Hospital Fund neighborhood; these are the average of the neighborhoods this district covers, weighted by the share of its land in each: ' + Wd.uhf.map(function (u) { return esc(u[0]) + ' ' + u[1] + '%'; }).join(', ') + '. ' : '')
         + 'Source: ' + esc(W.source || (X.resp || {}).source || '') + '; www.nyc.gov/assets/doh/respiratory-illness-data.</div></div>';
     }
+    h += '<div data-dd-crash></div>';
     h += housing(d.district || el.getAttribute('data-district-dash'));
     h += '<div class="dd-src">Population: ' + esc(d.population_source) + '. 311: ' + esc(d['311_source']) + '.</div></div>';
     el.innerHTML = h;
+    crashCard(el, d.district || el.getAttribute('data-district-dash'));
     var sel = el.querySelector('[data-dd-pick]');
     if (sel) {
       var out = el.querySelector('[data-dd-out]');
@@ -246,6 +248,35 @@
       if (el.__ddPick) sel.value = el.__ddPick;
       sel.addEventListener('change', show); show();
     }
+  }
+  // Crashes in the district: this year so far, from the district's crash file (scripts/board_crashes.py, NYPD crash
+  // reports on NYC Open Data, rebuilt daily). The same count the board profiles show, by this district's own lines.
+  function crashCard(el, key) {
+    var box = el.querySelector('[data-dd-crash]'); if (!box || !key) return;
+    fetch('/data/districtcrash/' + key + '.json?_=' + Math.floor(Date.now() / 3600000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+      if (!c || !c.years) return;
+      var ys = Object.keys(c.years).sort().reverse(), Y = ys[0], y = c.years[Y], P = ys[1], prev = P && c.years[P];
+      var day = function (iso, yr) { return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', yr ? { month: 'long', day: 'numeric', year: 'numeric' } : { month: 'long', day: 'numeric' }); };
+      var ord = function (n) { var v = n % 100; return n + ((v > 10 && v < 14) ? 'th' : ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'][n % 10]); };
+      var clock = function (t) { var m = /^(\d{1,2}):(\d{2})/.exec(t || ''); if (!m) return esc(t || ''); var hh = +m[1]; return (hh % 12 || 12) + ':' + m[2] + ' ' + (hh < 12 ? 'AM' : 'PM'); };
+      var K = { council: ['City Council districts', 'council-district', 'Council District '], assembly: ['Assembly districts in the city', 'assembly-district', 'Assembly District '], senate: ['State Senate districts in the city', 'senate-district', 'Senate District '], congress: ['congressional districts in the city', '', 'Congressional District '] }[c.kind] || ['districts', '', 'District '];
+      var WC = { 'People in vehicles': '#2f5fa8', 'Pedestrians': '#c1121f', 'Cyclists': '#1f8a80', 'Others': '#a8a49c' };
+      var who = [['People in vehicles', y.veh[0]], ['Pedestrians', y.ped[0]], ['Cyclists', y.cyc[0]], ['Others', y.other[0]]].filter(function (r) { return r[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; });
+      var dead = (c.deaths && c.deaths[Y]) || [];
+      var h4 = function (t) { return '<div style="font-weight:700;font-size:.9rem;color:#0d1b4b;margin:14px 0 6px">' + t + '</div>'; };
+      var h = '<div class="dd-card"><h3>Crashes</h3><p class="sub">January 1 to ' + day(y.to, true) + ', from NYPD crash reports</p>'
+        + '<div class="dd-tiles" style="margin:0 0 10px">' + [[y.crashes, 'Crashes'], [y.injured, 'People injured'], [y.killed, 'People killed']].map(function (t) { return '<div class="dd-tile"><div class="v">' + fmt(t[0]) + '</div><div class="k">' + t[1] + '</div></div>'; }).join('') + '</div>'
+        + '<p class="sub"><b>' + ord(y.rank) + '</b> most people injured of the ' + y.of + ' ' + K[0] + ' so far this year.' + (prev ? ' All of ' + P + ': ' + fmt(prev.crashes) + ' crashes, ' + fmt(prev.injured) + ' people injured, ' + fmt(prev.killed) + ' killed.' : '') + '</p>';
+      if (who.length) h += h4('People injured, by how they were traveling') + circle(who, y.injured, function (r) { return WC[r[0]]; }, short(y.injured), 'injured');
+      if (y.killed) h += h4('People killed: ' + fmt(y.killed)) + dead.map(function (d) {
+        return '<div style="padding:6px 0;border-top:1px solid #e5e2db"><b>' + esc(d[4]) + '</b><br><span style="color:#6b6760;font-size:.8rem">' + esc(d[2]) + (d[3] ? ' \u00b7 ' + clock(d[3]) : '') + '</span><br><span style="color:#a11d2b;font-size:.8rem;font-weight:600">' + (d[7] ? esc(d[7]) + ' killed' : d[5] + ' killed') + (d[6] ? ' \u00b7 ' + d[6] + ' injured' : '') + '</span></div>'; }).join('');
+      if (y.causes && y.causes.length) h += h4('What police recorded as the cause, most often') + y.causes.map(function (r) { return '<div class="dd-row"><span>' + esc(r[0]) + '</span><span class="n">' + fmt(r[1]) + '</span></div>'; }).join('')
+        + '<p class="sub" style="margin-top:6px">Police recorded a cause for ' + fmt(y.with_cause) + ' of the ' + fmt(y.crashes) + ' crashes.</p>';
+      h += '<div class="dd-src">NYPD Motor Vehicle Collisions, NYC Open Data, January 1 to ' + day(y.to, true) + '. NYPD reports cover New York City only. A crash is counted in the district where it happened. Of the city\u2019s ' + fmt(y.citywide) + ' crashes, ' + fmt(y.nolocation) + ' have no location on record'
+        + (y.outside ? ' and ' + fmt(y.outside) + ' fall outside every district line on file (bridges and the water\u2019s edge)' : '') + '; those are in no district\u2019s count. Updated daily.'
+        + (K[1] ? ' <a href="https://crashcount.nyc/' + K[1] + '/' + esc(c.district) + '/?source=bkcb6.app" target="_blank" rel="noopener" style="color:#0d1b4b;font-weight:700">' + K[2] + esc(c.district) + ' on CrashCount \u203a</a>' : '') + '</div></div>';
+      box.innerHTML = h;
+    }).catch(function () {});
   }
   var X = {};
   function go() {

@@ -386,7 +386,7 @@ function crashes(D,el){
       }
       if(y.causes&&y.causes.length)h+='<div class="h4">What police recorded as the cause, most often</div><ul class="rl">'+y.causes.map(function(r){return '<li><span>'+esc(r[0])+'</span><b>'+fmt(r[1])+'</b></li>';}).join('')+'</ul>'+
         '<div class="sub2">Police recorded a cause for '+fmt(y.with_cause)+' of the '+fmt(y.crashes)+' crashes.</div>';
-      h+='<div class="src">NYPD Motor Vehicle Collisions, NYC Open Data, '+(part?'January 1 to '+longDay(y.to,true):Y)+'. A crash is counted in the district where it happened; '+fmt(y.nolocation)+' of the city&rsquo;s '+fmt(y.citywide)+' crashes have no location on record and are in no district&rsquo;s count. Updated daily. '+
+      h+='<div class="src">NYPD Motor Vehicle Collisions, NYC Open Data, '+(part?'January 1 to '+longDay(y.to,true):Y)+'. A crash is counted in the district where it happened. Of the city&rsquo;s '+fmt(y.citywide)+' crashes, '+fmt(y.nolocation)+' have no location on record'+(y.outside?' and '+fmt(y.outside)+' happened outside the 59 districts (parks, airports, bridges and water)':'')+'; those are in no district&rsquo;s count. Updated daily. '+
         ($('pills')&&part?'<a href="#" data-crashmap>See them on the map &rsaquo;</a> ':'')+
         '<a href="https://crashcount.nyc/community-board/'+cd+'/?source=bkcb6.app" target="_blank" rel="noopener">'+esc(code)+' on CrashCount &rsaquo;</a></div>';
       el.innerHTML=h;
