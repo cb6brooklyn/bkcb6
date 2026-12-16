@@ -102,6 +102,7 @@ def out_path(borough):
 UA = {"User-Agent": "bkcb6.app civic calendar (mracioppo@cb.nyc.gov)"}
 TIMEOUT = 25
 MONTHS_AHEAD = 12
+KEEP_DAYS = 7       # how long a board keeps its last good feed read while its site cannot be reached
 
 WEEKDAYS = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
             "friday": 4, "saturday": 5, "sunday": 6}
@@ -366,6 +367,7 @@ def expand_recurring(text, start, end):
 
 
 def fetch_feed(url, start=None, end=None):
+    """The feed's rows, or None when it could not be read today (an empty feed is an empty list)."""
     try:
         r = requests.get(url, headers=UA, timeout=TIMEOUT)
         r.raise_for_status()
@@ -375,7 +377,7 @@ def fetch_feed(url, start=None, end=None):
         return parse_ics(r.text)
     except Exception as exc:
         print("  feed failed (%s): %s" % (type(exc).__name__, url))
-        return []
+        return None
 
 
 # --------------------------------------------------------------------------
@@ -416,6 +418,22 @@ def main():
 def build_borough(borough, boards, feeds, today, horizon, guide):
     out, counts = {}, {"feed": 0, "standing": 0}
 
+    # what this file held after the last run: a board whose site does not answer today keeps what was read then
+    prev, prev_day = {}, ""
+    try:
+        was_file = json.load(open(out_path(borough), encoding="utf-8"))
+        prev, prev_day = was_file.get("boards", {}), (was_file.get("generated") or "")[:10]
+    except Exception:
+        pass
+
+    def fresh(was):
+        """True while the board's last good read is no more than KEEP_DAYS old."""
+        day = was.get("feed_read") or prev_day
+        try:
+            return bool(day) and (today - date.fromisoformat(day)).days <= KEEP_DAYS
+        except ValueError:
+            return False
+
     for row in boards:
         cb = int(row["community_board_1"][1:])
         guide_text = guide.get((borough, cb))
@@ -424,9 +442,28 @@ def build_borough(borough, boards, feeds, today, horizon, guide):
         events = []
 
         feed_url = feeds.get((borough, cb))
+        was = prev.get(str(cb)) or {}
+        feed_read = None
+        # A site that is slow or down for a morning is not a board without a calendar: the feed found before is
+        # tried again, and if it still cannot be read the meetings last read from it stay, for up to KEEP_DAYS days.
+        if not feed_url and was.get("feed") and fresh(was):
+            feed_url = was["feed"]
         feed_months = set()
         if feed_url:
-            for ev in fetch_feed(feed_url, today, horizon):
+            rows = fetch_feed(feed_url, today, horizon)
+            if rows is None:
+                rows = []
+                if was.get("feed") == feed_url and fresh(was):
+                    kept = [e for e in was.get("events", []) if e.get("source") == "feed" and e.get("date", "") >= today.isoformat()]
+                    events += kept
+                    feed_read = was.get("feed_read") or prev_day
+                    for e in kept:
+                        if FULL_BOARD.search(e.get("label") or ""):
+                            feed_months.add((int(e["date"][:4]), int(e["date"][5:7])))
+                    print("  %s CB%d: feed not read today, kept %d meetings from the read of %s" % (borough, cb, len(kept), feed_read))
+            else:
+                feed_read = today.isoformat()
+            for ev in rows:
                 d, tm = ics_datetime(ev.get("dtstart", ""))
                 if not d or d < today or d >= horizon:
                     continue
@@ -479,6 +516,7 @@ def build_borough(borough, boards, feeds, today, horizon, guide):
             "borough": borough,
             "site": site,
             "feed": feed_url,
+            "feed_read": feed_read,
             "standing_rule": rule["text"] if rule else (guide_text or None),
             "events": events,
         }
