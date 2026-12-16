@@ -199,15 +199,31 @@ function numbers(D){
 }
 
 /* ---------- every tool for the district ---------- */
+/* The tools, one row per subject, folded the way the app's Home folds its hubs: the row says what is inside, a tap
+   opens its links, and opening one closes the one that was open. */
 function groups(D){
   var now=new Date(),TO=now.getFullYear(),FROM=TO-(now.getMonth()<2?1:0);
-  var h='';
-  D.tiles.forEach(function(g){
-    h+='<div class="grp"><div class="gh"><img src="'+esc(g[1])+'" alt="" loading="lazy"><h3>'+esc(g[0])+'</h3></div><div class="tiles">';
-    g[2].forEach(function(t){h+='<a class="tile" href="'+t[2].replace('{FROM}',FROM).replace('{TO}',TO)+'"><b>'+esc(t[0])+'</b><span>'+esc(t[1])+'</span></a>';});
-    h+='</div></div>';
+  var h='<div class="card folds">';
+  D.tiles.forEach(function(g,i){
+    var logo=String(g[1]||'').replace(/^\/assets\/agency-logos\/(dcp|hpd|311|dpr|nyc-dot|boe)\.png$/,'/assets/boardfront/logos/$1.png');   /* the square of the same logo */
+    if(g[2].length===1){   /* a subject with one page is that page's own row: nothing to open */
+      var o=g[2][0];
+      h+='<div class="fold"><a class="fh" href="'+o[2].replace('{FROM}',FROM).replace('{TO}',TO)+'"><img src="'+esc(logo)+'" alt=""><span class="ft"><b>'+esc(o[0])+'</b>'+(o[1]?'<small>'+esc(o[1])+'</small>':'')+'</span><i class="go">&rsaquo;</i></a></div>';
+      return;
+    }
+    h+='<div class="fold"><button type="button" class="fh" aria-expanded="false" aria-controls="'+PRE+'fold'+i+'"><img src="'+esc(logo)+'" alt="">'
+      +'<span class="ft"><b>'+esc(g[0])+'</b><small>'+esc(g[2].map(function(t){return t[0];}).join(', '))+'</small></span><i class="chev"></i></button>'
+      +'<div class="fb" id="'+PRE+'fold'+i+'"><div class="fbi">';
+    g[2].forEach(function(t){h+='<a class="fl" href="'+t[2].replace('{FROM}',FROM).replace('{TO}',TO)+'"><span><b>'+esc(t[0])+'</b>'+(t[1]?'<small>'+esc(t[1])+'</small>':'')+'</span><i>&rsaquo;</i></a>';});
+    h+='</div></div></div>';
   });
-  $('groups').innerHTML=h;
+  h+='</div>';
+  var box=$('groups');box.innerHTML=h;
+  Array.prototype.forEach.call(box.querySelectorAll('button.fh'),function(btn){btn.addEventListener('click',function(){
+    var f=btn.parentNode,open=!f.classList.contains('open');
+    Array.prototype.forEach.call(box.querySelectorAll('.fold.open'),function(o){o.classList.remove('open');o.firstChild.setAttribute('aria-expanded','false');});
+    if(open){f.classList.add('open');btn.setAttribute('aria-expanded','true');}
+  });});
 }
 
 /* ---------- the map ---------- */

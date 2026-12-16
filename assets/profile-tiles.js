@@ -164,7 +164,7 @@
       var hold = document.createElement('style'); hold.textContent = '.page-wrap,body>.drop-section{visibility:hidden}body>header,.hdr-banner-wrap,body>.breadcrumb{display:none}';
       document.head.appendChild(hold);
       var free = function () { if (hold.parentNode) hold.parentNode.removeChild(hold); };
-      var sc = document.createElement('script'); sc.src = '/assets/board-profile.js?v=3'; sc.onload = free; sc.onerror = free;
+      var sc = document.createElement('script'); sc.src = '/assets/board-profile.js?v=4'; sc.onload = free; sc.onerror = free;
       document.head.appendChild(sc); setTimeout(free, 4000);
       return;
     }

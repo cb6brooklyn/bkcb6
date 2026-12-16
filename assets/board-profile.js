@@ -16,7 +16,7 @@
   var pw = document.querySelector('.page-wrap');
   if (!m || !pw || window.__boardProfile) return;
   window.__boardProfile = 1;
-  var V = '3';
+  var V = '4';
   var B = { mn: ['Manhattan', 1, 'manhattan-cbs', 'mncb'], bx: ['Bronx', 2, 'bronx-cbs', 'bxcb'], bk: ['Brooklyn', 3, 'brooklyn-cbs', 'bkcb'], qn: ['Queens', 4, 'queens-cbs', 'qncb'], si: ['Staten Island', 5, 'staten-island-cbs', 'sicb'] }[m[1]];
   var num = +m[2], cd = String(B[1] * 100 + num), code = m[1].toUpperCase() + 'CB' + num, slug = m[1] + 'cb' + num;
   var tiles = document.querySelector('[data-profile-tiles]');
@@ -42,6 +42,27 @@
     '#bpa .sharerow{display:flex;justify-content:center;padding:4px 0 6px}' +
     '#bpa .embed-fab{position:static!important;box-shadow:none!important;background:#fff!important;color:var(--blue)!important;border:1.5px solid var(--blue)!important;border-radius:999px!important;font:700 .9rem "DM Sans",sans-serif!important;padding:9px 16px!important;z-index:auto!important}' +
     '#bpa .dsub{font-size:.86rem;color:var(--muted);margin:-6px 4px 12px;line-height:1.4}' +
+    // Home's charts: the district against the borough and the city, 311 by kind, homes built and lost by year
+    '#bpa .dash .eyebrow{margin-bottom:10px}#bpa .dash .src{margin:14px 0 0}#bpa .dash .src a{white-space:nowrap}' +
+    '#bpa .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#bpa .trio div{background:var(--tint);border-radius:12px;padding:11px 6px;text-align:center}' +
+    '#bpa .trio b{display:block;font-size:1.16rem;font-weight:800;line-height:1.1;color:var(--deep)}#bpa .trio span{display:block;font-size:.72rem;line-height:1.25;color:var(--muted);margin-top:4px}' +
+    '#bpa .cmp{margin-top:15px}#bpa .cmp h4{font-size:.88rem;font-weight:700;line-height:1.3;color:var(--ink);margin:0 0 2px}' +
+    '#bpa .cb{display:flex;align-items:center;gap:8px;font-size:.8rem;line-height:1.1;margin-top:6px}#bpa .cb span{flex:none;width:94px;color:var(--muted)}' +
+    '#bpa .cb i{flex:1;height:12px;background:#eef1f5;border-radius:6px;overflow:hidden}#bpa .cb u{display:block;height:100%;border-radius:6px;background:#b4bdca;transform-origin:left;animation:bpGrow .55s ease both}' +
+    '#bpa .cb b{flex:none;min-width:62px;text-align:right;font-weight:700;color:var(--ink)}#bpa .cb.me span{color:var(--deep);font-weight:700}#bpa .cb.me u{background:var(--blue)}' +
+    '@keyframes bpGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes bpRise{from{transform:scaleY(0)}to{transform:scaleY(1)}}' +
+    '#bpa .big{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}#bpa .big b{font-size:1.9rem;font-weight:800;line-height:1;color:var(--deep)}#bpa .big span{font-size:.86rem;color:var(--muted)}' +
+    '#bpa .sub2{font-size:.86rem;line-height:1.4;color:var(--muted);margin-top:5px}#bpa .sub2 b{color:var(--ink)}' +
+    '#bpa .strip{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:13px 0 2px}#bpa .strip i{display:block;height:100%}' +
+    '#bpa .cr{margin-top:9px}#bpa .cr div{display:flex;align-items:center;gap:7px;font-size:.86rem;line-height:1.2}#bpa .cr em{flex:none;width:10px;height:10px;border-radius:3px}' +
+    '#bpa .cr span{flex:1;min-width:0;font-weight:600;color:var(--ink)}#bpa .cr b{flex:none;font-weight:700;color:var(--ink)}#bpa .cr small{flex:none;width:36px;text-align:right;font-size:.78rem;color:var(--muted)}' +
+    '#bpa .cr p{font-size:.78rem;line-height:1.45;color:var(--muted);margin:4px 0 0 17px}#bpa .cr i{display:block;height:6px;border-radius:3px;background:#eef1f5;margin-top:4px;overflow:hidden}#bpa .cr u{display:block;height:100%;border-radius:3px;transform-origin:left;animation:bpGrow .55s ease both}' +
+    '#bpa .h4{font-size:.88rem;font-weight:700;color:var(--ink);margin:16px 0 0}' +
+    '#bpa .yrs{display:flex;align-items:flex-end;gap:3px;height:56px;margin-top:8px}#bpa .yrs i{flex:1;min-height:2px;border-radius:3px 3px 0 0;background:var(--blue);transform-origin:bottom;animation:bpRise .5s ease both}#bpa .yrs i.part{opacity:.38}' +
+    '#bpa .yl{display:flex;justify-content:space-between;font:500 10.5px "DM Mono",monospace;color:var(--muted);margin-top:4px}' +
+    '#bpa .hc{display:flex;gap:3px;margin-top:10px}#bpa .hc>div{flex:1;display:flex;flex-direction:column}#bpa .hc .up{display:flex;align-items:flex-end}#bpa .hc .dn{display:flex;align-items:flex-start;border-top:1px solid #c9d1dc}' +
+    '#bpa .hc i{display:block;width:100%}#bpa .hc .up i{background:var(--blue);border-radius:3px 3px 0 0;transform-origin:bottom;animation:bpRise .5s ease both}#bpa .hc .dn i{background:#cc3340;border-radius:0 0 3px 3px}#bpa .hc .part i{opacity:.38}' +
+    '#bpa .lg{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:.8rem;color:var(--muted);margin-top:9px}#bpa .lg em{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}' +
     // the data cards: the app's fold, one per section, the same whether the page built it as a fold-out or not
     '#bp-data,#bp-rest{max-width:760px;margin:0 auto;padding:0 12px;display:none;box-sizing:border-box}#bp.t-data #bp-data,#bp.t-home #bp-rest{display:block}#bp-rest>*{max-width:100%!important}' +
     '#bp-data .bp-c{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;margin:0 0 10px!important;padding:0!important;border:1px solid #dfe4ec!important;border-radius:16px!important;background:#fff!important;overflow:hidden!important;box-shadow:none!important;box-sizing:border-box!important}' +
@@ -100,8 +121,10 @@
         '<div class="foot"><p class="mnote" id="bpf-mnote"></p><div class="eyebrow">Key</div><div class="key" id="bpf-key"></div>' +
         '<div class="pills"><span class="pgrp" id="bpf-pills"></span><span class="pgrp" id="bpf-dpills"></span></div><div class="acts" id="bpf-acts"></div></div></div>' +
       '<div class="card" id="bp-next" hidden></div>' +
+      '<div id="bp-dash"></div><div class="card pad dash" id="bp-311" hidden></div><div id="bp-built"></div>' +
+      '<div id="bpf-groups"></div>' +
       (about.length ? '<div class="card pad about">' + (signed ? '' : '<div class="eyebrow">About the district</div>') + about.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>' : '') +
-      '<div id="bpf-groups"></div><div class="sharerow" id="bp-share"></div>' +
+      '<div class="sharerow" id="bp-share"></div>' +
     '</section>' +
     '<section class="view" id="bpv-board"><h2 class="vt">The board</h2><div class="card" id="bp-bcard"></div><div class="card" id="bp-people"></div><div class="card pad what" id="bp-what" hidden></div></section>' +
     '<section class="view" id="bpv-reps"><h2 class="vt">Who represents ' + esc(code) + '</h2><div id="bpf-rp"></div></section>' +
@@ -185,7 +208,7 @@
     if (t) {
       var u = new URL(src, location.href); u.searchParams.delete('embed'); u.searchParams.delete('v');
       var h = n.querySelector('h2, h3, .drop-toggle');
-      addTile(t[0] || clean(h ? h.textContent : ''), t[1], u.pathname + u.search, t[2]);
+      addTile(t[0] || clean(h ? h.textContent : '').replace(/^.{0,12}? in the /, ''), t[1], u.pathname + u.search, t[2]);
     }
     fs[0].removeAttribute('src'); n.style.display = 'none';
     return true;
@@ -318,12 +341,12 @@
   setTimeout(reveal, 3500);
   var lib = document.createElement('script'); lib.src = '/assets/boardfront/front.js?v=p' + V; lib.setAttribute('data-lib', '1'); lib.onload = function () { fill(); };
   document.head.appendChild(lib);
-  var D = null, G = {}, cal = null, hx = null, got = false;
+  var D = null, G = {}, cal = null, hx = null, hxPart = '', got = false;
   var hour = Math.floor(Date.now() / 3600000);
   Promise.all([J('/' + slug + '/data.json?v=' + hour), J('/profiles/glance.json'), J('/data/civic-calendar/' + B[2] + '.json?_=' + hour), J('/data/dashboards/_housing.json'), J('/app/data/civic/board-offices.json')]).then(function (r) {
     D = r[0];
     if (D) D.office = (r[4] && r[4].boards && r[4].boards[cd]) || null;   // where the board's logo goes on the map ((r[1] && r[1][location.pathname]) || []).forEach(function (x) { G[x[0]] = x[1]; });
-    cal = r[2] && r[2].boards && r[2].boards[String(num)]; hx = r[3] && r[3].d && r[3].d['cb-' + cd];
+    cal = r[2] && r[2].boards && r[2].boards[String(num)]; hx = r[3] && r[3].d && r[3].d['cb-' + cd]; hxPart = (r[3] && r[3].partial_year) || '';
     got = true; fill(); step();
   });
 
@@ -380,7 +403,7 @@
         gr[2].push([t[0], t[1], t[2]]);
       });
       try { F.groups({ tiles: groups }); } catch (e) {}
-      Array.prototype.forEach.call(a.querySelectorAll('#bpf-groups a.tile[href^="http"]'), function (x) { x.target = '_blank'; x.rel = 'noopener'; });
+      Array.prototype.forEach.call(a.querySelectorAll('#bpf-groups a[href^="http"]'), function (x) { x.target = '_blank'; x.rel = 'noopener'; });
     }
 
     // the board: where it is, who chairs and manages it, what a board does
@@ -416,6 +439,71 @@
       if (S.length) $('bp-homes').innerHTML = '<h2 class="vt">Homes built and lost</h2><div class="sgrid">' + S.map(function (x) { return '<div class="stat"><div class="l">' + x[0] + '</div><div class="n">' + x[1] + '</div>' + (x[2] ? '<div class="c">' + x[2] + '</div>' : '') + '</div>'; }).join('') +
         '</div><div class="src"><a href="#sec-homes">Year by year, and each historic district &rsaquo;</a></div>';
     }
+    homeCharts();
     mapData = D; drawMap();
+  }
+
+  // ---------- Home: the district in charts ----------
+  // The same figures the Numbers screen and the 311 page give, drawn so they are seen without a tap.
+  var CATC = { parking: '#c1121f', housing: '#2f5fa8', noise: '#e8a33d', streets: '#1f8a80', sanitation: '#5c9a3a', social: '#5f6b7a', snow: '#7fd4e8', food: '#8e4ec6', graffiti: '#d9558f', trees: '#2f6b3f', other: '#a8a49c' };
+  var CATL = { noise: 'Noise', parking: 'Parking and vehicles', housing: 'Housing and buildings', streets: 'Streets and infrastructure', sanitation: 'Sanitation', social: 'Social and police', snow: 'Snow and weather', food: 'Food and business', graffiti: 'Graffiti', trees: 'Trees and parks', other: 'Other' };
+  function ord(n) { var v = n % 100, sfx = (v > 10 && v < 14) ? 'th' : ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'][n % 10]; return n + sfx; }
+  function homeCharts() {
+    var S0 = D && D.stats, h = '';
+    if (S0 && S0.cd && S0.boro && S0.city) {
+      var c = S0.cd, usd = function (v) { return '$' + fmt(Math.round(v)); }, pc = function (v) { return (+v).toFixed(1) + '%'; };
+      var M = [['Median household income', 'median_income', usd], ['Median rent paid', 'median_rent', usd], ['Renters paying 30% or more of income in rent', 'rent_burden_pct', pc], ['Below the poverty line', 'poverty_pct', pc]];
+      h += '<div class="card pad dash"><div class="eyebrow">' + esc(code) + ' in numbers</div>' +
+        '<div class="trio"><div><b>' + fmt(Math.round(c.pop)) + '</b><span>Residents</span></div><div><b>' + fmt(Math.round(c.units)) + '</b><span>Homes</span></div><div><b>' + pc(c.renter_pct) + '</b><span>of households rent</span></div></div>' +
+        M.map(function (x) {
+          var mx = Math.max(c[x[1]], S0.boro[x[1]], S0.city[x[1]]) || 1;
+          var bar = function (lab, v, cls) { return '<div class="cb ' + cls + '"><span>' + lab + '</span><i><u style="width:' + Math.max(2, v / mx * 100).toFixed(1) + '%"></u></i><b>' + x[2](v) + '</b></div>'; };
+          return '<div class="cmp"><h4>' + x[0] + '</h4>' + bar(esc(code), c[x[1]], 'me') + bar(esc(D.boro.cmp), S0.boro[x[1]], 'bo') + bar('New York City', S0.city[x[1]], 'ci') + '</div>';
+        }).join('') +
+        '<div class="src">' + esc(S0.acs) + ', U.S. Census Bureau.' + (S0.shared ? ' The Census Bureau reports ' + esc(S0.shared) + ' as one area, so these figures cover both.' : '') + ' <a href="#numbers">All the numbers &rsaquo;</a></div></div>';
+    }
+    $('bp-dash').innerHTML = h;
+
+    // homes built and lost, a column for each year on one scale
+    var ys = hx ? Object.keys(hx.built || {}).sort() : [];
+    if (ys.length) {
+      var sum = function (o) { var t = 0; for (var k in (o || {})) t += +o[k] || 0; return t; };
+      var mb = Math.max.apply(null, ys.map(function (y) { return +hx.built[y] || 0; })) || 1, ml = Math.max.apply(null, ys.map(function (y) { return +(hx.lost || {})[y] || 0; })), UP = 92, DN = Math.max(6, Math.round(UP * ml / mb));
+      var cols = ys.map(function (y) {
+        var b = +hx.built[y] || 0, l = +(hx.lost || {})[y] || 0;
+        return '<div' + (y === hxPart ? ' class="part"' : '') + ' title="' + y + ': ' + fmt(b) + ' built, ' + fmt(l) + ' lost"><div class="up" style="height:' + UP + 'px"><i style="height:' + (b ? Math.max(1, b / mb * UP) : 0).toFixed(1) + 'px"></i></div><div class="dn" style="height:' + DN + 'px"><i style="height:' + (l ? Math.max(1, l / mb * UP) : 0).toFixed(1) + 'px"></i></div></div>';
+      }).join('');
+      $('bp-built').innerHTML = '<div class="card pad dash"><div class="eyebrow">Homes built and lost</div>' +
+        '<div class="trio"><div><b>' + fmt(sum(hx.built)) + '</b><span>Built, ' + ys[0] + ' to ' + ys[ys.length - 1] + '</span></div><div><b>' + fmt(sum(hx.lost)) + '</b><span>Lost, ' + ys[0] + ' to ' + ys[ys.length - 1] + '</span></div>' +
+        (hx.under != null ? '<div><b>' + fmt(hx.under) + '</b><span>Being built now</span></div>' : '<div></div>') + '</div>' +
+        '<div class="hc">' + cols + '</div><div class="yl"><span>' + ys[0] + '</span><span>' + ys[Math.floor((ys.length - 1) / 2)] + '</span><span>' + ys[ys.length - 1] + '</span></div>' +
+        '<div class="lg"><span><em style="background:var(--blue)"></em>Built</span><span><em style="background:#cc3340"></em>Lost</span>' + (hxPart && ys.indexOf(hxPart) >= 0 ? '<span>' + hxPart + ' is the year so far</span>' : '') + '</div>' +
+        '<div class="src">NYC Department of City Planning, Housing Database. <a href="#sec-homes">Year by year, and each historic district &rsaquo;</a></div></div>';
+    }
+
+    // 311: what the district reports, by kind, for the last full year, and every year's total
+    Promise.all([J('/33159by5-rank.json'), J('/33159by5-cats.json')]).then(function (x) {
+      var R = x[0], C = x[1]; if (!R || !C || !R.years || !C.years) return;
+      var key = ('0' + num).slice(-2) + ' ' + B[0].toUpperCase(), by = +String(R.built || '').slice(0, 4), years = Object.keys(R.years).sort().filter(function (y) { return R.years[y][key] != null; });
+      var full = years.filter(function (y) { return !by || +y < by; }), Y = full[full.length - 1]; if (!Y || !C.years[Y] || !C.years[Y][key]) return;
+      var tot = R.years[Y][key], cats = C.years[Y][key], rows = Object.keys(cats).filter(function (k) { return k.charAt(0) !== '_'; }).map(function (k) { return [k, cats[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      var all = Object.keys(R.years[Y]).map(function (k) { return R.years[Y][k]; }).sort(function (a, b) { return b - a; }), place = all.indexOf(tot) + 1;
+      var top = rows.slice(0, 5), rest = rows.slice(5), restN = rest.reduce(function (t, r) { return t + r[1]; }, 0), pctOf = function (n) { var p = n / tot * 100; return (p < 10 ? p.toFixed(1) : Math.round(p)) + '%'; };
+      var link = ''; (D && D.tiles || []).forEach(function (g) { g[2].forEach(function (t) { if (t[0] === '311') link = t[2].replace('{FROM}', Y).replace('{TO}', Y); }); });
+      var mx = Math.max.apply(null, years.map(function (y) { return R.years[y][key]; })) || 1, part = years.filter(function (y) { return full.indexOf(y) < 0; });
+      var el = $('bp-311');
+      el.innerHTML = '<div class="eyebrow">311 in ' + esc(code) + '</div>' +
+        '<div class="big"><b>' + fmt(tot) + '</b><span>reports to 311 in ' + Y + '</span></div>' +
+        '<div class="sub2">' + (place ? '<b>' + ord(place) + '</b> most of the city\u2019s ' + all.length + ' community districts.' : '') + (cats._t ? ' The most common: <b>' + esc(cats._t) + '</b>, ' + fmt(cats._tn) + '.' : '') + '</div>' +
+        '<div class="strip">' + rows.map(function (r) { return '<i style="width:' + (r[1] / tot * 100).toFixed(2) + '%;background:' + (CATC[r[0]] || '#a8a49c') + '" title="' + esc(CATL[r[0]] || r[0]) + ': ' + fmt(r[1]) + '"></i>'; }).join('') + '</div>' +
+        top.map(function (r) { return '<div class="cr"><div><em style="background:' + (CATC[r[0]] || '#a8a49c') + '"></em><span>' + esc(CATL[r[0]] || r[0]) + '</span><b>' + fmt(r[1]) + '</b><small>' + pctOf(r[1]) + '</small></div><i><u style="width:' + (r[1] / top[0][1] * 100).toFixed(1) + '%;background:' + (CATC[r[0]] || '#a8a49c') + '"></u></i></div>'; }).join('') +
+        (rest.length ? '<div class="cr"><div><em style="background:#d5dae2"></em><span>' + rest.length + ' other kinds</span><b>' + fmt(restN) + '</b><small>' + pctOf(restN) + '</small></div><p>' + esc(rest.map(function (r) { return (CATL[r[0]] || r[0]) + ' ' + fmt(r[1]); }).join(' \u00b7 ')) + '</p></div>' : '') +
+        '<div class="h4">Reports a year, ' + years[0] + ' to ' + years[years.length - 1] + '</div>' +
+        '<div class="yrs">' + years.map(function (y) { var v = R.years[y][key]; return '<i' + (full.indexOf(y) < 0 ? ' class="part"' : '') + ' style="height:' + Math.max(3, v / mx * 100).toFixed(1) + '%" title="' + y + ': ' + fmt(v) + '"></i>'; }).join('') + '</div>' +
+        '<div class="yl"><span>' + years[0] + '</span><span>' + years[Math.floor((years.length - 1) / 2)] + '</span><span>' + years[years.length - 1] + '</span></div>' +
+        (part.length ? '<div class="sub2">' + part[0] + ' so far: <b>' + fmt(R.years[part[0]][key]) + '</b> (counted ' + esc(new Date(R.built + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' })) + ').</div>' : '') +
+        '<div class="src">NYC Open Data, 311 Service Requests.' + (link ? ' <a href="' + link + '">The full 311 breakdown &rsaquo;</a>' : '') + '</div>';
+      el.hidden = false;
+    });
   }
 })();
