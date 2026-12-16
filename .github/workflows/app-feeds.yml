@@ -32,22 +32,14 @@ jobs:
       - name: Build the feeds
         run: python scripts/build_app_feeds.py
 
+      # If this step fails or runs long, the feeds built above are still committed.
       - name: Build 311 for every community board
+        timeout-minutes: 35
+        continue-on-error: true
         run: python scripts/build_311_boards.py
 
-      - name: Crash map
-        run: python scripts/crashcount_map.py || true
-
-      - name: CrashCount citywide dashboard
-        run: python scripts/crashcount_citywide.py || true
-
-      - name: CrashCount map card
-        run: pip install shapely pillow && python scripts/crashcount_mapcard.py || true
-
-      # The 311 page and the board profiles read these two: every community district's 311 reports by year and by kind.
-      # Only the current year is asked for again; a year that fails leaves the file as it was.
-      - name: 311 by community district, by year and kind
-        run: (python build-rank.py && python build-cats.py) || true
+      # The crash files moved to their own daily job (crash-count.yml) and the 311 by year and kind files to
+      # district-311.yml, so a slow day here no longer holds them back.
 
       - name: Commit
         run: |
@@ -58,7 +50,7 @@ jobs:
           # day from October 24 to December 16, 2026). Now: the data is committed without the manifest and put on
           # top of the newest main, then this run's files are listed in main's own manifest, and that is saved.
           git checkout -- app/manifest.json
-          git add app/data/civic/feeds app/data/civic/311 app/data/civic/complaints311.json app/data/civic/orgs/orgs-profiles.json app/data/civic/crashcount app/data/civic/orgs/going/crashcount-citymap.png 33159by5-rank.json 33159by5-cats.json
+          git add app/data/civic/feeds app/data/civic/311 app/data/civic/complaints311.json
           git diff --cached --quiet || git commit -q -m "App feeds refresh $(date -u +%Y-%m-%d)"
           for i in 1 2 3 4 5; do
             git checkout -- app/manifest.json 2>/dev/null || true

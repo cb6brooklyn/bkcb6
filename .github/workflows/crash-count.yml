@@ -1,0 +1,49 @@
+name: Crash count
+
+# Crashes for the board pages and the apps, every day, from NYPD's Motor Vehicle Collisions on NYC Open Data (the crash
+# reports CrashCount counts): each community district's crash file (data/boardmap/crash-<cd>.json: this year so far and
+# last year, people injured and killed, month by month, where someone was killed, squares for the map), the apps' crash
+# map (app/data/civic/crashcount), and CrashCount's citywide dashboard and map card in the apps.
+# These used to run at the end of App feeds, which had not reached them since November 10, 2026.
+on:
+  schedule:
+    - cron: '50 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: crash-count
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install shapely pillow
+      - name: Crashes by community district, and the apps' crash map
+        run: python scripts/board_crashes.py
+      - name: CrashCount citywide dashboard
+        run: python scripts/crashcount_citywide.py || true
+      - name: CrashCount map card
+        run: python scripts/crashcount_mapcard.py || true
+      - name: Commit
+        run: |
+          git config user.email "Mike@bkcb6.org"
+          git config user.name "Mike Racioppo"
+          git add data/boardmap app/data/civic/crashcount app/data/civic/orgs/orgs-profiles.json app/data/civic/orgs/going/crashcount-citymap.png
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Crash count $(date -u +%Y-%m-%d)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin main && git push && exit 0
+            echo "push attempt $i failed, retrying"
+            sleep 10
+          done
+          exit 1

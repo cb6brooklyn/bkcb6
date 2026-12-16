@@ -112,5 +112,6 @@ summary = {'from': datetime.date.fromisoformat(dates[0]).strftime('%b %-d, %Y'),
 dump('boards.geojson', {'type': 'FeatureCollection', 'features': boards})
 dump('deaths.geojson', {'type': 'FeatureCollection', 'features': deaths})
 dump('squares.geojson', {'type': 'FeatureCollection', 'features': sq})
-json.dump(summary, open(os.path.join(OUT, 'summary.json'), 'w'), indent=1)
+# the apps' crash map screen reads the totals from "rows" (screens.json, node crashcount-map), so the file carries both
+json.dump(dict(summary, rows=[dict(summary)]), open(os.path.join(OUT, 'summary.json'), 'w'), indent=1)
 print(json.dumps(summary))

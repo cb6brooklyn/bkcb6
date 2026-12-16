@@ -1,8 +1,9 @@
 name: District 311
 
-# Keeps the 311 figures on the elected officials' dashboards current: this year's requests for every City Council,
-# State Assembly, State Senate and congressional district, from NYC Open Data, then the dashboard files rebuilt.
-# Only the current year is asked for again. A district whose query fails keeps the figure it had.
+# Keeps the 311 figures current every day. For the board profiles and the 311 page: every community district's reports
+# by year and by kind (33159by5-rank.json and 33159by5-cats.json). For the elected officials' dashboards: this year's
+# requests for every City Council, State Assembly, State Senate and congressional district, then the dashboard files
+# rebuilt. All from NYC Open Data. Only the current year is asked for again; a query that fails leaves the figure it had.
 on:
   schedule:
     - cron: '20 9 * * *'
@@ -24,6 +25,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      # this step used to sit at the end of App feeds, which had not reached it
+      - name: 311 by community district, by year and kind
+        run: (python build-rank.py && python build-cats.py) || true
       - name: This year's 311 by district
         run: |
           python scripts/district_311_year.py
@@ -33,7 +37,7 @@ jobs:
         run: |
           git config user.email "Mike@bkcb6.org"
           git config user.name "Mike Racioppo"
-          git add data/dashboards data/assembly-311-rank.json data/assembly-311-cats.json data/senate-311-rank.json data/senate-311-cats.json
+          git add data/dashboards data/assembly-311-rank.json data/assembly-311-cats.json data/senate-311-rank.json data/senate-311-cats.json 33159by5-rank.json 33159by5-cats.json
           git diff --cached --quiet && exit 0
           git commit -q -m "District 311 refresh $(date -u +%Y-%m-%d)"
           for i in 1 2 3 4 5; do

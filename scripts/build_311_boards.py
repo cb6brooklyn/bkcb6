@@ -2,8 +2,8 @@
 """311 for every community board, the way bkcb6.app does it for CB6 (civic/complaints311.json): seven years of
 totals, the top 40 complaint types with a count per year, and the most recent requests (up to 1,200, from the
 last 60 days) with their location, for the map. One file per board in app/data/civic/311/<borocd>.json, from NYC
-Open Data 311 Service Requests (erm2-nwe9), counted on the server with SoQL group queries over the whole city at
-once (three scans for all 59 boards instead of three per board), so every request in each board is in the totals.
+Open Data 311 Service Requests (erm2-nwe9), counted on the server with SoQL group queries over the whole city, one
+year at a time (all 59 boards in each query), so every request in each board is in the totals.
 Run daily by .github/workflows/app-feeds.yml. If a query fails, no file is touched.
 """
 import datetime as dt, json, os, sys, time, urllib.parse, urllib.request
@@ -52,16 +52,21 @@ def main():
     since = "created_date >= '%d-01-01T00:00:00'" % YEAR0
     t0 = time.time()
     print('totals by board and year', file=sys.stderr)
+    # One year at a time. Asked for every year in one query (board by year, then board by type by year), NYC Open Data
+    # stopped answering inside ten minutes, and the job ran out its hour every day without writing anything.
+    def year(y): return "created_date >= '%s-01-01T00:00:00' AND created_date < '%d-01-01T00:00:00'" % (y, int(y) + 1)
     totals = {}
-    for r in pages({'$select': 'community_board AS cb, date_extract_y(created_date) AS y, count(*) AS n', '$where': since, '$group': 'cb, y', '$order': 'cb, y'}):
-        cd = cb_of(r.get('cb'))
-        if cd in boards and str(r['y']) in YEARS: totals.setdefault(cd, [0] * len(YEARS))[YEARS.index(str(r['y']))] += int(r['n'])
+    for y in YEARS:
+        for r in pages({'$select': 'community_board AS cb, count(*) AS n', '$where': year(y), '$group': 'cb', '$order': 'cb'}):
+            cd = cb_of(r.get('cb'))
+            if cd in boards: totals.setdefault(cd, [0] * len(YEARS))[YEARS.index(y)] += int(r['n'])
     print('types by board and year (%ds)' % (time.time() - t0), file=sys.stderr)
     series = {}
-    for r in pages({'$select': 'community_board AS cb, complaint_type AS t, date_extract_y(created_date) AS y, count(*) AS n', '$where': since, '$group': 'cb, t, y', '$order': 'cb, t, y'}):
-        cd = cb_of(r.get('cb')); t = (r.get('t') or '').strip()
-        if cd in boards and t and str(r['y']) in YEARS:
-            series.setdefault(cd, {}).setdefault(t, [0] * len(YEARS))[YEARS.index(str(r['y']))] += int(r['n'])
+    for y in YEARS:
+        for r in pages({'$select': 'community_board AS cb, complaint_type AS t, count(*) AS n', '$where': year(y), '$group': 'cb, t', '$order': 'cb, t'}):
+            cd = cb_of(r.get('cb')); t = (r.get('t') or '').strip()
+            if cd in boards and t:
+                series.setdefault(cd, {}).setdefault(t, [0] * len(YEARS))[YEARS.index(y)] += int(r['n'])
     print('recent requests, last %d days (%ds)' % (RECENT_DAYS, time.time() - t0), file=sys.stderr)
     start = (NOW - dt.timedelta(days=RECENT_DAYS)).strftime('%Y-%m-%dT00:00:00')
     recent = {}

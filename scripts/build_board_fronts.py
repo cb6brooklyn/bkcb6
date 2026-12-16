@@ -553,6 +553,7 @@ SHELL = '''<!DOCTYPE html>
   <div class="card" id="home-next"></div>
   <div id="dash"></div>
   <div class="card pad dash" id="c311" hidden></div>
+  <div class="card pad dash" id="crash" hidden></div>
   <div id="built"></div>
   <div id="groups"></div>
 </section>
@@ -596,7 +597,7 @@ SHELL = '''<!DOCTYPE html>
 </body>
 </html>
 '''
-VERSION = '6'
+VERSION = '7'
 
 
 def write(cd):

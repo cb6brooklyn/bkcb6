@@ -16,7 +16,7 @@
   var pw = document.querySelector('.page-wrap');
   if (!m || !pw || window.__boardProfile) return;
   window.__boardProfile = 1;
-  var V = '6';
+  var V = '7';
   var B = { mn: ['Manhattan', 1, 'manhattan-cbs', 'mncb'], bx: ['Bronx', 2, 'bronx-cbs', 'bxcb'], bk: ['Brooklyn', 3, 'brooklyn-cbs', 'bkcb'], qn: ['Queens', 4, 'queens-cbs', 'qncb'], si: ['Staten Island', 5, 'staten-island-cbs', 'sicb'] }[m[1]];
   var num = +m[2], cd = String(B[1] * 100 + num), code = m[1].toUpperCase() + 'CB' + num, slug = m[1] + 'cb' + num;
   var tiles = document.querySelector('[data-profile-tiles]');
@@ -137,7 +137,7 @@
         '<div class="foot"><p class="mnote" id="bpf-mnote"></p><div class="eyebrow">Key</div><div class="key" id="bpf-key"></div>' +
         '<div class="pills"><span class="pgrp" id="bpf-pills"></span><span class="pgrp" id="bpf-dpills"></span></div><div class="acts" id="bpf-acts"></div></div></div>' +
       '<div class="card" id="bp-next" hidden></div>' +
-      '<div id="bp-dash"></div><div class="card pad dash" id="bp-311" hidden></div><div id="bp-built"></div>' +
+      '<div id="bp-dash"></div><div class="card pad dash" id="bp-311" hidden></div><div class="card pad dash" id="bp-crash" hidden></div><div id="bp-built"></div>' +
       '<div id="bpf-groups"></div>' +
       (about.length ? '<div class="card pad about">' + (signed ? '' : '<div class="eyebrow">About the district</div>') + about.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>' : '') +
       '<div class="sharerow" id="bp-share"></div>' +
@@ -488,6 +488,8 @@
         '</div><div class="src"><a href="#sec-homes">Year by year, and each historic district &rsaquo;</a></div>';
     }
     homeCharts();
+    // crashes in the district: the front door's own card, so the profile and the board's page always show the same
+    if (D && F.crashes) { try { F.crashes(D, $('bp-crash')); } catch (e) {} }
     mapData = D; drawMap();
   }
 

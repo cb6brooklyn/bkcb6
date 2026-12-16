@@ -30,7 +30,7 @@ function show(v,push){
   if(v==='home'&&map){setTimeout(function(){map.invalidateSize();},60);}
 }
 if(LIB){
-  window.BoardFront={prefix:function(p){PRE=p||'';},mapcard:function(D){mapcard(D);return map;},reps:reps,numbers:numbers,groups:groups,charts:charts,map:function(){return map;}};
+  window.BoardFront={prefix:function(p){PRE=p||'';},mapcard:function(D){mapcard(D);return map;},reps:reps,numbers:numbers,groups:groups,charts:charts,crashes:crashes,map:function(){return map;}};
 }else{
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.addEventListener('click',function(){show(b.getAttribute('data-v'),true);});});
 document.addEventListener('click',function(e){var a=e.target.closest('a[data-go]');if(!a)return;e.preventDefault();show(a.getAttribute('data-go'),true);});
@@ -40,6 +40,8 @@ fetch(SRC).then(function(r){return r.json();}).then(function(D){
   meetings(D);board(D);reps(D);numbers(D);groups(D);
   if(!$('dash')&&$('groups'))$('groups').insertAdjacentHTML('beforebegin','<div id="dash"></div><div class="card pad dash" id="c311" hidden></div><div id="built"></div>');
   try{charts(D);}catch(e){if(window.console)console.error(e);}
+  if(!$('crash')&&$('c311'))$('c311').insertAdjacentHTML('afterend','<div class="card pad dash" id="crash" hidden></div>');
+  try{crashes(D);}catch(e){if(window.console)console.error(e);}
   if(location.hash.length>1)show(location.hash.slice(1),false);
   try{mapcard(D);}catch(e){if(window.console)console.error(e);}
   live(D);
@@ -347,6 +349,60 @@ function charts(D,o){
   });
 }
 
+/* ---------- crashes in the district ---------- */
+/* The Crashes card, the same on a board's profile and on its own page: this year so far and all of last year, from the
+   district's crash file (scripts/board_crashes.py, NYPD crash reports on NYC Open Data, rebuilt daily). el is the card
+   to fill; the page's own unless given. */
+var CRSQ=[[0,'#fde7d3','1 to 3 injured'],[4,'#f8b98a','4 to 9'],[10,'#f4893f','10 to 19'],[20,'#d9661c','20 to 39'],[40,'#7a2e05','40 or more']];
+function crashYear(c){if(!c||!c.years)return null;var k=Object.keys(c.years).sort().reverse()[0];if(!k)return null;var y=c.years[k];y.y=k;return y;}
+function longDay(iso,year){return new Date(iso+'T12:00:00').toLocaleDateString('en-US',year?{month:'long',day:'numeric',year:'numeric'}:{month:'long',day:'numeric'});}
+function clock(t){var m=/^(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return esc(t||'');var h=+m[1];return (h%12||12)+':'+m[2]+' '+(h<12?'AM':'PM');}
+function crashes(D,el){
+  el=el||$('crash');if(!D||!D.cd||!el)return;
+  var code=D.label,cd=String(D.cd),hour=Math.floor(Date.now()/3600000);
+  jget('/data/boardmap/crash-'+cd+'.json?_='+hour).then(function(c){
+    if(!c||!c.years)return;
+    var ys=Object.keys(c.years).sort().reverse();if(!ys.length)return;
+    function show(Y){
+      var y=c.years[Y],part=!!y.part,MON=['J','F','M','A','M','J','J','A','S','O','N','D'],lastM=+y.to.slice(5,7);
+      var who=[['People in vehicles',y.veh,PAL[0]],['Pedestrians',y.ped,PAL[4]],['Cyclists',y.cyc,PAL[2]],['Others',y.other,PAL[10]]];
+      var inj=who.filter(function(x){return x[1][0]>0;}).map(function(x){return [x[0],x[1][0],x[2]];}).sort(function(a,b){return b[1]-a[1];});
+      var pctOf=function(n){var p=y.injured?n/y.injured*100:0;return (p<10?p.toFixed(1):Math.round(p))+'%';};
+      var mx=Math.max.apply(null,y.months)||1;
+      var dead=(c.deaths&&c.deaths[Y])||[];
+      var h='<div class="eyebrow">Crashes in '+esc(code)+'</div>'+
+        (ys.length>1?'<div class="seg yrsw">'+ys.map(function(k){return '<button type="button" data-y="'+k+'"'+(k===Y?' class="on"':'')+'>'+k+(c.years[k].part?' so far':'')+'</button>';}).join('')+'</div>':'')+
+        '<div class="trio"><div><b>'+fmt(y.crashes)+'</b><span>Crashes</span></div><div><b>'+fmt(y.injured)+'</b><span>People injured</span></div><div><b>'+fmt(y.killed)+'</b><span>People killed</span></div></div>'+
+        '<div class="sub2">'+(part?'January 1 to '+longDay(y.to)+'. ':'')+'<b>'+ord(y.rank)+'</b> most people injured of the city&rsquo;s '+y.of+' community districts'+(part?' so far this year.':' in '+Y+'.')+'</div>';
+      if(inj.length)h+='<div class="pies one"><div class="pie"><h4>People injured, by how they were traveling</h4>'+ring(inj,fmt(y.injured),'injured')+
+        '<ul class="rl">'+inj.map(function(r){return '<li><em style="background:'+r[2]+'"></em><span>'+esc(r[0])+'</span><b>'+fmt(r[1])+'</b><small>'+pctOf(r[1])+'</small></li>';}).join('')+'</ul></div></div>';
+      h+='<div class="h4">People injured each month</div><div class="yrs">'+y.months.map(function(v,i){
+        var past=!part||i<lastM;return '<i class="'+(part&&i===lastM-1?'part':'')+'" style="height:'+(past?Math.max(3,v/mx*100).toFixed(1):0)+'%'+(past?'':';min-height:0')+'" title="'+MON[i]+': '+fmt(v)+'"></i>';}).join('')+'</div>'+
+        '<div class="ml">'+MON.map(function(m){return '<span>'+m+'</span>';}).join('')+'</div>'+
+        (part?'<div class="sub2">'+longDay(y.to).split(' ')[0]+' is counted through '+longDay(y.to)+'.</div>':'');
+      if(y.killed){
+        h+='<div class="h4">People killed: '+fmt(y.killed)+'</div>'+dead.map(function(d){
+          return '<div class="kl"><b>'+esc(d[4])+'</b><span>'+esc(d[2])+(d[3]?' &middot; '+clock(d[3]):'')+'</span><small>'+(d[7]?esc(d[7])+' killed':d[5]+' killed')+(d[6]?' &middot; '+d[6]+' injured':'')+'</small></div>';}).join('');
+      }
+      if(y.causes&&y.causes.length)h+='<div class="h4">What police recorded as the cause, most often</div><ul class="rl">'+y.causes.map(function(r){return '<li><span>'+esc(r[0])+'</span><b>'+fmt(r[1])+'</b></li>';}).join('')+'</ul>'+
+        '<div class="sub2">Police recorded a cause for '+fmt(y.with_cause)+' of the '+fmt(y.crashes)+' crashes.</div>';
+      h+='<div class="src">NYPD Motor Vehicle Collisions, NYC Open Data, '+(part?'January 1 to '+longDay(y.to,true):Y)+'. A crash is counted in the district where it happened; '+fmt(y.nolocation)+' of the city&rsquo;s '+fmt(y.citywide)+' crashes have no location on record and are in no district&rsquo;s count. Updated daily. '+
+        ($('pills')&&part?'<a href="#" data-crashmap>See them on the map &rsaquo;</a> ':'')+
+        '<a href="https://crashcount.nyc/community-board/'+cd+'/?source=bkcb6.app" target="_blank" rel="noopener">'+esc(code)+' on CrashCount &rsaquo;</a></div>';
+      el.innerHTML=h;
+      Array.prototype.forEach.call(el.querySelectorAll('.yrsw button'),function(b){b.addEventListener('click',function(){show(b.getAttribute('data-y'));});});
+      var go=el.querySelector('[data-crashmap]');
+      if(go)go.addEventListener('click',function(e){
+        e.preventDefault();
+        var b=$('pills')&&$('pills').querySelector('[data-l="crashes"]');
+        if(b&&!b.classList.contains('on'))b.click();
+        if($('map'))$('map').scrollIntoView({behavior:'smooth',block:'center'});
+      });
+    }
+    show(ys[0]);el.hidden=false;
+  });
+}
+
 /* ---------- every tool for the district ---------- */
 /* The tools, one row per subject, folded the way the app's Home folds its hubs: the row says what is inside, a tap
    opens its links, and opening one closes the one that was open. */
@@ -442,7 +498,7 @@ function mapcard(D){
   function lum(h){h=String(h||'').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');var n=parseInt(h,16);if(h.length!==6||isNaN(n))return 1;return (.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255;}
   var EDGE=T.accent&&lum(T.accent)<.62?T.accent:T.deep,CDN=String(D.cd||'');
   if(CDN){   /* each board's own files; a page can name others */
-    D.more=D.more||'/data/boardmap/cb-'+CDN+'.json';D.trash=D.trash||'/data/boardmap/trash-'+CDN+'.json';
+    D.more=D.more||'/data/boardmap/cb-'+CDN+'.json';D.trash=D.trash||'/data/boardmap/trash-'+CDN+'.json';D.crash=D.crash||'/data/boardmap/crash-'+CDN+'.json';
     D.thingsUrl=D.thingsUrl||'/data/recreation/cb-'+CDN+'.json';
   }
   /* a page laid out before the map took this shape (key over the map, one row of pills) is put in the same order:
@@ -479,7 +535,7 @@ function mapcard(D){
   /* the rest of a board's layers (sanitation, poll sites, buses, libraries, precincts, firehouses, districts) are one
      file, fetched the first time a topic that needs it is tapped */
   var MORE=null,GOT={},ASK={};
-  function file(k){var u=k==='trash'?D.trash:D.more;if(!u)return Promise.resolve(null);return ASK[k]||(ASK[k]=fetch(u).then(function(r){return r.ok?r.json():null;}).then(function(m){GOT[k]=m||{};if(k==='more')MORE=m;return m;}).catch(function(){GOT[k]={};return null;}));}
+  function file(k){var u=k==='trash'?D.trash:k==='crash'?D.crash:D.more;if(!u)return Promise.resolve(null);return ASK[k]||(ASK[k]=fetch(u).then(function(r){return r.ok?r.json():null;}).then(function(m){GOT[k]=m||{};if(k==='more')MORE=m;return m;}).catch(function(){GOT[k]={};return null;}));}
   function more(){return file('more');}
   function mpin(ll,cls,inner,tip,size,style){size=size||28;var m=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="'+cls+'"'+(style?' style="'+style+'"':'')+'>'+(inner||'')+'</div>',iconSize:[size,size],iconAnchor:[size/2,size/2]})});if(tip)m.bindTooltip(tip);return m;}
   function word(ll,cls,text){return L.marker(ll,{interactive:false,icon:L.divIcon({className:'',html:'<div class="'+cls+'">'+text+'</div>',iconSize:[150,16],iconAnchor:[75,8]})});}
@@ -581,8 +637,26 @@ function mapcard(D){
           mpin([x[0],x[1]],'sch','','<b>'+esc(x[2])+'</b>'+(x[3]?'<br>'+esc(x[3]):''),26,'background-image:url(/assets/map-icons/fdny-shield.png)').addTo(g);
         });
         return g;
+      }},
+    /* this year's crashes with someone hurt, in squares of about 400 meters, and a red dot where someone was killed:
+       the squares and colors of the apps' crash map, from the same NYPD crash reports CrashCount counts */
+    {id:'crashes',label:'Crashes',c:'#B4231F',file:'crash',g:G+'<path d="M12 3.6l9 15.9H3z"/><path d="M12 10v4.2"/><path d="M12 17v.3"/></svg>',
+      note:function(){var y=crashYear(GOT.crash);return y?'Crashes with someone hurt, January 1 to '+longDay(y.to)+'. Tap a square or a red dot.':'Crashes with someone hurt this year.';},
+      key:function(){return CRSQ.map(function(x){return '<span><i style="background:'+x[1]+'"></i>'+x[2]+'</span>';}).join('')+'<span><i style="background:#d62828;border-radius:50%"></i>Someone was killed</span>';},
+      build:function(){
+        var g=L.featureGroup(),c=GOT.crash||{},y=crashYear(c),w=.0025,h=.0018;
+        (c.squares||[]).forEach(function(q){
+          var col=CRSQ[0][1];CRSQ.forEach(function(x){if(q[3]>=x[0])col=x[1];});
+          L.geoJSON(feat({type:'Polygon',coordinates:[[[q[0]-w,q[1]-h],[q[0]+w,q[1]-h],[q[0]+w,q[1]+h],[q[0]-w,q[1]+h],[q[0]-w,q[1]-h]]]}),{style:{color:'#fff',weight:.6,fillColor:col,fillOpacity:.75},
+            onEachFeature:function(f,l){l.bindTooltip('<b>'+q[2]+' crash'+(q[2]===1?'':'es')+' with someone hurt</b><br>'+q[3]+' injured'+(q[4]?' &middot; '+q[4]+' killed':'')+'<br>In a square of about 400 meters',{sticky:true});}}).addTo(g);
+        });
+        ((y&&c.deaths&&c.deaths[y.y])||[]).forEach(function(d){
+          mpin([d[1],d[0]],'crdot','','<b>'+esc(d[4])+'</b><br>'+esc(d[2])+(d[3]?' &middot; '+clock(d[3]):'')+'<br>'+d[5]+' killed'+(d[6]?' &middot; '+d[6]+' injured':'')+(d[7]?'<br>'+esc(d[7]):''),16).addTo(g);
+        });
+        return g;
       }}
   ].filter(function(t){
+    if(t.file==='crash')return !!D.crash;
     if(t.id==='zoning')return D.zoning.length;
     if(t.file==='trash')return !!D.trash;
     if(t.file&&!D.more)return t.id==='around'?(D.subway.length||D.bike.length):t.id==='parks'?(D.parks.length||D.schools.length):false;
@@ -643,7 +717,7 @@ function mapcard(D){
     if($('acts')){$('acts').classList.toggle('on',!!showActs);Array.prototype.forEach.call($('acts').children,function(b){b.classList.toggle('on',!!ASEL[b.getAttribute('data-a')]);});}
   }
   /* a topic that needs the board's second file shows what it already has at once and fills in when the file lands */
-  function need(btn,k,done){if(GOT[k]||!(k==='trash'?D.trash:D.more)){done();return;}btn.classList.add('wait');file(k).then(function(){btn.classList.remove('wait');done();});}
+  function need(btn,k,done){if(GOT[k]||!(k==='trash'?D.trash:k==='crash'?D.crash:D.more)){done();return;}btn.classList.add('wait');file(k).then(function(){btn.classList.remove('wait');done();});}
   $('pills').innerHTML=TOPICS.map(function(t){return '<button type="button" class="pill tp" data-l="'+t.id+'" style="--c:'+t.c+'"><i>'+t.g+'</i>'+esc(t.label)+'</button>';}).join('');
   Array.prototype.forEach.call($('pills').children,function(b){b.addEventListener('click',function(){
     var id=b.getAttribute('data-l'),t=topic(id);
