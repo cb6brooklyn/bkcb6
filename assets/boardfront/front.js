@@ -30,7 +30,7 @@ function show(v,push){
   if(v==='home'&&map){setTimeout(function(){map.invalidateSize();},60);}
 }
 if(LIB){
-  window.BoardFront={prefix:function(p){PRE=p||'';},mapcard:function(D){mapcard(D);return map;},reps:reps,numbers:numbers,groups:groups,map:function(){return map;}};
+  window.BoardFront={prefix:function(p){PRE=p||'';},mapcard:function(D){mapcard(D);return map;},reps:reps,numbers:numbers,groups:groups,charts:charts,map:function(){return map;}};
 }else{
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.addEventListener('click',function(){show(b.getAttribute('data-v'),true);});});
 document.addEventListener('click',function(e){var a=e.target.closest('a[data-go]');if(!a)return;e.preventDefault();show(a.getAttribute('data-go'),true);});
@@ -38,6 +38,8 @@ window.addEventListener('hashchange',function(){show(location.hash.slice(1),fals
 
 fetch(SRC).then(function(r){return r.json();}).then(function(D){
   meetings(D);board(D);reps(D);numbers(D);groups(D);
+  if(!$('dash')&&$('groups'))$('groups').insertAdjacentHTML('beforebegin','<div id="dash"></div><div class="card pad dash" id="c311" hidden></div><div id="built"></div>');
+  try{charts(D);}catch(e){if(window.console)console.error(e);}
   if(location.hash.length>1)show(location.hash.slice(1),false);
   try{mapcard(D);}catch(e){if(window.console)console.error(e);}
   live(D);
@@ -196,6 +198,137 @@ function numbers(D){
     '<div class="leg">'+C.map(function(x){return '<span><i style="background:'+x[3]+'"></i><b>'+x[0]+' '+x[1]+'%</b><em>'+num(x[2])+' votes</em></span>';}).join('')+'</div>'+
     '<div class="src" style="margin:12px 0 0">'+esc((FULL[E.winner_name]||E.winner_name).split(' ').pop())+' carried '+E.winner_ed_count+' of the district&rsquo;s '+E.total_eds+' election districts. <a href="/'+esc(D.profile)+'/elections/" style="color:var(--blue);font-weight:700">Every contest, by election district &rsaquo;</a></div></div>';
   $('nums').innerHTML=h;
+}
+
+/* ---------- the district in charts ---------- */
+/* Home's chart cards, the same on a board's profile and on its own page: the district against the borough and the
+   city, who lives here and how it voted as circle graphs, 311 by kind with a switch between the year so far and the
+   last full year, and homes built and lost year by year.
+   o.dash, o.c311 and o.built are the three elements to fill (the page's own unless given); o.hx and o.part are the
+   district's housing record and the year still being counted when the page already has them, else they are fetched;
+   o.numbers and o.homes are where the two "more" links go. */
+var CATC={parking:'#c1121f',housing:'#2f5fa8',noise:'#e8a33d',streets:'#1f8a80',sanitation:'#5c9a3a',social:'#5f6b7a',snow:'#7fd4e8',food:'#8e4ec6',graffiti:'#d9558f',trees:'#2f6b3f',other:'#a8a49c'};
+var CATL={noise:'Noise',parking:'Parking and vehicles',housing:'Housing and buildings',streets:'Streets and infrastructure',sanitation:'Sanitation',social:'Social and police',snow:'Snow and weather',food:'Food and business',graffiti:'Graffiti',trees:'Trees and parks',other:'Other'};
+var PAL=['#2f5fa8','#e8a33d','#1f8a80','#8e4ec6','#c1121f','#5c9a3a','#7fd4e8','#d9558f','#5f6b7a','#2f6b3f','#a8a49c'];
+function fmt(n){return Number(n).toLocaleString('en-US');}
+function jget(u){return fetch(u).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
+/* a circle graph: [label, value, color] parts, with the legend beside or under it */
+function ring(parts,big,small){
+  var tot=parts.reduce(function(t,x){return t+x[1];},0)||1,R=44,C=2*Math.PI*R,off=0;
+  var s='<svg class="ring" viewBox="0 0 120 120" role="img" aria-label="'+esc(parts.map(function(x){return x[0]+' '+(x[1]/tot*100).toFixed(1)+'%';}).join(', '))+'"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="#eef1f5" stroke-width="17"/>';
+  parts.forEach(function(x){
+    var len=x[1]/tot*C;if(len<=0)return;
+    var gap=len>3?1.2:0;
+    s+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+x[2]+'" stroke-width="17" stroke-dasharray="'+(len-gap).toFixed(2)+' '+(C-len+gap).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 60 60)"><title>'+esc(x[0])+'</title></circle>';
+    off+=len;
+  });
+  return s+(big?'<text x="60" y="'+(small?59:65)+'" text-anchor="middle" class="rb">'+esc(big)+'</text>':'')+(small?'<text x="60" y="74" text-anchor="middle" class="rs">'+esc(small)+'</text>':'')+'</svg>';
+}
+function legend(parts,val){return '<ul class="rl">'+parts.map(function(x){return '<li><em style="background:'+x[2]+'"></em><span>'+esc(x[0])+'</span><b>'+val(x)+'</b></li>';}).join('')+'</ul>';}
+function pie(title,parts,val,big,small,src){return '<div class="pie"><h4>'+esc(title)+'</h4>'+ring(parts,big,small)+legend(parts,val)+(src?'<p>'+src+'</p>':'')+'</div>';}
+function charts(D,o){
+  o=o||{};
+  var eD=o.dash||$('dash'),e3=o.c311||$('c311'),eB=o.built||$('built');
+  if(!D||!eD||!e3||!eB)return;
+  var S0=D.stats,cd=String(D.cd),code=D.label,hour=Math.floor(Date.now()/3600000),h='';
+  var BORO={1:'MANHATTAN',2:'BRONX',3:'BROOKLYN',4:'QUEENS',5:'STATEN ISLAND'}[cd.charAt(0)];
+  if(S0&&S0.cd&&S0.boro&&S0.city){
+    var c=S0.cd,usd=function(v){return '$'+fmt(Math.round(v));},pc=function(v){return (+v).toFixed(1)+'%';};
+    var M=[['Median household income','median_income',usd],['Median rent paid','median_rent',usd],['Renters paying 30% or more of income in rent','rent_burden_pct',pc],['Below the poverty line','poverty_pct',pc]];
+    h+='<div class="card pad dash"><div class="eyebrow">'+esc(code)+' in numbers</div>'+
+      '<div class="trio"><div><b>'+fmt(Math.round(c.pop))+'</b><span>Residents</span></div><div><b>'+fmt(Math.round(c.units))+'</b><span>Homes</span></div><div><b>'+pc(c.renter_pct)+'</b><span>of households rent</span></div></div>'+
+      M.map(function(x){
+        var mx=Math.max(c[x[1]],S0.boro[x[1]],S0.city[x[1]])||1;
+        var bar=function(lab,v,cls){return '<div class="cb '+cls+'"><span>'+lab+'</span><i><u style="width:'+Math.max(2,v/mx*100).toFixed(1)+'%"></u></i><b>'+x[2](v)+'</b></div>';};
+        return '<div class="cmp"><h4>'+x[0]+'</h4>'+bar(esc(code),c[x[1]],'me')+bar(esc(D.boro.cmp),S0.boro[x[1]],'bo')+bar('New York City',S0.city[x[1]],'ci')+'</div>';
+      }).join('')+
+      '<div class="pies"'+(o.piesId?' id="'+o.piesId+'"':'')+'></div>'+
+      '<div class="src">'+esc(S0.acs)+', U.S. Census Bureau.'+(S0.shared?' The Census Bureau reports '+esc(S0.shared)+' as one area, so these figures cover both.':'')+' <a href="'+(o.numbers||'#district')+'">All the numbers &rsaquo;</a></div></div>';
+  }
+  eD.innerHTML=h;
+  /* who lives here and how they voted, as circle graphs */
+  var pies=eD.querySelector('.pies');
+  if(pies){
+    var P=[],p1=function(v){return (+v).toFixed(1)+'%';},c0=S0.cd;
+    if(c0.renter_pct!=null)P[2]=pie('Rent or own',[['Rent',+c0.renter_pct,PAL[0]],['Own',100-c0.renter_pct,PAL[1]]],function(x){return p1(x[1]);},Math.round(c0.renter_pct)+'%','rent');
+    var mv=D.e2025&&D.e2025.mayor;
+    if(mv&&mv.total_votes){
+      var cand=Object.keys(mv).filter(function(k){return /_votes$/.test(k)&&k!=='total_votes';}).map(function(k){var n=k.replace(/_votes$/,'');return [n.charAt(0).toUpperCase()+n.slice(1),+mv[k]];}).sort(function(a,b){return b[1]-a[1];});
+      var named=cand.reduce(function(t,x){return t+x[1];},0);if(mv.total_votes>named)cand.push(['Others',mv.total_votes-named]);
+      var VC=[PAL[0],PAL[1],PAL[4],PAL[8],PAL[10]];
+      P[3]=pie('Vote for mayor, 2025',cand.map(function(x,i){return [x[0],x[1],VC[i]||PAL[10]];}),function(x){return p1(x[1]/mv.total_votes*100);},fmt(mv.total_votes),'votes');
+    }
+    var draw=function(){pies.innerHTML=P.filter(Boolean).join('');};
+    draw();
+    jget('/data/dashboards/_cd.json').then(function(H){
+      var x=H&&H.cd&&H.cd[cd];if(!x)return;
+      var pick=function(keys){return keys.filter(function(k){return x[k[1]]!=null;}).map(function(k,i){return [k[0],+x[k[1]],PAL[i]];});};
+      var race=pick([['White','Race_White'],['Latino','Race_Latino'],['Black','Race_Black'],['Asian','Race_Asian'],['Other','Race_Other']]).sort(function(a,b){return b[1]-a[1];}).map(function(r,i){return [r[0],r[1],r[0]==='Other'?PAL[10]:PAL[i]];});
+      var age=pick([['Under 18','Age0to17'],['18 to 24','Age18to24'],['25 to 44','Age25to44'],['45 to 64','Age45to64'],['65 and over','Age65plus']]);
+      if(race.length)P[0]=pie('Race and ethnicity',race,function(r){return p1(r[1]);},'','');
+      if(age.length)P[1]=pie('Age',age,function(r){return p1(r[1]);},'','');
+      draw();
+      var sr=eD.querySelector('.src');
+      if(sr&&(race.length||age.length))sr.insertAdjacentHTML('afterbegin','Race, ethnicity and age: NYC Health, Community Health Profiles 2026. Rent or own, income, rent and poverty: ');
+    });
+  }
+
+  /* homes built and lost, a column for each year on one scale */
+  function built(hx,hxPart){
+    var ys=hx?Object.keys(hx.built||{}).sort():[];
+    if(!ys.length)return;
+    var sum=function(q){var t=0;for(var k in (q||{}))t+=+q[k]||0;return t;};
+    var mb=Math.max.apply(null,ys.map(function(y){return +hx.built[y]||0;}))||1,ml=Math.max.apply(null,ys.map(function(y){return +(hx.lost||{})[y]||0;})),UP=92,DN=Math.max(6,Math.round(UP*ml/mb));
+    var cols=ys.map(function(y){
+      var b=+hx.built[y]||0,l=+(hx.lost||{})[y]||0;
+      return '<div'+(y===hxPart?' class="part"':'')+' title="'+y+': '+fmt(b)+' built, '+fmt(l)+' lost"><div class="up" style="height:'+UP+'px"><i style="height:'+(b?Math.max(1,b/mb*UP):0).toFixed(1)+'px"></i></div><div class="dn" style="height:'+DN+'px"><i style="height:'+(l?Math.max(1,l/mb*UP):0).toFixed(1)+'px"></i></div></div>';
+    }).join('');
+    eB.innerHTML='<div class="card pad dash"><div class="eyebrow">Homes built and lost</div>'+
+      '<div class="trio"><div><b>'+fmt(sum(hx.built))+'</b><span>Built, '+ys[0]+' to '+ys[ys.length-1]+'</span></div><div><b>'+fmt(sum(hx.lost))+'</b><span>Lost, '+ys[0]+' to '+ys[ys.length-1]+'</span></div>'+
+      (hx.under!=null?'<div><b>'+fmt(hx.under)+'</b><span>Being built now</span></div>':'<div></div>')+'</div>'+
+      '<div class="hc">'+cols+'</div><div class="yl"><span>'+ys[0]+'</span><span>'+ys[Math.floor((ys.length-1)/2)]+'</span><span>'+ys[ys.length-1]+'</span></div>'+
+      '<div class="lg"><span><em style="background:var(--blue)"></em>Built</span><span><em style="background:#cc3340"></em>Lost</span>'+(hxPart&&ys.indexOf(hxPart)>=0?'<span>'+hxPart+' is the year so far</span>':'')+'</div>'+
+      (function(){
+        var k=(hx.lu||[]).filter(function(r){return r[1]>0;}).map(function(r){return [r[0],r[1]];}).sort(function(a,b){return b[1]-a[1];});if(!k.length)return '';
+        var tot=k.reduce(function(t,r){return t+r[1];},0),main=k.filter(function(r){return r[1]/tot>=0.02;}),minor=k.filter(function(r){return r[1]/tot<0.02;});
+        var parts=main.map(function(r,i){return [r[0]==='00'?'No use on record':r[0],r[1],PAL[i]];});if(minor.length)parts.push(['Every other kind of lot',minor.reduce(function(t,r){return t+r[1];},0),PAL[10]]);
+        return '<div class="pies one">'+pie('Homes by kind of building',parts,function(r){return fmt(r[1]);},fmt(tot),'homes','Counted lot by lot from the City’s tax lot record (PLUTO), so the total differs from the Census estimate above.')+'</div>';
+      })()+
+      '<div class="src">NYC Department of City Planning, Housing Database and PLUTO. <a href="'+(o.homes||'/'+esc(D.profile)+'.html#sec-homes')+'">Year by year, and each historic district &rsaquo;</a></div></div>';
+  }
+  if(o.hx!==undefined)built(o.hx,String(o.part||''));
+  else jget('/data/dashboards/_housing.json').then(function(H){built(H&&H.d&&H.d['cb-'+cd],String((H&&H.partial_year)||''));});
+
+  /* 311: what the district reports, by kind, with a switch between the year so far and the last full year, and every year's total */
+  Promise.all([jget('/33159by5-rank.json?_='+hour),jget('/33159by5-cats.json?_='+hour)]).then(function(x){
+    var R=x[0],C=x[1];if(!R||!C||!R.years||!C.years)return;
+    var key=('0'+(+cd%100)).slice(-2)+' '+BORO,by=+String(R.built||'').slice(0,4),years=Object.keys(R.years).sort().filter(function(y){return R.years[y][key]!=null&&C.years[y]&&C.years[y][key];});
+    var full=years.filter(function(y){return !by||+y<by;}),part=years.filter(function(y){return full.indexOf(y)<0;});if(!years.length)return;
+    var asOf=R.built?new Date(R.built+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'}):'';
+    var link='';(D.tiles||[]).forEach(function(g){g[2].forEach(function(t){if(t[0]==='311')link=t[2];});});
+    var mx=Math.max.apply(null,years.map(function(y){return R.years[y][key];}))||1;
+    /* the year so far leads once half the year is in; before that the last full year does */
+    var cur=part.length&&+String(R.built).slice(5,7)>=7?part[0]:(full[full.length-1]||years[years.length-1]);
+    function show311(Y){
+      var tot=R.years[Y][key],cats=C.years[Y][key],isPart=part.indexOf(Y)>=0;
+      var rows=Object.keys(cats).filter(function(k){return k.charAt(0)!=='_';}).map(function(k){return [CATL[k]||k,cats[k],CATC[k]||'#a8a49c'];}).sort(function(a,b){return b[1]-a[1];});
+      var all=Object.keys(R.years[Y]).map(function(k){return R.years[Y][k];}).sort(function(a,b){return b-a;}),place=all.indexOf(tot)+1;
+      var pctOf=function(n){var p=n/tot*100;return (p<10?p.toFixed(1):Math.round(p))+'%';};
+      var opts=(part.length?[part[0]]:[]).concat(full.length?[full[full.length-1]]:[]);
+      e3.innerHTML='<div class="eyebrow">311 in '+esc(code)+'</div>'+
+        (opts.length>1?'<div class="seg yrsw">'+opts.map(function(y){return '<button type="button" data-y="'+y+'"'+(y===Y?' class="on"':'')+'>'+y+(part.indexOf(y)>=0?' so far':'')+'</button>';}).join('')+'</div>':'')+
+        '<div class="big"><b>'+fmt(tot)+'</b><span>reports to 311 in '+Y+(isPart?' so far'+(asOf?', counted '+esc(asOf):''):'')+'</span></div>'+
+        '<div class="sub2">'+(place?'<b>'+ord(place)+'</b> most of the city’s '+all.length+' community districts'+(isPart?' so far this year.':'.'):'')+(cats._t?' The most common: <b>'+esc(cats._t)+'</b>, '+fmt(cats._tn)+'.':'')+'</div>'+
+        '<div class="pies one">'+'<div class="pie">'+ring(rows,pctOf(rows[0][1]),rows[0][0].split(' ')[0].toLowerCase())+'<ul class="rl">'+rows.map(function(r){return '<li><em style="background:'+r[2]+'"></em><span>'+esc(r[0])+'</span><b>'+fmt(r[1])+'</b><small>'+pctOf(r[1])+'</small></li>';}).join('')+'</ul></div></div>'+
+        '<div class="h4">Reports a year, '+years[0]+' to '+years[years.length-1]+'</div>'+
+        '<div class="yrs">'+years.map(function(y){var v=R.years[y][key];return '<i class="'+(full.indexOf(y)<0?'part':'')+(y===Y?' sel':'')+'" style="height:'+Math.max(3,v/mx*100).toFixed(1)+'%" title="'+y+': '+fmt(v)+'"></i>';}).join('')+'</div>'+
+        '<div class="yl"><span>'+years[0]+'</span><span>'+years[Math.floor((years.length-1)/2)]+'</span><span>'+years[years.length-1]+'</span></div>'+
+        (part.length?'<div class="sub2">'+part[0]+' is the year so far'+(asOf?', counted '+esc(asOf):'')+': <b>'+fmt(R.years[part[0]][key])+'</b>.'+(full.length?' All of '+full[full.length-1]+': <b>'+fmt(R.years[full[full.length-1]][key])+'</b>.':'')+'</div>':'')+
+        '<div class="src">NYC Open Data, 311 Service Requests. Updated daily.'+(link?' <a href="'+link.replace('{FROM}',Y).replace('{TO}',Y)+'">The full 311 breakdown &rsaquo;</a>':'')+'</div>';
+      Array.prototype.forEach.call(e3.querySelectorAll('.yrsw button'),function(b){b.addEventListener('click',function(){show311(b.getAttribute('data-y'));});});
+    }
+    show311(cur);e3.hidden=false;
+  });
 }
 
 /* ---------- every tool for the district ---------- */
