@@ -1,0 +1,44 @@
+name: District 311
+
+# Keeps the 311 figures on the elected officials' dashboards current: this year's requests for every City Council,
+# State Assembly, State Senate and congressional district, from NYC Open Data, then the dashboard files rebuilt.
+# Only the current year is asked for again. A district whose query fails keeps the figure it had.
+on:
+  schedule:
+    - cron: '20 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: district-311
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: This year's 311 by district
+        run: |
+          python scripts/district_311_year.py
+          python scripts/district_311_council_congress_year.py
+          python scripts/district_dashboards.py --skip-311-fetch
+      - name: Commit
+        run: |
+          git config user.email "Mike@bkcb6.org"
+          git config user.name "Mike Racioppo"
+          git add data/dashboards data/assembly-311-rank.json data/assembly-311-cats.json data/senate-311-rank.json data/senate-311-cats.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "District 311 refresh $(date -u +%Y-%m-%d)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin main && git push && exit 0
+            echo "push attempt $i failed, retrying"
+            sleep 10
+          done
+          exit 1

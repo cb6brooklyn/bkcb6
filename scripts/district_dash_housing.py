@@ -174,7 +174,7 @@ for f in sorted(glob.glob('cb-??-*.html')):
     if '<!--homes-->' in s or '<!--/atlas-->' not in s or key not in out: continue
     block = ('<!--homes--><div id="sec-homes" style="max-width:1400px;margin:16px auto;padding:0 16px"><h2 style="font-family:\'DM Sans\',sans-serif;'
              'font-weight:800;color:#0d1b4b;font-size:1.25rem;margin:0 0 8px">Homes and historic districts</h2><div data-district-housing="%s"></div>'
-             '<script src="/assets/district-dash.js?v=20261215" defer></script></div><!--/homes-->' % key)
+             '<script src="/assets/district-dash.js?v=20261216" defer></script></div><!--/homes-->' % key)
     open(f, 'w', encoding='utf-8').write(s.replace('<!--/atlas-->', '<!--/atlas-->' + block, 1)); done += 1
 print('board pages given the cards:', done)
 
@@ -189,7 +189,7 @@ for slug, b in WHO.items():
     if '<!--homes-->' in s or '<!--seathistory-->' not in s: continue
     key = 'nyc' if b == 'nyc' else 'boro-' + b
     block = ('<!--homes--><div class="sec" id="sec-homes"><h2>Homes and historic districts in %s</h2><div data-district-housing="%s"></div></div>'
-             '<script src="/assets/district-dash.js?v=20261215" defer></script><!--/homes-->\n' % (out[key]['name'][0].upper() + out[key]['name'][1:] if key != 'boro-2' else 'the Bronx', key))
+             '<script src="/assets/district-dash.js?v=20261216" defer></script><!--/homes-->\n' % (out[key]['name'][0].upper() + out[key]['name'][1:] if key != 'boro-2' else 'the Bronx', key))
     open(f, 'w', encoding='utf-8').write(s.replace('<!--seathistory-->', block + '<!--seathistory-->', 1)); done += 1
 print('borough-wide and citywide profiles given the cards:', done)
 

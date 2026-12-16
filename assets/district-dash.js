@@ -25,6 +25,10 @@
       + '.dd-card{background:#fff;border:1.5px solid #e5e2db;border-radius:14px;padding:14px 16px;margin:0 0 14px}'
       + '.dd-card h3{margin:0 0 2px;font-size:1.02rem;font-weight:800}'
       + '.dd-card .sub{font-size:.8rem;color:#6b6760;margin:0 0 12px}'
+      + '.dd-pie{display:grid;grid-template-columns:140px minmax(0,1fr);gap:18px;align-items:center;margin-top:6px}@media(max-width:480px){.dd-pie{grid-template-columns:112px minmax(0,1fr);gap:12px}}'
+      + '.dd-ring{display:block;width:100%;height:auto}.dd-ring .m{font:800 18px "DM Sans",sans-serif;fill:#0d1b4b}.dd-ring .u{font:500 10.5px "DM Sans",sans-serif;fill:#6b7280}'
+      + '.dd-lg{list-style:none;margin:0;padding:0}.dd-lg li{display:flex;align-items:center;gap:7px;font-size:.84rem;line-height:1.25;padding:3px 0}.dd-lg i{flex:none;width:10px;height:10px;border-radius:3px}'
+      + '.dd-lg span{flex:1;min-width:0}.dd-lg b{flex:none;font-weight:700}.dd-lg small{flex:none;width:46px;text-align:right;font:500 .74rem "DM Mono",monospace;color:#6b7280}'
       + '.dd-row{display:grid;grid-template-columns:minmax(110px,40%) 1fr auto;align-items:center;gap:10px;margin:7px 0;font-size:.86rem}'
       + '.dd-bar{height:14px;border-radius:7px;background:#f1efe9;overflow:hidden}'
       + '.dd-bar span{display:block;height:100%;border-radius:7px}'
@@ -50,6 +54,21 @@
       + '.dd-src{font-family:"DM Mono",monospace;font-size:.62rem;color:#6b6760;line-height:1.5;margin-top:4px}';
     document.head.appendChild(s);
   }
+  // a circle graph with its legend: each part's share of the total, the count and the percent beside it
+  var RING = ['#2f5fa8', '#e8a33d', '#1f8a80', '#8e4ec6', '#c1121f', '#5c9a3a', '#7fd4e8', '#d9558f', '#5f6b7a', '#2f6b3f', '#a8a49c'];
+  function circle(rows, total, color, mid, under) {
+    var sum = rows.reduce(function (a, r) { return a + r[1]; }, 0), tot = Math.max(total || 0, sum) || 1, R = 44, C = 2 * Math.PI * R, off = 0;
+    var col = function (r, i) { return typeof color === 'function' ? color(r, i) : (color || RING[i % RING.length]); };
+    var s = '<svg class="dd-ring" viewBox="0 0 120 120" role="img" aria-label="' + esc(rows.map(function (r) { return r[0] + ' ' + pct(r[1], tot) + '%'; }).join(', ')) + '"><circle cx="60" cy="60" r="' + R + '" fill="none" stroke="#eef1f5" stroke-width="17"/>';
+    rows.forEach(function (r, i) {
+      var len = r[1] / tot * C; if (len <= 0) return; var gap = len > 3 ? 1.2 : 0;
+      s += '<circle cx="60" cy="60" r="' + R + '" fill="none" stroke="' + col(r, i) + '" stroke-width="17" stroke-dasharray="' + (len - gap).toFixed(2) + ' ' + (C - len + gap).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 60 60)"><title>' + esc(r[0]) + ': ' + fmt(r[1]) + '</title></circle>';
+      off += len;
+    });
+    s += (mid ? '<text x="60" y="' + (under ? 59 : 65) + '" text-anchor="middle" class="m">' + esc(mid) + '</text>' : '') + (under ? '<text x="60" y="74" text-anchor="middle" class="u">' + esc(under) + '</text>' : '') + '</svg>';
+    return '<div class="dd-pie">' + s + '<ul class="dd-lg">' + rows.map(function (r, i) { return '<li><i style="background:' + col(r, i) + '"></i><span>' + esc(r[0]) + '</span><b>' + fmt(r[1]) + '</b><small>' + pct(r[1], tot) + '%</small></li>'; }).join('') + '</ul></div>';
+  }
+  function short(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : fmt(n); }
   function bars(rows, total, color) {
     var max = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
     return rows.map(function (r, i) {
@@ -93,7 +112,7 @@
       + '<div class="dd-src">* ' + esc(H.partial_year) + ' is not a full year: it counts jobs completed so far in the City’s latest file. Under construction: ' + fmt(e.under) + ' homes in ' + fmt(e.under_jobs) + ' permitted jobs not yet completed.</div></div>';
     if (e.lu && e.lu.length) {
       var res = e.lu.filter(function (r) { return r[1] > 0; }).map(function (r) { return [r[0], r[1]]; }).sort(function (a, b) { return b[1] - a[1]; });
-      if (res.length) h += '<div class="dd-card"><h3>What kind of buildings the homes are in</h3><p class="sub">Homes by the kind of lot they sit on</p>' + bars(res, e.homes, '#0d1b4b') + '</div>';
+      if (res.length) h += '<div class="dd-card"><h3>What kind of buildings the homes are in</h3><p class="sub">Homes by the kind of lot they sit on</p>' + circle(res, e.homes, null, short(e.homes), 'homes') + '</div>';
       var area = e.lu.reduce(function (a, r) { return a + r[2]; }, 0), amx = Math.max.apply(null, e.lu.map(function (r) { return r[2]; }).concat([1]));
       h += '<div class="dd-card"><h3>What the land is used for</h3><p class="sub">Share of the district’s lot area, across ' + fmt(e.lots) + ' tax lots. Streets and water are not lots.</p>'
         + e.lu.map(function (r) { return '<div class="dd-row"><span>' + esc(r[0]) + '</span><span class="dd-bar"><span style="width:' + (r[2] / amx * 100).toFixed(1) + '%;background:#0f766e"></span></span><span class="n">' + pct(r[2], area) + '%</span></div>'; }).join('') + '</div>';
@@ -121,7 +140,7 @@
       var rr = Object.keys(p.race).map(function (k) { return [k, p.race[k]]; });
       var tot = p.race_of === 'all residents' ? p.pop : p.vap;
       h += '<div class="dd-card"><h3>Who lives here</h3><p class="sub">Race and ethnicity of ' + esc(p.race_of) + ', 2020 Census' + (p.race_of !== 'all residents' ? ' (' + fmt(p.vap) + ' people), as the Districting Commission published it' : '') + '</p>'
-        + bars(rr, tot, function (r, i) { return RACE[i % RACE.length]; }) + '</div>';
+        + circle(rr, tot, function (r, i) { return RACE[i % RACE.length]; }, short(tot), 'people') + '</div>';
     }
     if (yrs.length) {
       var mx = Math.max.apply(null, yrs.map(function (y) { return s.years[y]; }));
@@ -133,7 +152,7 @@
       var cr = Object.keys(CAT).filter(function (k) { return cats[k]; }).map(function (k) { return [CAT[k][0], cats[k], k]; }).sort(function (a, b) { return b[1] - a[1]; });
       var ct = cr.reduce(function (a, r) { return a + r[1]; }, 0);
       h += '<div class="dd-card"><h3>What people called 311 about in ' + last + '</h3><p class="sub">' + fmt(ct) + ' requests, grouped by kind</p>'
-        + bars(cr, ct, function (r) { return CAT[r[2]][1]; }) + '</div>';
+        + circle(cr, ct, function (r) { return CAT[r[2]][1]; }, short(ct), 'requests') + '</div>';
     }
     if (d.boards && d.boards.length && (X.wk || X.resp)) {
       var BN = { '1': 'Manhattan', '2': 'Bronx', '3': 'Brooklyn', '4': 'Queens', '5': 'Staten Island' };
