@@ -284,8 +284,12 @@
     var cal = r[2] && r[2].boards && r[2].boards[String(num)];
     if (cal) {
       var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()), yr = today.slice(0, 4), seen = {};
+      // a meeting that began three hours ago or more today is over, and comes off the list like any past date
+      var hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':'), nowMin = (+hm[0] % 24) * 60 + (+hm[1]);
+      var began = function (t) { var x = /(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m/i.exec(t || ''); return x ? ((+x[1] % 12) + (/p/i.test(x[3]) ? 12 : 0)) * 60 + (+(x[2] || 0)) : null; };
       var ev = (cal.events || []).filter(function (e) {
         if (e.date < today || seen[e.date]) return false;
+        if (e.date === today && began(e.time) != null && nowMin >= began(e.time) + 180) return false;
         if (e.source !== 'standing' && !/\b(full board|general board|monthly board)\b/i.test(e.label || '')) return false;
         seen[e.date] = 1; return true;
       }).slice(0, 4);
