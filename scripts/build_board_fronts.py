@@ -600,6 +600,12 @@ SHELL = '''<!DOCTYPE html>
 VERSION = '7'
 
 
+OG = ('<meta property="og:type" content="website">\n<meta property="og:title" content="{title}">\n'
+      '<meta property="og:url" content="https://bkcb6.app/{slug}/">\n<meta property="og:image" content="https://bkcb6.app/{slug}/og.jpg">\n'
+      '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+      '<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="https://bkcb6.app/{slug}/og.jpg">\n')
+
+
 def write(cd):
     out, warn = build(cd)
     slug = out['slug']
@@ -617,6 +623,9 @@ def write(cd):
                         blue=th['blue'], deep=th['deep'], accent=th['accent'], tint=th['tint'], tagline=tagline,
                         placeholder='Address, e.g. ' + html.escape(out['example']) if out['example'] else 'Address',
                         slug=slug, v=VERSION)
+    # A board whose folder has an og.jpg (Mike's share image) gets the share tags for it.
+    if os.path.isfile(os.path.join(ROOT, slug, 'og.jpg')):
+        page = page.replace('<meta name="theme-color"', OG.format(slug=slug, title=out['label'] + ': ' + html.escape(out['board']['name'])) + '<meta name="theme-color"', 1)
     with open(os.path.join(ROOT, slug, 'index.html'), 'w') as fh:
         fh.write(page)
     print('%-7s %4d KB  zoning %3d  parks %3d  subway %2d  schools %3d  historic %2d  bike %4d  streets %3d  reps %2d  districts %2d%s' % (
