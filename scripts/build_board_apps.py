@@ -53,6 +53,14 @@ def main(cds):
                         for a, b in rep: o = o.replace(a, b)
                     return o
                 d = walk(d)
+                if f == 'home.json' and cd[0] == '3':
+                    # Every Brooklyn board app carries the Borough President's community board application pill, under the next meeting.
+                    bh = json.load(open(os.path.join(ROOT, 'app/data/civic/ui/beyond/home.json')))
+                    pill = next(x for x in bh['home@3'] if x.get('id') == 'cb-apply')
+                    for k in ('home', 'home@2', 'home@3'):
+                        if k in d and not any(x.get('id') == 'cb-apply' for x in d[k]):
+                            i = next((j + 1 for j, x in enumerate(d[k]) if x.get('id') == 'next-meeting'), 2)
+                            d[k].insert(i, pill)
                 s = json.dumps(d, indent=1, ensure_ascii=False)
                 # MNCB7's colors written into its screens become this board's
                 s = s.replace('#0c306c', th['deep']).replace('#2f7fd0', th['accent'])
