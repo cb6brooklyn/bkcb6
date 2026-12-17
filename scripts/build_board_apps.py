@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BORO = {'1': ('Manhattan', 'MN', 'mn'), '2': ('Bronx', 'BX', 'bx'), '3': ('Brooklyn', 'BK', 'bk'), '4': ('Queens', 'QN', 'qn'), '5': ('Staten Island', 'SI', 'si')}
 # The board apps (every Brooklyn board but CB6, which is BKCB6, and Manhattan CB7), plus CB6's focus Home: the
 # borough apps (BKCB, BK Borough President) can focus on any one of the 18 Brooklyn boards and draw its ui/bk<n> Home.
-BOARDS = ['107'] + [f'3{n:02d}' for n in range(1, 19)]
+BOARDS = ['107'] + [f'3{n:02d}' for n in range(1, 19)] + ['501', '502', '503']
 
 
 def app_of(cd):
