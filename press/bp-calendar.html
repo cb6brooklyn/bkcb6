@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;padding:0;background:#fff;-webkit-text-size-adjust:100%}
+body{font:400 14px/1.35 'DM Sans',-apple-system,system-ui,sans-serif;color:#1a1a2e;padding:12px 16px 14px}
+h2{font:700 16px 'DM Sans';color:#0d1b4b;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2:before{content:"";width:4px;height:16px;border-radius:2px;background:#f47920}
+h2.bk:before{background:#0d1b4b}
+a.e{display:flex;gap:12px;padding:8px 0;border-top:1px solid #ecebe6;color:inherit;text-decoration:none}
+a.e:first-of-type{border-top:0}
+.dt{flex:0 0 52px;text-align:center;font:500 11px 'DM Mono',monospace;color:#f47920;text-transform:uppercase;letter-spacing:.06em}
+.dt b{display:block;font:700 22px/1 'DM Sans';color:#0d1b4b;letter-spacing:0}
+.w b{display:block;font-weight:700;font-size:14px}
+.w span{display:block;font-size:12px;color:#6b6b80}
+.none{font-size:13px;color:#6b6b80;margin:0 0 6px}
+.none a{color:#f47920;font-weight:700;text-decoration:none}
+.sec{margin-bottom:12px}
+</style></head><body>
+<div class="sec"><h2>From Borough Hall</h2><div id="bp"><p class="none">Loading…</p></div></div>
+<div class="sec"><h2 class="bk">Happening in Brooklyn</h2><div id="bk"><p class="none">Loading…</p></div></div>
+<script>
+(function(){
+var BASE='https://bkcb6.app/',MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var t=new Date(),today=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+function get(u){return fetch(BASE+u,{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function row(d,title,sub,href){var p=String(d).slice(0,10).split('-');return '<a class="e" href="'+esc(href||'#')+'"><div class="dt">'+MON[+p[1]-1]+'<b>'+(+p[2])+'</b></div><div class="w"><b>'+esc(title)+'</b><span>'+esc(sub)+'</span></div></a>'}
+Promise.all([get('data/civic-calendar/bp-office.json').catch(function(){return{events:[]}}),get('data/civic-calendar/bp.json').catch(function(){return{boroughs:{}}})]).then(function(r){
+  var ev=(r[0].events||[]).map(function(e){return{d:e.d,l:e.l,s:[e.t,e.loc].filter(Boolean).join(' · '),u:e.u}});
+  var h=((r[1].boroughs||{}).Brooklyn||{}).events||[];
+  h.forEach(function(e){ev.push({d:e.date||e.d,l:e.label||e.l||e.title||'Public hearing',s:[e.time||e.t,e.location||e.loc].filter(Boolean).join(' · '),u:e.href||e.u})});
+  ev=ev.filter(function(e){return e.d&&String(e.d).slice(0,10)>=today}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
+  document.getElementById('bp').innerHTML=ev.length?ev.slice(0,8).map(function(e){return row(e.d,e.l,e.s,e.u)}).join(''):'<p class="none">Nothing is posted on the Borough President’s calendar right now. <a href="https://www.brooklynbp.nyc.gov/events/">brooklynbp.nyc.gov/events ›</a></p>';
+});
+get('app/data/civic/cal/calendar-bk.json').then(function(C){
+  var ty=C.types||{};
+  var ev=(C.events||[]).filter(function(e){return e.d>=today}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0}).slice(0,6);
+  document.getElementById('bk').innerHTML=ev.length?ev.map(function(e){return row(e.d,e.l,[e.t,e.org||(ty[e.ty]||{}).name,e.loc].filter(Boolean).join(' · '),e.h)}).join('')+'<p class="none" style="margin-top:8px"><a href="https://www.bkcb6.app/calendar.html">Full calendar ›</a></p>':'<p class="none">No events listed.</p>';
+}).catch(function(){document.getElementById('bk').innerHTML='<p class="none"><a href="https://www.bkcb6.app/calendar.html">Open the calendar ›</a></p>'});
+})();
+</script>
+</body></html>
