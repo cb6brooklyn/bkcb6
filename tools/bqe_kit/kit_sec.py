@@ -69,7 +69,7 @@ UNTIL = '2027-01-12T00:00:00-05:00'
 EXPIRE = "<script>(function(){var n=Date.now();[].forEach.call(document.querySelectorAll('[data-until]'),function(e){var t=Date.parse(e.getAttribute('data-until'));if(t&&n>=t&&e.parentNode)e.parentNode.removeChild(e);});})();</script>"
 def pill_block():
     # the scoping comment deadline as a pill right under the top bar; it comes off by itself when UNTIL passes
-    return f'''<div class="dlstrip" data-until="{UNTIL}"><a class="dlpill" data-nologo href="{BQEC}" target="_blank" rel="noopener"><b>BQE scoping comments deadline</b><span>Mon, Jan 11, 2027 &middot; Send yours to NYC DOT</span></a></div>
+    return f'''<div class="dlstrip" data-until="{UNTIL}"><a class="dlpill" data-nologo href="{BQEC}" target="_blank" rel="noopener"><b>BQE scoping comments due Monday, January 11, 2027</b><span>CB6 is sending DOT its comments. Send yours too.</span></a></div>
 ''' + EXPIRE
 def cta_block(scope='cg'):
     head = f'''<section class="ctatop" id="{'bqecentral' if scope == 'cb6' else 'meetings'}"><div class="dotbrand"><a class="dbl" href="{BQEC}" target="_blank" rel="noopener"><img src="/assets/bqe/nycdot-logo.png" alt="New York City DOT" width="130" height="78"></a><div class="dbx"><a class="dbw" href="{BQEC}" target="_blank" rel="noopener"><img src="/assets/bqe/bqe-central-wordmark.png" alt="BQE Central" width="260" height="64"></a></div></div>
@@ -83,6 +83,9 @@ def cta_block(scope='cg'):
     return head + f'''<h2 data-until="{UNTIL}">Comment on BQE Central by January 11, 2027</h2>
 <div class="cta" id="comment"><div class="ctat" data-until="{UNTIL}">NYC DOT is taking public comments on what its environmental review should study.</div>
 <div class="ctab"><a class="ctabtn" data-until="{UNTIL}" href="{BQEC}" target="_blank" rel="noopener">How to comment &rarr;</a>''' + links + '\n' + EXPIRE
+def top_graphics():
+    # the two District Needs graphics on the BQE, right under the pill, so people see at once what this is
+    return open(os.path.join(HERE, 'top-graphics.html'), encoding='utf-8').read()
 def needs_block():
     return open(os.path.join(HERE, 'needs.html'), encoding='utf-8').read().rstrip('\n')
 def twbar(KT):
@@ -152,8 +155,8 @@ def apply(page, scope):
     top = page.index('<section', page.index('class="top-bar"'))
     tw = '<details class="lwrap twwrap"><summary><h2>Time window</h2><span class="tw-sum">last 12 months</span></summary>' + twbar(KT) + '</details>'
     if scope == 'cb6':
-        # /BQE/: the deadline pill, the map, then the story and its timeline, then the District Needs portion, then the BQE Central box
-        page = page[:top] + pill_block() + '\n' + seg + '\n' + tw + '\n' + intro(scope, KB, KT) + '\n' + needs_block() + '\n' + cta_block(scope) + '\n' + page[top:]
+        # /BQE/: the deadline pill, the District Needs graphics, the map, then the story and its timeline, then the District Needs portion, then the BQE Central box
+        page = page[:top] + pill_block() + '\n' + top_graphics() + seg + '\n' + tw + '\n' + intro(scope, KB, KT) + '\n' + needs_block() + '\n' + cta_block(scope) + '\n' + page[top:]
     else:
         page = page[:top] + cta_block(scope) + '\n' + seg + '\n' + tw + '\n' + intro(scope, KB, KT) + '\n' + page[top:]
     # the record before Sources
