@@ -98,7 +98,7 @@ PLANS = [
  ]),
  ('Mayor Mamdani', '2026 to today', [
    ('August 2026', 'BQE Central rehabilitation announcement', MAYOR, 'About $4 billion, 10 years, groundbreaking 2030.'),
-   ('2026', 'NYC DOT BQE Central Project page', BQEC, 'Environmental review schedule and fall 2026 sessions.'),
+   ('2026', 'NYC DOT BQE Central Project page', BQEC, 'Environmental review schedule and the Draft Scope of Work.'),
  ]),
 ]
 def plans():
@@ -120,7 +120,7 @@ def scroller(y26):
     for (y, lab, t), k in zip(BUILT, kinds): rows.append((k,) + _split(t))
     fk = ['db', 'db', 'db', 'db', 'db', 'ad', 'ad', 'ad', 'ad', 'ad', 'mm', 'mm']
     for (y, lab, t), k in zip(FIXING, fk): rows.append((k,) + _split(t if t else '<b>August 2026: Mamdani: rehabilitate what is there.</b> ' + y26))
-    rows.append(('next', 'Late 2026 to early 2028', 'The environmental review', f'''Scoping notice in September 2026, public scoping meetings in November 2026, a final scoping report early in 2027, a draft environmental impact statement with public meetings late in 2027, and the final statement early in 2028 ({A(BQEC, 'NYC DOT')}). This fall's sessions are at the top of the page.'''))
+    rows.append(('next', 'Late 2026 to early 2028', 'The environmental review', f'''Public scoping meetings were held on November 10, November 12 and December 16, 2026. Next on DOT's schedule: a final scoping report early in 2027, a draft environmental impact statement with public meetings late in 2027, and the final statement early in 2028 ({A(BQEC, 'NYC DOT')}).'''))
     rows.append(('next', '2029 or 2030 to 2040', 'Construction', f'''DOT expects construction "to begin in 2029 and finish by 2040" ({A(BQEC, 'NYC DOT')}); the Mayor's Office says it will "break ground in 2030" ({A(MAYOR, "NYC Mayor's Office")}).'''))
     COL, TRACK, PAD = 170, 300, 140
     cols = []
@@ -146,7 +146,7 @@ def stepper(y26):
     for (y, lab, t), k in zip(BUILT, kinds): rows.append((k,) + _split(t))
     fk = ['db', 'db', 'db', 'db', 'db', 'ad', 'ad', 'ad', 'ad', 'ad', 'mm', 'mm']
     for (y, lab, t), k in zip(FIXING, fk): rows.append((k,) + _split(t if t else '<b>August 2026: Mamdani: rehabilitate what is there.</b> ' + y26))
-    rows.append(('next', 'Late 2026 to early 2028', 'The environmental review', f'''Scoping notice in September 2026, public scoping meetings in November 2026, a final scoping report early in 2027, a draft environmental impact statement with public meetings late in 2027, and the final statement early in 2028 ({A(BQEC, 'NYC DOT')}). This fall's sessions are at the top of the page.'''))
+    rows.append(('next', 'Late 2026 to early 2028', 'The environmental review', f'''Public scoping meetings were held on November 10, November 12 and December 16, 2026. Next on DOT's schedule: a final scoping report early in 2027, a draft environmental impact statement with public meetings late in 2027, and the final statement early in 2028 ({A(BQEC, 'NYC DOT')}).'''))
     rows.append(('next', '2029 or 2030 to 2040', 'Construction', f'''DOT expects construction "to begin in 2029 and finish by 2040" ({A(BQEC, 'NYC DOT')}); the Mayor's Office says it will "break ground in 2030" ({A(MAYOR, "NYC Mayor's Office")}).'''))
     def yr(d):
         m = re.findall(r'(\d{4})', d); return m[0] if m else ''

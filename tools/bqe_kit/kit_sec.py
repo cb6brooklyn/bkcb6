@@ -41,9 +41,9 @@ def intro(scope, KB, KT):
     else:
         y26 = f'''An approximately $4 billion, 10-year rehabilitation of BQE Central that breaks ground in 2030, with two temporary bypasses, one on Furman Street ({A(MAYOR, "NYC Mayor's Office")}). DOT says "The highway will remain two lanes and will not expand, nor will interchanges be altered" ({A(BQEC, 'NYC DOT')}).'''
     y26f = '<b>August 2026: rehabilitate what is there.</b> ' + y26
-    return f'''<section class="intro" id="intro"><h2>From Moses to Mamdani</h2>
-<p class="introlede">Robert Moses planned the BQE's route through Brooklyn, and it was finished in 1964. Its oldest stretch is now past its design life, and multiple mayors have put out plans to fix it.</p>
-<details class="sfold"><summary><h3>What people may not know</h3><span>3 facts</span></summary>
+    # /BQE/ puts the timeline right under the first line; the Carroll Gardens and Gowanus page keeps it after the two folds
+    tl = '<div class="sub2"><h3>The timeline, 1937 to 2040</h3><p>Tap any moment, or step through with the arrows.</p></div>\n' + TL.stepper(y26) + '\n'
+    folds = f'''<details class="sfold"><summary><h3>What people may not know</h3><span>3 facts</span></summary>
 <div class="facts">
 <div class="fact"><b>The triple cantilever is a stacked highway.</b> For 0.4 miles, BQE Central is "two levels of highway with the Brooklyn Heights Promenade above and a local street, Furman Street, below" ({A(BQEC, 'NYC DOT')}).</div>
 <div class="fact"><b>It is past its design life.</b> DOT says the structure is "more than 70 years old" ({A(BQEC, 'NYC DOT')}).</div>
@@ -57,23 +57,26 @@ def intro(scope, KB, KT):
 <div class="govc fed"><span class="gl">Federal</span><b>All of it, as Interstate 278</b><p class="gsum">The whole BQE is Interstate 278, so changing it needs federal approval.</p><details class="gmore"><summary>More</summary><p>"The BQE is part of the federal interstate highway system," and "If we were to completely remove BQE Central, or alter even a single on- or off-ramp, it would require federal permission," DOT Commissioner Mike Flynn wrote. Among the reasons a bigger change is off the table now, he named "a federal administration with very different priorities" ({A(FLYNN, 'Streetsblog')}). The current plan stays inside what the city can do on its own: the interchanges will not be altered, and the project goes through the city's environmental review, CEQR, not a federal one ({A(BQEC, 'NYC DOT')}). The Adams plan had been headed for a federal review ({A(ADAMS22, "NYC Mayor's Office")}).</p></details></div>
 </div>
 </details>
-<div class="sub2"><h3>The timeline, 1937 to 2040</h3><p>Tap any moment, or step through with the arrows.</p></div>
-{TL.stepper(y26)}
-<details class="sfold"><summary><h3>The story on film</h3><span>A 40-minute documentary</span></summary>{TL.film()}</details>
+'''
+    mid = tl + folds if scope == 'cb6' else folds + tl
+    return f'''<section class="intro" id="intro"><h2>From Moses to Mamdani</h2>
+<p class="introlede">Robert Moses planned the BQE's route through Brooklyn, and it was finished in 1964. Its oldest stretch is now past its design life, and multiple mayors have put out plans to fix it.</p>
+{mid}<details class="sfold"><summary><h3>The story on film</h3><span>A 40-minute documentary</span></summary>{TL.film()}</details>
 {TL.plans()}
 </section>'''
-def cta_block():
-    return f'''<section class="ctatop" id="meetings"><div class="dotbrand"><a class="dbl" href="{BQEC}" target="_blank" rel="noopener"><img src="/assets/bqe/nycdot-logo.png" alt="New York City DOT" width="130" height="78"></a><div class="dbx"><a class="dbw" href="{BQEC}" target="_blank" rel="noopener"><img src="/assets/bqe/bqe-central-wordmark.png" alt="BQE Central" width="260" height="64"></a></div></div>
+# anything marked data-until comes off the page by itself once that time has passed
+UNTIL = '2027-01-12T00:00:00-05:00'
+EXPIRE = "<script>(function(){var n=Date.now();[].forEach.call(document.querySelectorAll('[data-until]'),function(e){var t=Date.parse(e.getAttribute('data-until'));if(t&&n>=t&&e.parentNode)e.parentNode.removeChild(e);});})();</script>"
+def cta_block(scope='cg'):
+    return f'''<section class="ctatop" id="{'bqecentral' if scope == 'cb6' else 'meetings'}"><div class="dotbrand"><a class="dbl" href="{BQEC}" target="_blank" rel="noopener"><img src="/assets/bqe/nycdot-logo.png" alt="New York City DOT" width="130" height="78"></a><div class="dbx"><a class="dbw" href="{BQEC}" target="_blank" rel="noopener"><img src="/assets/bqe/bqe-central-wordmark.png" alt="BQE Central" width="260" height="64"></a></div></div>
 <p class="bqeblurb"><b>BQE Central</b> is the 1.5-mile, city-owned stretch of the BQE from Atlantic Avenue to Sands Street. The Mayor\'s plan: a $4 billion rehabilitation that keeps it at two lanes each way, breaking ground in 2030.</p>
-<h2>Upcoming DOT meetings on BQE Central</h2>
-<div class="cta" id="comment"><ul class="mtg">
-<li><b>Tue, Oct 6</b><span>7 to 8 p.m. &middot; Virtual Q&amp;A</span><a class="ctalink" href="https://bit.ly/bqecentral-oct6" target="_blank" rel="noopener">Join</a></li>
-<li><b>Tue, Oct 13</b><span>4 to 7 p.m. &middot; In person, Brooklyn Heights Library, 286 Cadman Plaza West</span></li>
-<li><b>Thu, Oct 22</b><span>11 a.m. to noon &middot; Virtual Q&amp;A</span><a class="ctalink" href="https://bit.ly/bqecentral-oct22" target="_blank" rel="noopener">Join</a></li>
-</ul>
-<div class="ctat">Dates and links from {A(BQEC, 'NYC DOT')}.</div>
-<div class="ctab"><a class="ctabtn" href="{BQEC}" target="_blank" rel="noopener">BQE Central: sessions and how to comment &rarr;</a><a class="ctalink" href="{FMRH}" target="_blank" rel="noopener">Red Hook Transportation Issues map</a><a class="ctalink" href="https://portal.311.nyc.gov/" target="_blank" rel="noopener">Report a truck off its route to 311</a></div></div>
-</section>'''
+<h2 data-until="{UNTIL}">Comment on BQE Central by January 11, 2027</h2>
+<div class="cta" id="comment"><div class="ctat" data-until="{UNTIL}">NYC DOT is taking public comments on what its environmental review should study.</div>
+<div class="ctab"><a class="ctabtn" data-until="{UNTIL}" href="{BQEC}" target="_blank" rel="noopener">How to comment &rarr;</a><a class="ctalink" href="{FMRH}" target="_blank" rel="noopener">Red Hook Transportation Issues map</a><a class="ctalink" href="https://portal.311.nyc.gov/" target="_blank" rel="noopener">Report a truck off its route to 311</a></div></div>
+</section>
+''' + EXPIRE
+def needs_block():
+    return open(os.path.join(HERE, 'needs.html'), encoding='utf-8').read().rstrip('\n')
 def twbar(KT):
     my = lambda d: datetime.date.fromisoformat(d).strftime('%B %-d, %Y')
     return f'''<div class="twbar" id="twbar"><span class="lb">Time window</span><button class="tbtn active" data-p="12" onclick="kSetPreset('12')" style="--tc:#0d1b4b">Last 12 months</button><button class="tbtn" data-p="24" onclick="kSetPreset('24')" style="--tc:#0d1b4b">Last 2 years</button><button class="tbtn" data-p="36" onclick="kSetPreset('36')" style="--tc:#0d1b4b">Last 3 years</button><button class="tbtn" data-p="60" onclick="kSetPreset('60')" style="--tc:#0d1b4b">Last 5 years</button><button class="tbtn" data-p="all" onclick="kSetPreset('all')" style="--tc:#0d1b4b">Since 2013</button><button class="tbtn" data-p="custom" onclick="kSetPreset('custom')" style="--tc:#0d1b4b">Choose months</button>
@@ -135,11 +138,16 @@ def apply(page, scope):
     # extra layers panel after the map
     ms = page.index('<div class="map-shell">'); ms_end = page.index('</div></div>', ms) + 12
     page = page[:ms_end] + '\n' + layers_panel() + page[ms_end:]
-    # move the Find bar, map and layers to the top: after the top bar, behind the meetings box, with the time window
+    # move the Find bar, map and layers to the top, right after the top bar, with the time window
     fb = page.index('<div class="findbar">'); fe = page.index('<section', page.index('<div class="map-shell">'))
     seg = page[fb:fe]; page = page[:fb] + page[fe:]
     top = page.index('<section', page.index('class="top-bar"'))
-    page = page[:top] + cta_block() + '\n' + seg + '\n' + '<details class="lwrap twwrap"><summary><h2>Time window</h2><span class="tw-sum">last 12 months</span></summary>' + twbar(KT) + '</details>' + '\n' + intro(scope, KB, KT) + '\n' + page[top:]
+    tw = '<details class="lwrap twwrap"><summary><h2>Time window</h2><span class="tw-sum">last 12 months</span></summary>' + twbar(KT) + '</details>'
+    if scope == 'cb6':
+        # /BQE/: map, then the story and its timeline, then the District Needs portion, then the BQE Central box
+        page = page[:top] + seg + '\n' + tw + '\n' + intro(scope, KB, KT) + '\n' + needs_block() + '\n' + cta_block(scope) + '\n' + page[top:]
+    else:
+        page = page[:top] + cta_block(scope) + '\n' + seg + '\n' + tw + '\n' + intro(scope, KB, KT) + '\n' + page[top:]
     # the record before Sources
     s = page.index('<section class="sec" id="sources">')
     page = page[:s] + record(KB, KT, scope) + '\n' + page[s:]
