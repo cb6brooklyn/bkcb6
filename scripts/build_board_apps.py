@@ -57,6 +57,7 @@ def main(cds):
                    ('Who represents CB7', f'Who represents CB{num}'), ('Culture in CB7', f'Culture in CB{num}'),
                    ('civic/ui/mn7/', f'civic/ui/{app}/'), ('ivoted-mn', f'ivoted-{bs}'), ('MN CB7', f'{bc} CB{num}'),
                    ('Manhattan Community Board 7', name), ('Manhattan CB7', f'{boro} CB{num}'), ('MNCB7', label),
+                   ('with Manhattan and the city beside it', f"with {'the Bronx' if boro == 'Bronx' else boro} and the city beside it"),
                    ('opened on board 107', f'opened on board {cd}')]
             # The parks hub's borough page and its large park, by borough. Staten Island has neither page.
             parks = {'1': ('Manhattan', 'manhattan', 'Central Park', 'central-park'), '2': ('The Bronx', 'bronx', 'Pelham Bay Park', 'pelham-bay-park'),
