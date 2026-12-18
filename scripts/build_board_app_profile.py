@@ -9,7 +9,13 @@ the meetings from the board's own calendar; the officers, committees and members
   python3 scripts/build_board_app_profile.py 107 mn7
 """
 import json, os, sys
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+
+def ny_today():
+    """Today in New York, so a meeting is not dropped the evening it is held."""
+    return datetime.now(ZoneInfo('America/New_York')).date()
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BORO = {'1': ('Manhattan', 'MN', 'manhattan-cbs', 'MANHATTAN', 'mn'), '2': ('Bronx', 'BX', 'bronx-cbs', 'BRONX', 'bx'),
@@ -34,7 +40,7 @@ def main(cd, app):
     code = f'{bcode}CB{num}'
     front = load(f'{code.lower()}/data.json') or {}
     board = front.get('board', {})
-    out = {'built': date.today().isoformat(), 'cd': cd, 'code': code, 'name': board.get('name', f'{bname} Community Board {num}'),
+    out = {'built': ny_today().isoformat(), 'cd': cd, 'code': code, 'name': board.get('name', f'{bname} Community Board {num}'),
            'hoods': board.get('hoods_text', ''), 'bounds': board.get('bounds_text', ''), 'office': board.get('office', {}),
            'logo': (front.get('logo') or '').split('/')[-1], 'profile': f'https://bkcb6.app/cb-{bslug}-{num}.html'}
 
@@ -67,7 +73,8 @@ def main(cd, app):
         named = sum(v for _, v in cand)
         if mv['total_votes'] > named: cand.append(['Others', mv['total_votes'] - named])
         VC = [PAL[0], PAL[1], PAL[4], PAL[8], PAL[10]]
-        pies.append({'title': 'Vote for mayor, 2025', 'center': f"{mv['total_votes']:,}", 'sub': 'votes',
+        # The site's file holds the three leading candidates only, so the total is theirs: say so.
+        pies.append({'title': 'Vote for mayor, 2025' + ('' if mv['total_votes'] > named else ': the top three'), 'center': f"{mv['total_votes']:,}", 'sub': 'votes',
                      'parts': [[n, v, VC[i] if i < len(VC) else PAL[10], f"{v / mv['total_votes'] * 100:.1f}%"] for i, (n, v) in enumerate(cand)]})
     if pies: out.setdefault('numbers', {})['pies'] = pies
 
@@ -99,7 +106,7 @@ def main(cd, app):
 
     # Meetings from the board's own calendar
     cal = (load(f'data/civic-calendar/{calfile}.json') or {}).get('boards', {}).get(str(num))
-    today = date.today().isoformat()
+    today = ny_today().isoformat()
     if cal:
         out['meetings'] = {'rule': cal.get('standing_rule', ''), 'events': [[e['date'], e.get('time', ''), e.get('label', ''), e.get('location', '')]
                                                                          for e in cal.get('events', []) if e.get('date', '') >= today]}

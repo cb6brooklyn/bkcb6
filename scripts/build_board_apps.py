@@ -37,10 +37,30 @@ def main(cds):
         hoods = front['board'].get('hoods_text', '')
         th = front['theme']
         if cd != '107':
-            rep = [('Manhattan Community Board 7, the Upper West Side and Manhattan Valley, from 59th to 110th Street', f'{name}: {hoods}'),
+            web = (front['board'].get('office') or {}).get('weblabel', '')
+            # The other boroughs that have a board with this number: the numbers start over in every borough.
+            twins = [('the Bronx' if b == 'Bronx' else b) for b, n in (('Brooklyn', 18), ('Manhattan', 12), ('Queens', 14), ('Bronx', 12), ('Staten Island', 3)) if b != boro and num <= n]
+            twin = (', '.join(twins[:-1]) + ' and ' + twins[-1]) if len(twins) > 1 else (twins[0] if twins else '')
+            # What is written for Manhattan CB7 in ui/mn7, and what stands in its place for this board. Longest first.
+            rep = [('Manhattan Community Board 7: the Upper West Side, Manhattan Valley and Lincoln Square, from West 59th Street to West 110th Street, between Central Park and the Hudson River.', f'{name}: {hoods}.'),
+                   ('Manhattan Community Board 7: the Upper West Side, Manhattan Valley and Lincoln Square.', f'{name}: {hoods}.'),
+                   ('Manhattan Community Board 7, the Upper West Side, Manhattan Valley and Lincoln Square, from 59th to 110th Street', f'{name}: {hoods}'),
+                   ('Manhattan Community Board 7, the Upper West Side and Manhattan Valley, from 59th to 110th Street', f'{name}: {hoods}'),
                    ('Manhattan Community Board 7: the Upper West Side and Manhattan Valley, from 59th to 110th Street', f'{name}: {hoods}'),
+                   (', so there is a CB7 in Brooklyn, Queens and the Bronx too.', f', so there is a CB{num} in {twin} too.' if twin else '.'),
+                   (', so there is a CB7 in Brooklyn, Queens and the Bronx.', f', so there is a CB{num} in {twin}.' if twin else '.'),
+                   ('Manhattan Community Board 7 (mcb7.org)', f'{name} ({web})' if web else name),
+                   ('the Manhattan Borough President (manhattanbp.nyc.gov)', f'the {boro} Borough President'),
+                   ('Places like the Upper West Side/Central Park West Historic District', 'Places like large parts of Park Slope and Cobble Hill'),
+                   ('The Hudson knows.', 'The Gowanus knows.'),
+                   ('cd=mn-7', f'cd={bs}-{num}'), ('parks/mn-7.html', f'parks/{bs}-{num}.html'), ('eduhub-mn.html', f'eduhub-{bs}.html'),
+                   ('Who represents CB7', f'Who represents CB{num}'), ('Culture in CB7', f'Culture in CB{num}'),
+                   ('civic/ui/mn7/', f'civic/ui/{app}/'), ('ivoted-mn', f'ivoted-{bs}'), ('MN CB7', f'{bc} CB{num}'),
                    ('Manhattan Community Board 7', name), ('Manhattan CB7', f'{boro} CB{num}'), ('MNCB7', label),
                    ('opened on board 107', f'opened on board {cd}')]
+            # The parks hub's borough page and its large park, by borough. Staten Island has neither page.
+            parks = {'1': ('Manhattan', 'manhattan', 'Central Park', 'central-park'), '2': ('The Bronx', 'bronx', 'Pelham Bay Park', 'pelham-bay-park'),
+                     '3': ('Brooklyn', 'brooklyn', 'Prospect Park', 'prospect-park'), '4': ('Queens', 'queens', 'Flushing Meadows Corona Park', 'flushing-meadows-corona-park')}.get(cd[0])
             out = os.path.join(ROOT, f'app/data/civic/ui/{app}')
             os.makedirs(out, exist_ok=True)
             for f in sorted(os.listdir(mn)):
@@ -54,6 +74,17 @@ def main(cds):
                         for a, b in rep: o = o.replace(a, b)
                     return o
                 d = walk(d)
+                if f == 'tools.json':
+                    hub = []
+                    for it in d['lists'].get('hub-parks', []):
+                        if 'parks/manhattan.html' in it.get('dest', ''):
+                            if not parks: continue
+                            it = dict(it, title=parks[0], dest=it['dest'].replace('parks/manhattan.html', f'parks/{parks[1]}.html'))
+                        elif 'parks/central-park.html' in it.get('dest', ''):
+                            if not parks: continue
+                            it = dict(it, title=f'The large parks: {parks[2]}', dest=it['dest'].replace('parks/central-park.html', f'parks/{parks[3]}.html'))
+                        hub.append(it)
+                    d['lists']['hub-parks'] = hub
                 if f == 'home.json' and cd[0] == '3':
                     # Every Brooklyn board app carries the Borough President's community board application pill, under the next meeting.
                     bh = json.load(open(os.path.join(ROOT, 'app/data/civic/ui/beyond/home.json')))
