@@ -69,7 +69,7 @@ UNTIL = '2027-01-12T00:00:00-05:00'
 EXPIRE = "<script>(function(){var n=Date.now();[].forEach.call(document.querySelectorAll('[data-until]'),function(e){var t=Date.parse(e.getAttribute('data-until'));if(t&&n>=t&&e.parentNode)e.parentNode.removeChild(e);});})();</script>"
 def pill_block():
     # the scoping comment deadline as a pill right under the top bar; it comes off by itself when UNTIL passes
-    return f'''<div class="dlstrip" data-until="{UNTIL}"><a class="dlpill" data-nologo href="{BQEC}" target="_blank" rel="noopener"><b>BQE scoping comments due Monday, January 11, 2027</b><span>CB6 is sending DOT its comments. Send yours too.</span></a></div>
+    return f'''<div class="dlstrip" data-until="{UNTIL}"><a class="dlpill" data-nologo href="{BQEC}" target="_blank" rel="noopener"><img class="dlcb6" src="/cb6-logo-square.png" alt="CB6" width="44" height="44"><b>BQE scoping comments due Monday, January 11, 2027</b><span>CB6 is sending DOT its comments. Send yours too.</span></a></div>
 ''' + EXPIRE
 def cta_block(scope='cg'):
     head = f'''<section class="ctatop" id="{'bqecentral' if scope == 'cb6' else 'meetings'}"><div class="dotbrand"><a class="dbl" href="{BQEC}" target="_blank" rel="noopener"><img src="/assets/bqe/nycdot-logo.png" alt="New York City DOT" width="130" height="78"></a><div class="dbx"><a class="dbw" href="{BQEC}" target="_blank" rel="noopener"><img src="/assets/bqe/bqe-central-wordmark.png" alt="BQE Central" width="260" height="64"></a></div></div>
