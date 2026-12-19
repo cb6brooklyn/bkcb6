@@ -17,6 +17,20 @@ BORO = {'1': ('Manhattan', 'MN', 'mn'), '2': ('Bronx', 'BX', 'bx'), '3': ('Brook
 BOARDS = ['107'] + [f'3{n:02d}' for n in range(1, 19)] + ['501', '502', '503'] + [f'1{n:02d}' for n in range(1, 13) if n != 7] + [f'4{n:02d}' for n in range(1, 15)] + [f'2{n:02d}' for n in range(1, 13)]
 
 
+# A historic district in each board, for the Landmarks explainer's example. Boards with none get the plain sentence.
+HD_EXAMPLE = {'301': 'Places like the Greenpoint Historic District reflect', '302': 'Places like the Fort Greene Historic District reflect',
+              '303': 'Places like the Stuyvesant Heights Historic District reflect', '304': 'Places like the Linden Street Historic District reflect',
+              '306': 'Places like the Park Slope and Cobble Hill Historic Districts reflect', '307': 'Places like the Sunset Park North Historic District reflect',
+              '308': 'Places like the Crown Heights North Historic District reflect', '309': 'Places like the Prospect Lefferts Gardens Historic District reflect',
+              '310': "Places like the Bay Ridge Parkway - Doctors' Row Historic District reflect", '314': 'Places like the Ditmas Park Historic District reflect',
+              '317': 'Places like the East 25th Street Historic District reflect'}
+# CB6's Home hubs (ui/bk cb6home), given to every Brooklyn board's Home after its projects: land use, 311, sanitation, parks,
+# schools, transportation, public safety, culture, government, stadiums, zoning stories. Each board's tools.json already
+# points these lists at its own district.
+HUBS = ['hub-useofland', 'hub-311', 'hub-sanitation', 'hub-parks', 'hub-education', 'hub-transport', 'hub-publicsafety',
+        'hub-culture', 'hub-government', 'hub-stadium', 'hub-zoningstories']
+
+
 def app_of(cd):
     return BORO[cd[0]][2] + str(int(cd[1:]))
 
@@ -51,8 +65,8 @@ def main(cds):
                    (', so there is a CB7 in Brooklyn, Queens and the Bronx.', f', so there is a CB{num} in {twin}.' if twin else '.'),
                    ('Manhattan Community Board 7 (mcb7.org)', f'{name} ({web})' if web else name),
                    ('the Manhattan Borough President (manhattanbp.nyc.gov)', f'the {boro} Borough President'),
-                   ('Places like the Upper West Side/Central Park West Historic District', 'Places like large parts of Park Slope and Cobble Hill'),
-                   ('The Hudson knows.', 'The Gowanus knows.'),
+                   ('Places like the Upper West Side/Central Park West Historic District reflect', HD_EXAMPLE.get(cd, 'Historic districts reflect')),
+                   ('Water flowing underground. The Hudson knows.', 'Water flowing underground. The Gowanus knows.' if cd == '306' else 'Water flowing underground.'),
                    ('cd=mn-7', f'cd={bs}-{num}'), ('parks/mn-7.html', f'parks/{bs}-{num}.html'), ('eduhub-mn.html', f'eduhub-{bs}.html'),
                    ('Who represents CB7', f'Who represents CB{num}'), ('Culture in CB7', f'Culture in CB{num}'),
                    ('civic/ui/mn7/', f'civic/ui/{app}/'), ('ivoted-mn', f'ivoted-{bs}'), ('MN CB7', f'{bc} CB{num}'),
@@ -95,6 +109,14 @@ def main(cds):
                         if k in d and not any(x.get('id') == 'cb-apply' for x in d[k]):
                             i = next((j + 1 for j, x in enumerate(d[k]) if x.get('id') == 'next-meeting'), 2)
                             d[k].insert(i, pill)
+                    cb6home = {x.get('id'): x for x in json.load(open(os.path.join(ROOT, 'app/data/civic/ui/bk/home.json')))['cb6home']}
+                    for k in ('home', 'home@2', 'home@3'):
+                        if k not in d: continue
+                        have = {x.get('id') for x in d[k]}
+                        at = next((j + 1 for j, x in enumerate(d[k]) if x.get('id') == 'projects'), len(d[k]))
+                        for h in HUBS:
+                            if h in cb6home and h not in have:
+                                d[k].insert(at, dict(cb6home[h])); at += 1
                 s = json.dumps(d, indent=1, ensure_ascii=False)
                 # MNCB7's colors written into its screens become this board's
                 s = s.replace('#0c306c', th['deep']).replace('#2f7fd0', th['accent'])
