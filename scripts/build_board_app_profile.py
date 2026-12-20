@@ -112,7 +112,11 @@ def main(cd, app):
                                                                          for e in cal.get('events', []) if e.get('date', '') >= today]}
     # Officers, committees, members
     ros = (load('data/board-rosters.json') or {}).get('boards', {}).get(cd) or {}
-    out['board'] = {'people': board.get('people', []), 'members': ros.get('members') or board.get('members', []),
+    # Officers the board posts (beyond the chair and district manager already in people), in the order it lists them.
+    people = list(board.get('people', []))
+    have = {p[1] for p in people if len(p) > 1}
+    people += [o for o in ros.get('officers', []) if o[1] not in have]
+    out['board'] = {'people': people, 'members': ros.get('members') or board.get('members', []),
                     'committees': (front.get('committees') or {}).get('standing', []), 'asof': ros.get('asof', '')}
 
     dst = os.path.join(ROOT, f'app/data/civic/{app}/profile.json')

@@ -53,7 +53,7 @@ if d7['board'].get('members'):
 fp = 'scripts/board_rosters_found.json'
 if os.path.exists(fp):
     for cd, r in json.load(open(fp, encoding='utf-8')).items():
-        if cd not in out and r.get('members'):
+        if cd not in out and (r.get('members') or r.get('officers')):
             out[cd] = r
 
 doc = {'built': datetime.date.today().isoformat(), 'boards': out}
