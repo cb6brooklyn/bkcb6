@@ -72,7 +72,7 @@ def main(cds):
                    ('Water flowing underground. The Hudson knows.', 'Water flowing underground. The Gowanus knows.' if cd == '306' else 'Water flowing underground.'),
                    ('cd=mn-7', f'cd={bs}-{num}'), ('parks/mn-7.html', f'parks/{bs}-{num}.html'), ('eduhub-mn.html', f'eduhub-{bs}.html'),
                    ('Who represents CB7', f'Who represents CB{num}'), ('Culture in CB7', f'Culture in CB{num}'),
-                   ('civic/ui/mn7/', f'civic/ui/{app}/'), ('ivoted-mn', f'ivoted-{bs}'), ('MN CB7', f'{bc} CB{num}'),
+                   ('civic/ui/mn7/', f'civic/ui/{app}/'), ('ivoted-mn', f'ivoted-bk{num}' if cd[0] == '3' and os.path.exists(os.path.join(ROOT, f'app/data/civic/icons/ivoted-bk{num}.png')) else f'ivoted-{bs}'), ('MN CB7', f'{bc} CB{num}'),
                    ('Manhattan Community Board 7', name), ('Manhattan CB7', f'{boro} CB{num}'), ('MNCB7', label),
                    ('with Manhattan and the city beside it', f"with {'the Bronx' if boro == 'Bronx' else boro} and the city beside it"),
                    ('or the Manhattan seal', f'or the {boro} seal'),
