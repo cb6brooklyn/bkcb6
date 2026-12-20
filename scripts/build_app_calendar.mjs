@@ -258,7 +258,17 @@ function cohostCopies(rows) {
   return rows.concat(extra);
 }
 const order = (a, b) => (a.d + (a.g === 'cb6' ? '0' : '1')).localeCompare(b.d + (b.g === 'cb6' ? '0' : '1'));
-const bk = cohostCopies(condense([...out, ...civic])).sort(order);
+// A series an official posts month after month (the Borough President's ULURP hearings) shows only its next date in the
+// apps, so an official's calendar holds a few distinct items, not the same hearing a dozen times.
+function nextOfSeries(rows) {
+  const seen = new Set();
+  return rows.filter(r => {
+    if (r.k !== 'bkbp') return true;
+    const key = r.k + '|' + String(r.l).toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+    if (seen.has(key)) return false; seen.add(key); return true;
+  });
+}
+const bk = nextOfSeries(cohostCopies(condense([...out, ...civic])).sort(order));
 
 // ---------- citywide file: the same CB6, Council and hearing events, plus every community board ----------
 const cityTypes = { ...oldCity.types };
