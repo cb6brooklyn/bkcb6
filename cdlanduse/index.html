@@ -19,6 +19,15 @@
 .row p{font-size:.84rem;margin:8px 0 0;display:none}.row.open p{display:block}
 .row a{color:#2f5fa8;font-size:.84rem}
 .none{font-size:.9rem;color:#4a5578;margin:6px 0 10px}
+.tl{margin:10px 0 2px;display:none}.row.open .tl{display:block}
+.st{display:flex;gap:10px;align-items:stretch}.st .rail{display:flex;flex-direction:column;align-items:center;width:40px;flex:0 0 40px}
+.st .rail img{width:36px;height:36px;border-radius:50%;object-fit:contain;background:#fff;border:1px solid #e2dfd6}
+.st .ln{flex:1;width:2px;background:#e2dfd6;margin:3px 0}.st:last-child .ln{display:none}
+.st .c{flex:1;padding:2px 0 12px;font-size:.84rem;line-height:1.4}.st .c strong{display:block;font-size:.9rem}
+.st .w{display:block;font-family:'DM Mono',monospace;font-size:.72rem;color:#4a5578;margin:1px 0 3px}
+.tg{display:inline-block;font:500 .66rem 'DM Mono',monospace;padding:1px 6px;border-radius:999px;margin-bottom:3px}
+.tg.d{background:#e7f2ea;color:#1f6b3a}.tg.n{background:#fdebd8;color:#b4510a}.tg.u{background:#eef1f8;color:#4a5578}
+.ex{font-size:.84rem;margin:8px 0 6px}
 .src{font-size:.74rem;color:#4a5578;margin-top:12px}.src a{color:#4a5578}
 </style></head><body>
 <div class="wrap">
@@ -31,6 +40,28 @@
 var q=new URLSearchParams(location.search), cd=q.get('cd')||'306';
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function day(s){if(!s)return'';var d=new Date(s+'T12:00:00');return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+
+var DCP='/site-icons/agencies/dcp.png', MAYOR='/elected/mamdani.png';
+var RECL={'Favorable':'Recommended approval','Conditional Favorable':'Recommended approval with conditions','Unfavorable':'Recommended disapproval','Conditional Unfavorable':'Recommended disapproval with conditions','Waived':'Waived its recommendation','No Objection':'No objection','Non-Complying':'Recommendation not complying with the rules'};
+function rec(a,who){var r=(a.recs||[]).filter(function(x){return x.representing===who})[0];if(!r)return'';
+  var v=(r.for!=null||r.against!=null)?' ('+(r.for||0)+' for, '+(r.against||0)+' against'+(r.abstain?', '+r.abstain+' abstaining':'')+')':'';
+  return '<b>'+esc(RECL[r.rec]||r.rec)+(r.date?' on '+day(r.date):'')+v+'.</b> ';}
+function step(img,alt,title,s,body){var st=!s?'u':(s.status==='Completed'?'d':(s.status==='In Progress'?'n':'u'));
+  var tag={d:'Done',n:'In review',u:'Upcoming'}[st];
+  var when=s?(s.status==='Completed'&&s.end?day(s.end):(s.planned?(st==='n'?'Due ':'Expected by ')+day(s.planned):'')):'';
+  return '<div class="st"><div class="rail"><img src="'+img+'" alt="'+esc(alt)+'" onerror="this.style.visibility=\'hidden\'"><div class="ln"></div></div><div class="c"><span class="tg '+st+'">'+tag+'</span><strong>'+title+'</strong>'+(when?'<span class="w">'+when+'</span>':'')+body+'</div></div>';}
+function timeline(a){var S=a.steps||{},ul=a.kind==='ULURP',h='';
+  var cb=a.board||{},bp=a.bp||{},cc=a.council;
+  h+='<p class="ex">'+(ul?'ULURP, the Uniform Land Use Review Procedure, is the City\u2019s public review for land use changes. It runs in set stages. The community board and the Borough President advise. The City Planning Commission and the City Council decide.':(a.status==='Filed'?'City Planning reviews the application before it can go further. The steps below are the ones City Planning lists for it.':'This application is not ULURP. City Planning lists the steps below for it.'))+'</p>';
+  h+=step(DCP,'NYC Department of City Planning','Application filed',S.filed||{status:'Completed'},'Filed with the NYC Department of City Planning.');
+  if(S.cert)h+=step(DCP,'NYC Department of City Planning','City Planning certification',S.cert,'City Planning certified the application and referred it for public review.');
+  else if(a.status==='Filed')h+=step(DCP,'NYC Department of City Planning','City Planning review',{status:'In Progress'},'City Planning reviews the application before it is certified for public review.');
+  if(S.cb||ul)h+=step(cb.logo,cb.name,esc(cb.name),S.cb,rec(a,'Community Board')+'The board holds a public hearing and votes on a recommendation.');
+  if(S.bp||ul)h+=step(bp.logo,'Borough President '+bp.name,esc(bp.borough)+' Borough President',S.bp,rec(a,'Borough President')+'Borough President '+esc(bp.name)+' issues a recommendation.');
+  if(S.cpc||S.cpcvote||ul){var cv=S.cpcvote||S.cpc;h+=step(DCP,'City Planning Commission','City Planning Commission',cv,'Holds a public hearing and votes'+(ul?' to approve, approve with modifications, or disapprove. This is the first binding vote.':'.'));}
+  if(S.council||ul)h+=step(cc&&cc.logo?cc.logo:'/site-icons/agencies/council.png',cc?'Council Member '+cc.name:'City Council','City Council',S.council,'The Land Use Committee holds a hearing and the full Council votes.'+(cc&&cc.name?' The site is in Council District '+cc.district+', represented by Council Member '+esc(cc.name)+'.':''));
+  if(ul)h+=step(MAYOR,'Mayor Zohran Mamdani','Mayor',null,'Mayor Zohran Mamdani signs off on the Council\u2019s decision or vetoes it.');
+  return '<div class="tl">'+h+'<p class="ex"><a href="/landuse-review.html" target="_blank" rel="noopener">More on how land use review works</a></p></div>';}
 var map=L.map('map',{scrollWheelZoom:false}).setView([40.68,-73.95],12);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{subdomains:'abcd',maxZoom:20,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
 Promise.all([fetch('/data/board-landuse-apps.json?_='+Math.floor(Date.now()/3600000)).then(function(r){return r.json()}),fetch('/landusecb6/cds.geojson').then(function(r){return r.json()})]).then(function(x){
@@ -50,7 +81,7 @@ Promise.all([fetch('/data/board-landuse-apps.json?_='+Math.floor(Date.now()/3600
     if(!arr.length)return h+'<p class="none">'+none+'</p>';
     return h+arr.map(function(a){var i=apps.indexOf(a),rv=a.status==='In Public Review';
       return '<div class="row" data-i="'+i+'"><b>'+esc(a.name)+'</b><div class="a">'+esc(a.applicant||'Applicant not listed')+(a.kind?' · '+esc(a.kind):'')+(a.last?' · last step '+day(a.last):'')+'</div>'+
-      '<span class="t '+(rv?'rv':'fl')+'">'+esc(a.status)+'</span>'+(a.brief?'<p>'+esc(a.brief)+'</p>':'')+
+      '<span class="t '+(rv?'rv':'fl')+'">'+esc(a.status)+'</span>'+(a.brief?'<p>'+esc(a.brief)+'</p>':'')+timeline(a)+
       '<p><a href="'+a.url+'" target="_blank" rel="noopener">Open in City Planning\u2019s Zoning Application Portal</a></p></div>'}).join('');
   }
   var rv=apps.filter(function(a){return a.status==='In Public Review'}), fl=apps.filter(function(a){return a.status==='Filed'});

@@ -16,6 +16,7 @@ zap-api-production.herokuapp.com (the API the profiles page reads). Every board 
   python3 scripts/board_dcp_profiles.py --if-stale   only if not built today (the App pack job runs it)
 """
 import json, os, sys, time, urllib.parse, urllib.request, datetime
+from shapely.geometry import shape, Point, MultiPolygon
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZAP = 'https://zap-api-production.herokuapp.com'
@@ -78,7 +79,66 @@ def rnd(c):
     return [rnd(x) for x in c]
 
 
+BOROS = {'1': 'Manhattan', '2': 'Bronx', '3': 'Brooklyn', '4': 'Queens', '5': 'Staten Island'}
+LOGO_PREFIX = {'1': 'MN_', '2': 'BX_', '3': '', '4': 'QN_', '5': 'SI_'}
+STEPS = [('filed', 'Land Use Application Filed'), ('cert', 'Application Reviewed at City Planning Commission Review Session'),
+         ('cb', 'Community Board Review'), ('bp', 'Borough President Review'), ('cpc', 'City Planning Commission Review'),
+         ('cpcvote', 'City Planning Commission Vote'), ('council', 'City Council Review')]
+
+
+def steps(inc):
+    ms = [x['attributes'] for x in inc if x['type'] == 'milestones']
+    out = {}
+    for key, nm in STEPS:
+        hits = [m for m in ms if (m.get('display-name') or m.get('milestonename') or '') == nm]
+        if not hits: continue
+        if key == 'filed':
+            done = sorted(h.get('dcp-actualenddate') or '' for h in hits if h.get('dcp-actualenddate'))
+            out[key] = {'status': 'Completed' if done else hits[0].get('statuscode'), 'end': (done[0] if done else '')[:10], 'planned': ''}
+            continue
+        h = hits[-1]
+        out[key] = {'status': h.get('statuscode') or '', 'end': (h.get('dcp-actualenddate') or '')[:10], 'planned': (h.get('dcp-plannedcompletiondate') or '')[:10]}
+    return out
+
+
+def recs(inc):
+    out, seen = [], set()
+    for x in inc:
+        if x['type'] != 'dispositions': continue
+        a = x['attributes']
+        if (a.get('statuscode') or '') != 'Submitted': continue
+        who = a.get('dcp-recommendationsubmittedby-value') or a.get('dcp-representing') or ''
+        rec = a.get('dcp-communityboardrecommendation') or a.get('dcp-boroughpresidentrecommendation') or a.get('dcp-boroughboardrecommendation') or ''
+        k = (who, rec, (a.get('dcp-dateofvote') or '')[:10])
+        if k in seen or not rec: continue
+        seen.add(k)
+        out.append({'by': who, 'representing': a.get('dcp-representing') or '', 'rec': rec, 'date': (a.get('dcp-dateofvote') or '')[:10],
+                    'for': a.get('dcp-votinginfavorrecommendation'), 'against': a.get('dcp-votingagainstrecommendation'),
+                    'abstain': a.get('dcp-votingabstainingonrecommendation')})
+    return out
+
+
+COUNCIL = None
+
+
+def council_of(shapes):
+    global COUNCIL
+    if COUNCIL is None:
+        cg = json.load(open(os.path.join(ROOT, 'data/council-districts.geojson')))
+        COUNCIL = [(f['properties']['cc'], shape(f['geometry'])) for f in cg['features']]
+    if not shapes: return None
+    try:
+        g = MultiPolygon([p for mp in shapes for p in [shape({'type': 'MultiPolygon', 'coordinates': mp})] for p in p.geoms])
+        c = g.representative_point()
+    except Exception:
+        return None
+    for cc, poly in COUNCIL:
+        if poly.contains(c): return cc
+    return None
+
+
 def landuse():
+    roster = json.load(open(os.path.join(ROOT, 'data/officials-roster.json')))
     out = {}
     for b, L in LETTER.items():
         for n in range(1, {'1': 12, '2': 12, '3': 18, '4': 14, '5': 3}[b] + 1):
@@ -93,14 +153,23 @@ def landuse():
             apps = []
             for x in items:
                 a = x['attributes']
-                det = get(f"{ZAP}/projects/{urllib.parse.quote(a['dcp-name'])}")['data']['attributes']
+                full = get(f"{ZAP}/projects/{urllib.parse.quote(a['dcp-name'])}")
+                det = full['data']['attributes']
                 fc = det.get('bbl-featurecollection') or {}
                 geoms = [rnd(f['geometry']['coordinates']) for f in fc.get('features', []) if f.get('geometry') and f['geometry']['type'] == 'MultiPolygon']
+                inc = full.get('included', [])
+                cc = council_of(geoms)
+                cm = roster['council'].get(str(cc)) if cc else None
+                bp = roster['bp'].get(BOROS[b]) or {}
                 apps.append({'id': a['dcp-name'], 'name': a.get('dcp-projectname') or '', 'status': a.get('dcp-publicstatus'),
                              'applicant': (a.get('applicants') or '').split(';')[0].strip(), 'kind': a.get('dcp-ulurp-nonulurp') or '',
                              'brief': a.get('dcp-projectbrief') or '', 'last': (a.get('dcp-lastmilestonedate') or '')[:10],
                              'bbls': det.get('bbls') or [], 'shapes': geoms,
-                             'url': 'https://zap.planning.nyc.gov/projects/' + a['dcp-name']})
+                             'url': 'https://zap.planning.nyc.gov/projects/' + a['dcp-name'],
+                             'steps': steps(inc), 'recs': recs(inc),
+                             'board': {'name': f'{BOROS[b]} Community Board {n}', 'logo': f'/elected/{LOGO_PREFIX[b]}CB{n}_540.png'},
+                             'bp': {'name': bp.get('name', ''), 'logo': bp.get('icon', ''), 'borough': BOROS[b]},
+                             'council': {'district': cc, 'name': (cm or {}).get('name', ''), 'logo': (cm or {}).get('icon', '')} if cc else None})
                 time.sleep(0.3)
             apps.sort(key=lambda z: (z['status'] != 'In Public Review', z['last']), reverse=False)
             apps = sorted(apps, key=lambda z: z['last'], reverse=True)
