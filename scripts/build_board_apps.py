@@ -31,6 +31,9 @@ HUBS = ['hub-useofland', 'hub-311', 'hub-sanitation', 'hub-parks', 'hub-educatio
         'hub-culture', 'hub-government', 'hub-stadium', 'hub-zoningstories']
 
 
+DCP = json.load(open(os.path.join(ROOT, 'data/dcp-cd-profiles.json'))) if os.path.exists(os.path.join(ROOT, 'data/dcp-cd-profiles.json')) else {}
+
+
 def app_of(cd):
     return BORO[cd[0]][2] + str(int(cd[1:]))
 
@@ -101,6 +104,43 @@ def main(cds):
                             it = dict(it, title=f'The large parks: {parks[2]}', dest=it['dest'].replace('parks/central-park.html', f'parks/{parks[3]}.html'))
                         hub.append(it)
                     d['lists']['hub-parks'] = hub
+                if f == 'home.json':
+                    # City Planning's community district profile: the top 3 pressing issues, the land use applications on a
+                    # map (cdlanduse), and the figures the board's profile does not already show. After the board's meetings.
+                    dp = (DCP.get('boards') or {}).get(cd)
+                    if dp:
+                        add = []
+                        if dp.get('issues'):
+                            add.append({'kind': 'node', 'id': 'dcp-needs', 'node': {'type': 'v', 'spacing': 6, 'pad': [14, 16], 'maxWidth': 'full', 'bg': 'white', 'corner': 18, 'border': '#e4e1d8', 'borderWidth': 1, 'top': 14,
+                                'children': [{'type': 'text', 'text': 'STATEMENT OF COMMUNITY DISTRICT NEEDS', 'size': 11, 'mono': True, 'color': 'navy', 'tracking': 1.2},
+                                             {'type': 'text', 'text': f'These are the top 3 pressing issues perceived and identified by {name} in the latest needs statement:', 'size': 14, 'color': 'ink'}]
+                                + [{'type': 'text', 'text': '\u2022 ' + x, 'size': 15, 'weight': 'bold', 'color': 'ink'} for x in dp['issues']]
+                                + [{'type': 'text', 'text': "From City Planning\u2019s community district profile", 'size': 11, 'color': 'muted', 'dest': dp['url']}]}})
+                        add.append({'kind': 'web', 'id': 'dcp-landuse', 'content': f'cdlanduse/index.html?cd={cd}', 'height': 720})
+                        lines = []
+                        ar = dp.get('area') or {}
+                        if ar.get('sqmi'): lines.append(f"Area: {round(ar['sqmi'], 1)} square miles ({round(ar['acres'] or 0):,} acres)")
+                        for lab, v, bo, ci, u in dp.get('figures') or []:
+                            if v is None: continue
+                            fmt = (lambda x: f'{round(x)}') if u == 'min' else (lambda x: f'{round(x, 1)}%')
+                            lines.append(f'{lab}: {fmt(v)}' + (f' (borough {fmt(bo)}, city {fmt(ci)})' if bo is not None and ci is not None else ''))
+                        if dp.get('parks_served_pct') is not None: lines.append(f"Residents within walking distance of a park: {round(dp['parks_served_pct'], 1)}%")
+                        f1 = (dp.get('flood') or {}).get('100') or {}; f5 = (dp.get('flood') or {}).get('500') or {}
+                        if f1.get('pop') is not None: lines.append(f"In the 100-year floodplain: {round(f1['pop']):,} residents, {round(f1.get('resunits') or 0):,} homes. In the 500-year floodplain: {round(f5.get('pop') or 0):,} residents, {round(f5.get('resunits') or 0):,} homes")
+                        fc = dp.get('facilities') or {}
+                        fl = [f'{round(v):,} {k}' for k, v in (('parks', fc.get('parks')), ('libraries', fc.get('libraries')), ('public schools', fc.get('public_schools')), ('hospitals and clinics', fc.get('hospitals_clinics'))) if v is not None]
+                        if fl: lines.append('Facilities: ' + ', '.join(fl))
+                        if lines:
+                            yr = str(dp.get('figures_year') or '').lstrip('Y').replace('-', ' to ')
+                            add.append({'kind': 'node', 'id': 'dcp-figures', 'node': {'type': 'v', 'spacing': 6, 'pad': [14, 16], 'maxWidth': 'full', 'bg': 'white', 'corner': 18, 'border': '#e4e1d8', 'borderWidth': 1, 'top': 14,
+                                'children': [{'type': 'text', 'text': "FROM CITY PLANNING\u2019S DISTRICT PROFILE", 'size': 11, 'mono': True, 'color': 'navy', 'tracking': 1.2}]
+                                + [{'type': 'text', 'text': t, 'size': 14, 'color': 'ink'} for t in lines]
+                                + [{'type': 'text', 'text': f'Figures from the American Community Survey {yr} as City Planning lists them', 'size': 11, 'color': 'muted', 'dest': dp['url']}]}})
+                        for k in ('home', 'home@2', 'home@3'):
+                            if k not in d: continue
+                            d[k] = [x for x in d[k] if x.get('id') not in ('dcp-needs', 'dcp-landuse', 'dcp-figures')]
+                            at = next((j + 1 for j, x in enumerate(d[k]) if x.get('id') in ('p-board', 'p-meetings')), len(d[k]))
+                            for a in reversed(add): d[k].insert(at, dict(a))
                 if f == 'home.json' and cd[0] == '3':
                     # Every Brooklyn board app carries the Borough President's community board application pill, under the next meeting.
                     bh = json.load(open(os.path.join(ROOT, 'app/data/civic/ui/beyond/home.json')))

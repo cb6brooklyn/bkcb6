@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Land use applications</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js"></script>
+<script src="/assets/mapkit-leaflet.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f7f4;color:#0d1b4b;font-family:'DM Sans',sans-serif}
+.k{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#4a5578;margin:14px 0 6px}
+#map{height:340px;width:100%;background:#e9e7e1;border-radius:14px;overflow:hidden}
+.wrap{max-width:900px;margin:0 auto;padding:10px 12px 24px}
+.row{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e2dfd6;border-radius:12px;padding:11px 12px;margin:0 0 8px;color:#0d1b4b;font:inherit;cursor:pointer}
+.row b{display:block;font-size:.98rem}.row .a{font-size:.82rem;color:#4a5578;margin-top:2px}
+.row .t{display:inline-block;font:500 .7rem 'DM Mono',monospace;padding:2px 7px;border-radius:999px;margin-top:6px;border:1px solid currentColor}
+.row .rv{color:#b4510a}.row .fl{color:#2f5fa8}
+.row p{font-size:.84rem;margin:8px 0 0;display:none}.row.open p{display:block}
+.row a{color:#2f5fa8;font-size:.84rem}
+.none{font-size:.9rem;color:#4a5578;margin:6px 0 10px}
+.src{font-size:.74rem;color:#4a5578;margin-top:12px}.src a{color:#4a5578}
+</style></head><body>
+<div class="wrap">
+<div id="map"></div>
+<div id="list"></div>
+<p class="src" id="src"></p>
+</div>
+<script>
+(function(){
+var q=new URLSearchParams(location.search), cd=q.get('cd')||'306';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function day(s){if(!s)return'';var d=new Date(s+'T12:00:00');return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+var map=L.map('map',{scrollWheelZoom:false}).setView([40.68,-73.95],12);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{subdomains:'abcd',maxZoom:20,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
+Promise.all([fetch('/data/board-landuse-apps.json?_='+Math.floor(Date.now()/3600000)).then(function(r){return r.json()}),fetch('/landusecb6/cds.geojson').then(function(r){return r.json()})]).then(function(x){
+  var D=x[0], apps=(D.boards&&D.boards[cd])||[], b=null;
+  (x[1].features||[]).forEach(function(f){if(String(f.properties.cd)===cd)b=L.geoJSON(f,{style:{color:'#0d1b4b',weight:2.5,fill:false}}).addTo(map)});
+  if(b)try{map.fitBounds(b.getBounds(),{padding:[8,8]})}catch(e){}
+  var layers={};
+  apps.forEach(function(a,i){
+    var rv=a.status==='In Public Review';
+    var g=L.layerGroup();
+    (a.shapes||[]).forEach(function(mp){mp.forEach(function(poly){g.addLayer(L.polygon(poly.map(function(ring){return ring.map(function(c){return[c[1],c[0]]})}),{color:rv?'#b4510a':'#2f5fa8',weight:2,fillOpacity:.35}))})});
+    g.eachLayer(function(l){l.bindPopup('<b>'+esc(a.name)+'</b><br>'+esc(a.status)+'<br><a href="'+a.url+'" target="_blank" rel="noopener">Open in ZAP</a>')});
+    g.addTo(map); layers[i]=g;
+  });
+  function sec(title,arr,none){
+    var h='<div class="k">'+title+'</div>';
+    if(!arr.length)return h+'<p class="none">'+none+'</p>';
+    return h+arr.map(function(a){var i=apps.indexOf(a),rv=a.status==='In Public Review';
+      return '<div class="row" data-i="'+i+'"><b>'+esc(a.name)+'</b><div class="a">'+esc(a.applicant||'Applicant not listed')+(a.kind?' · '+esc(a.kind):'')+(a.last?' · last step '+day(a.last):'')+'</div>'+
+      '<span class="t '+(rv?'rv':'fl')+'">'+esc(a.status)+'</span>'+(a.brief?'<p>'+esc(a.brief)+'</p>':'')+
+      '<p><a href="'+a.url+'" target="_blank" rel="noopener">Open in City Planning\u2019s Zoning Application Portal</a></p></div>'}).join('');
+  }
+  var rv=apps.filter(function(a){return a.status==='In Public Review'}), fl=apps.filter(function(a){return a.status==='Filed'});
+  document.getElementById('list').innerHTML=sec('Applications in public review',rv,'No applications in public review.')+sec('Filed applications',fl,'No filed applications.');
+  document.querySelectorAll('.row').forEach(function(r){r.addEventListener('click',function(e){if(e.target.tagName==='A')return;r.classList.toggle('open');var g=layers[r.getAttribute('data-i')];if(g){var bb=null;g.eachLayer(function(l){bb=bb?bb.extend(l.getBounds()):l.getBounds()});if(bb)map.fitBounds(bb,{maxZoom:17,padding:[20,20]})}})});
+  document.getElementById('src').innerHTML='Applications City Planning lists as Filed or In Public Review for this district, with their lots, from its <a href="https://zap.planning.nyc.gov/" target="_blank" rel="noopener">Zoning Application Portal</a>. Updated '+day(D.built)+'.';
+});
+})();
+</script>
+</body></html>

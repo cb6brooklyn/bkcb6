@@ -136,7 +136,7 @@
         '</div><div id="bpf-res" class="result"></div><div id="bpf-map"></div>' +
         '<div class="foot"><p class="mnote" id="bpf-mnote"></p><div class="eyebrow">Key</div><div class="key" id="bpf-key"></div>' +
         '<div class="pills"><span class="pgrp" id="bpf-pills"></span><span class="pgrp" id="bpf-dpills"></span></div><div class="acts" id="bpf-acts"></div></div></div>' +
-      '<div class="card" id="bp-next" hidden></div>' +
+      '<div class="card" id="bp-next" hidden></div><div class="card pad" id="bp-needs" hidden></div><div class="card pad" id="bp-lu" hidden></div>' +
       '<div id="bp-dash"></div><div class="card pad dash" id="bp-311" hidden></div><div class="card pad dash" id="bp-crash" hidden></div><div id="bp-built"></div>' +
       '<div id="bpf-groups"></div>' +
       (about.length ? '<div class="card pad about">' + (signed ? '' : '<div class="eyebrow">About the district</div>') + about.map(function (p) { return '<p>' + p + '</p>'; }).join('') + '</div>' : '') +
@@ -144,7 +144,7 @@
     '</section>' +
     '<section class="view" id="bpv-board"><h2 class="vt">The board</h2><div class="card" id="bp-bcard"></div><div class="card" id="bp-people"></div><div class="card pad" id="bp-roster" hidden></div><div class="card pad" id="bp-comms" hidden></div><div class="card pad what" id="bp-what" hidden></div></section>' +
     '<section class="view" id="bpv-reps"><h2 class="vt">Who represents ' + esc(code) + '</h2><div id="bpf-rp"></div></section>' +
-    '<section class="view" id="bpv-numbers"><h2 class="vt">' + esc(code) + ' in numbers</h2><div id="bpf-nums"></div><div id="bp-homes"></div></section>' +
+    '<section class="view" id="bpv-numbers"><h2 class="vt">' + esc(code) + ' in numbers</h2><div id="bpf-nums"></div><div id="bp-dcp"></div><div id="bp-homes"></div></section>' +
     '<section class="view" id="bpv-data"><h2 class="vt">' + esc(code) + ' in detail</h2><p class="dsub">Charts and records for the district, by subject. Tap one to open it. The maps are on Home.</p></section>' +
     '</div>' +
     '<nav class="tabs" aria-label="Sections"><div>' + TABS.map(function (t, i) { return '<button type="button" data-v="' + t[0] + '"' + (i ? '' : ' class="on"') + '><svg viewBox="0 0 24 24">' + ICON[t[0]] + '</svg>' + t[1] + '</button>'; }).join('') + '</div></nav>' +
@@ -357,12 +357,12 @@
   setTimeout(reveal, 3500);
   var lib = document.createElement('script'); lib.src = '/assets/boardfront/front.js?v=p' + V; lib.setAttribute('data-lib', '1'); lib.onload = function () { fill(); };
   document.head.appendChild(lib);
-  var D = null, G = {}, cal = null, hx = null, hxPart = '', ros = null, got = false;
+  var D = null, G = {}, cal = null, hx = null, hxPart = '', ros = null, dcp = null, got = false;
   var hour = Math.floor(Date.now() / 3600000);
-  Promise.all([J('/' + slug + '/data.json?v=' + hour), J('/profiles/glance.json'), J('/data/civic-calendar/' + B[2] + '.json?_=' + hour), J('/data/dashboards/_housing.json'), J('/app/data/civic/board-offices.json'), J('/data/board-rosters.json?_=' + hour)]).then(function (r) {
+  Promise.all([J('/' + slug + '/data.json?v=' + hour), J('/profiles/glance.json'), J('/data/civic-calendar/' + B[2] + '.json?_=' + hour), J('/data/dashboards/_housing.json'), J('/app/data/civic/board-offices.json'), J('/data/board-rosters.json?_=' + hour), J('/data/dcp-cd-profiles.json?_=' + hour)]).then(function (r) {
     D = r[0];
     if (D) D.office = (r[4] && r[4].boards && r[4].boards[cd]) || null;   // where the board's logo goes on the map ((r[1] && r[1][location.pathname]) || []).forEach(function (x) { G[x[0]] = x[1]; });
-    cal = r[2] && r[2].boards && r[2].boards[String(num)]; hx = r[3] && r[3].d && r[3].d['cb-' + cd]; hxPart = (r[3] && r[3].partial_year) || ''; ros = (r[5] && r[5].boards && r[5].boards[cd]) || null;
+    cal = r[2] && r[2].boards && r[2].boards[String(num)]; hx = r[3] && r[3].d && r[3].d['cb-' + cd]; hxPart = (r[3] && r[3].partial_year) || ''; ros = (r[5] && r[5].boards && r[5].boards[cd]) || null; dcp = (r[6] && r[6].boards && r[6].boards[cd]) || null;
     got = true; fill(); step();
   });
 
@@ -489,6 +489,30 @@
     }
     homeCharts();
     // crashes in the district: the front door's own card, so the profile and the board's page always show the same
+    // From City Planning's community district profile: the top 3 pressing issues, the land use applications (map), and
+    // the figures the profile does not already show.
+    if (dcp) {
+      var bname = esc((D && D.board && D.board.name) || code);
+      if (dcp.issues && dcp.issues.length) {
+        $('bp-needs').innerHTML = '<div class="eyebrow">Statement of Community District Needs</div><p>These are the top 3 pressing issues perceived and identified by ' + bname + ' in the latest needs statement:</p><ul>' +
+          dcp.issues.map(function (x) { return '<li><b>' + esc(x) + '</b></li>'; }).join('') + '</ul><p class="src">From City Planning\u2019s <a href="' + dcp.url + '" target="_blank" rel="noopener">community district profile</a>.</p>';
+        $('bp-needs').hidden = false;
+      }
+      $('bp-lu').innerHTML = '<div class="eyebrow">Land use applications</div><iframe src="/cdlanduse/?cd=' + cd + '" title="Land use applications" loading="lazy" style="width:100%;height:720px;border:0;display:block"></iframe>';
+      $('bp-lu').hidden = false;
+      var pc = function (v, u) { return v == null ? '' : (u === 'min' ? String(Math.round(v)) : (Math.round(v * 10) / 10) + '%'); };
+      var fr = (dcp.figures || []).filter(function (f) { return f[1] != null; }).map(function (f) {
+        return '<tr><td>' + esc(f[0]) + '</td><td><b>' + pc(f[1], f[4]) + '</b></td><td>' + pc(f[2], f[4]) + '</td><td>' + pc(f[3], f[4]) + '</td></tr>'; }).join('');
+      var fl = dcp.flood || {}, f1 = fl['100'] || {}, f5 = fl['500'] || {}, fc = dcp.facilities || {}, ar = dcp.area || {};
+      var n0 = function (v) { return v == null ? '' : Math.round(v).toLocaleString('en-US'); };
+      $('bp-dcp').innerHTML = '<div class="card pad"><div class="eyebrow">From City Planning\u2019s district profile</div>' +
+        (ar.sqmi ? '<p>Area: <b>' + (Math.round(ar.sqmi * 10) / 10) + ' square miles</b> (' + n0(ar.acres) + ' acres)</p>' : '') +
+        (fr ? '<table class="dt" style="width:100%;border-collapse:collapse;font-size:.88rem"><tr><th></th><th>District</th><th>Borough</th><th>City</th></tr>' + fr + '</table><p class="src">American Community Survey ' + esc(String(dcp.figures_year || '').replace(/^Y/, '').replace('-', ' to ')) + ', as City Planning lists it.</p>' : '') +
+        (dcp.parks_served_pct != null ? '<p>Residents within walking distance of a park: <b>' + pc(dcp.parks_served_pct) + '</b></p>' : '') +
+        ((f1.pop != null || f5.pop != null) ? '<p>In the 100-year floodplain: <b>' + n0(f1.pop) + '</b> residents, ' + n0(f1.resunits) + ' homes, ' + n0(f1.bldg) + ' buildings. In the 500-year floodplain: <b>' + n0(f5.pop) + '</b> residents, ' + n0(f5.resunits) + ' homes, ' + n0(f5.bldg) + ' buildings.</p>' : '') +
+        '<p>Facilities: ' + [['parks', fc.parks], ['libraries', fc.libraries], ['public schools', fc.public_schools], ['hospitals and clinics', fc.hospitals_clinics]].filter(function (x) { return x[1] != null; }).map(function (x) { return '<b>' + n0(x[1]) + '</b> ' + x[0]; }).join(' · ') + '</p>' +
+        '<p class="src">From City Planning\u2019s <a href="' + dcp.url + '" target="_blank" rel="noopener">community district profile</a>.</p></div>';
+    }
     if (D && F.crashes) { try { F.crashes(D, $('bp-crash')); } catch (e) {} }
     mapData = D; drawMap();
   }
