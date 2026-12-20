@@ -9,6 +9,13 @@ from datetime import datetime, timezone
 
 FEEDS = [
     {
+        # The Brooklyn Borough President's own calendar (The Events Calendar iCal feed): it fills Antonio Reynoso's
+        # calendar on his profile, on the site and in the apps.
+        "name": "Brooklyn Borough President",
+        "url": "https://www.brooklynbp.nyc.gov/events/list/?ical=1",
+        "type": "bkbp",
+    },
+    {
         # Nitehawk Prospect Park's film series: every screening in every series, one event per showtime.
         "name": "Nitehawk Cinema",
         "url": "https://nitehawkcinema.com/prospectpark/film-series-2/",
@@ -289,6 +296,8 @@ _TG_STORM = {
     "flyer": "https://bkcb6.app/flyer-cb6-thanksgiving-coastal-storm-2026-11-26.png"
 }
 ADDITIONS.append(_TG_STORM)
+# Feb 8, 2027: the Borough President's community board application deadline, with his flyer.
+ADDITIONS.append({'date': '2027-02-08', 'type': 'bkbp', 'label': 'Brooklyn community board applications due', 'time': None, 'location': None, 'desc': "Borough President Antonio Reynoso is taking applications to join Brooklyn's 18 community boards. Apply by February 8, 2027. NYC residents 16 years and up are eligible.", 'href': 'https://www.brooklynbp.nyc.gov/community-boards/', 'linkText': 'Apply ↗', 'flyer': 'https://bkcb6.app/flyer-bkbp-community-board-applications-2027-02-08.jpg'})
 OVERRIDES.append({"date": "2026-11-26", "label_contains": "Coastal Storm Warnings", "set": {k: _TG_STORM[k] for k in ("type", "label", "time", "location", "desc", "href", "linkText", "flyer")}})
 
 def apply_manual_layer(events):
@@ -390,6 +399,8 @@ def parse_ics(text):
         cats = get("CATEGORIES")
         location = get("LOCATION")
         desc = get("DESCRIPTION")
+        attach = get("ATTACH")
+        flyer = attach if re.match(r"https?://\S+\.(?:jpe?g|png|gif|webp)(?:\?\S*)?$", attach, re.I) else ""
 
         date = parse_ics_date(dtstart_raw)
         time = parse_ics_time(dtstart_raw)
@@ -405,6 +416,7 @@ def parse_ics(text):
             "location": location,
             "desc": re.sub(r"\s+", " ", desc).strip() if desc else "",
             "time": time,
+            **({"flyer": flyer} if flyer else {}),
         })
     return events
 
