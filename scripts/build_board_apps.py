@@ -149,6 +149,13 @@ def main(cds):
                         if k in d and not any(x.get('id') == 'cb-apply' for x in d[k]):
                             i = next((j + 1 for j, x in enumerate(d[k]) if x.get('id') == 'next-meeting'), 2)
                             d[k].insert(i, pill)
+                    bkh = json.load(open(os.path.join(ROOT, 'app/data/civic/ui/bk/home.json')))
+                    prof = next((x for x in bkh['home'] if isinstance(x, dict) and x.get('id') == 'bk-profile'), None)
+                    if prof:   # the Brooklyn profile, right under the application pill
+                        for k in ('home', 'home@2', 'home@3'):
+                            if k in d and not any(x.get('id') == 'bk-profile' for x in d[k]):
+                                i = next((j + 1 for j, x in enumerate(d[k]) if x.get('id') == 'cb-apply'), 2)
+                                d[k].insert(i, dict(prof))
                     cb6home = {x.get('id'): x for x in json.load(open(os.path.join(ROOT, 'app/data/civic/ui/bk/home.json')))['cb6home']}
                     for k in ('home', 'home@2', 'home@3'):
                         if k not in d: continue

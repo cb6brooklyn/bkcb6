@@ -83,9 +83,10 @@ function timeline(a){var S=a.steps||{},ul=a.kind==='ULURP',R=[];
 var map=L.map('map',{scrollWheelZoom:false}).setView([40.68,-73.95],12);
 L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{subdomains:'abcd',maxZoom:20,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
 Promise.all([fetch('/data/board-landuse-apps.json?_='+Math.floor(Date.now()/3600000)).then(function(r){return r.json()}),fetch('/landusecb6/cds.geojson').then(function(r){return r.json()})]).then(function(x){
-  var D=x[0], apps=(D.boards&&D.boards[cd])||[], b=null;
-  (x[1].features||[]).forEach(function(f){if(String(f.properties.cd)===cd)b=L.geoJSON(f,{style:{color:'#0d1b4b',weight:2.5,fill:false}}).addTo(map)});
-  if(b)try{map.fitBounds(b.getBounds(),{padding:[8,8]})}catch(e){}
+  var D=x[0], BO=/^[1-5]$/.test(cd), apps=[], b=null;
+  if(BO)Object.keys(D.boards||{}).sort().forEach(function(k){if(k.charAt(0)===cd&&+k.slice(1)<50)apps=apps.concat(D.boards[k])});else apps=(D.boards&&D.boards[cd])||[];
+  (x[1].features||[]).forEach(function(f){var c=String(f.properties.cd);if(BO?c.charAt(0)===cd:c===cd){var g=L.geoJSON(f,{style:{color:'#0d1b4b',weight:BO?1.5:2.5,fill:false}}).addTo(map);b=b?b.extend(g.getBounds()):g.getBounds()}});
+  if(b)try{map.fitBounds(b,{padding:[8,8]})}catch(e){}
   var layers={};
   apps.forEach(function(a,i){
     var rv=a.status==='In Public Review';
@@ -98,14 +99,14 @@ Promise.all([fetch('/data/board-landuse-apps.json?_='+Math.floor(Date.now()/3600
     var h='<div class="k">'+title+'</div>';
     if(!arr.length)return h+'<p class="none">'+none+'</p>';
     return h+arr.map(function(a){var i=apps.indexOf(a),rv=a.status==='In Public Review';
-      return '<div class="app" data-i="'+i+'"><b>'+esc(a.name)+'</b><div class="a">'+esc(a.applicant||'Applicant not listed')+(a.kind?' · '+esc(a.kind):'')+(a.last?' · last step '+day(a.last):'')+'</div>'+
+      return '<div class="app" data-i="'+i+'"><b>'+esc(a.name)+'</b><div class="a">'+(BO&&a.board?esc(a.board.name)+' \u00b7 ':'')+esc(a.applicant||'Applicant not listed')+(a.kind?' · '+esc(a.kind):'')+(a.last?' · last step '+day(a.last):'')+'</div>'+
       '<span class="t '+(rv?'rv':'fl')+'">'+esc(a.status)+'</span>'+(a.brief?'<p>'+esc(a.brief)+'</p>':'')+timeline(a)+
       '<p><a href="'+a.url+'" target="_blank" rel="noopener">Open in City Planning\u2019s Zoning Application Portal</a></p></div>'}).join('');
   }
   var rv=apps.filter(function(a){return a.status==='In Public Review'}), fl=apps.filter(function(a){return a.status==='Filed'});
   document.getElementById('list').innerHTML=sec('Applications in public review',rv,'No applications in public review.')+sec('Filed applications',fl,'No filed applications.');
   document.querySelectorAll('.app').forEach(function(r){r.addEventListener('click',function(e){if(e.target.tagName==='A'||e.target.closest('.tl'))return;r.classList.toggle('open');var g=layers[r.getAttribute('data-i')];if(g){var bb=null;g.eachLayer(function(l){bb=bb?bb.extend(l.getBounds()):l.getBounds()});if(bb)map.fitBounds(bb,{maxZoom:17,padding:[20,20]})}})});
-  document.getElementById('src').innerHTML='Applications City Planning lists as Filed or In Public Review for this district, with their lots, from its <a href="https://zap.planning.nyc.gov/" target="_blank" rel="noopener">Zoning Application Portal</a>. Updated '+day(D.built)+'.';
+  document.getElementById('src').innerHTML='Applications City Planning lists as Filed or In Public Review for '+(BO?'every community district in the borough':'this district')+', with their lots, from its <a href="https://zap.planning.nyc.gov/" target="_blank" rel="noopener">Zoning Application Portal</a>. Updated '+day(D.built)+'.';
 });
 })();
 </script>
