@@ -38,6 +38,13 @@ h1{margin:0 0 6px;font-size:1.6rem;font-weight:900}
 .crumb{font:inherit;font-size:.78rem;font-weight:700;padding:5px 10px;border-radius:999px;border:0;background:var(--navy);color:#fff;cursor:pointer}
 .crumb:after{content:" \00d7";opacity:.7}
 /* the tiles: the Community-Based Organizations grid on gowanus.html */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:0;background:#fff}
+@media (max-width:640px){.qgrid{grid-template-columns:repeat(4,1fr)}}
+.qgrid .sq{container-type:size;display:block;width:100%;min-width:0;aspect-ratio:1;background:#fff;overflow:hidden;position:relative;text-decoration:none}
+.qgrid .sq img{position:absolute;left:-5.3%;top:-5.3%;width:110.6%;height:110.6%;object-fit:cover;display:block}
+.qgrid .sq.cap img{left:14%;top:4%;width:72%;height:58%;object-fit:contain}
+.qgrid .sq .qn{position:absolute;left:5%;right:5%;bottom:4%;height:35%;display:flex;align-items:flex-start;justify-content:center;text-align:center;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;font-size:9.6cqw;line-height:1.08;color:#333;overflow:hidden}
+.qgrid .sq .qn span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .cbo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 @media (max-width:900px){.cbo-grid{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:640px){.cbo-grid{grid-template-columns:repeat(2,1fr);gap:10px}}
@@ -78,7 +85,7 @@ a.cell:hover .cbo-tile,a.cell:focus-visible .cbo-tile{transform:translateY(-2px)
  </div>
  <div class="crumbs" id="crumbs"></div>
 </div>
-<div class="bar"><div class="count" id="count"></div><div class="tools"><button class="btn on" id="vg" type="button">Listings</button><button class="btn" id="vm" type="button">Map</button><a class="btn" href="/quilt/" style="text-decoration:none">Quilt</a><button class="btn" id="clear" type="button">Clear all</button></div></div>
+<div class="bar"><div class="count" id="count"></div><div class="tools"><button class="btn on" id="vq" type="button">Quilt</button><button class="btn" id="vg" type="button">Listings</button><button class="btn" id="vm" type="button">Map</button><button class="btn" id="clear" type="button">Clear all</button></div></div>
 <div id="browse" class="browse"></div>
 <div class="mapnote" id="mapnote"></div>
 <div id="map"></div>
@@ -90,12 +97,12 @@ a.cell:hover .cbo-tile,a.cell:focus-visible .cbo-tile{transform:translateY(-2px)
 <script>
 const TOKEN='eyJraWQiOiI0SjZVQlRDRFpEIiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJpc3MiOiJGN0hGR1Y1UVIyIiwiaWF0IjoxNzkzNzQ5OTEyLCJvcmlnaW4iOiJia2NiNi5hcHAiLCJzY29wZSI6Im1hcGtpdF9qcyJ9.LpYs4ZPhfyWiHXBTv_qniPsZ-ciCJhQ-aCjQOuWsfIpQ6HFKgQGNGYlFEoci3dSys9c4oh5Te8dbp3N1R9vMyw';
 const PAGE=60;let MAPMAX=1500;
-let D,S={q:'',s:'',c:'',b:'',h:'',d:'',v:'g'},shown=PAGE,here=null,map=null,anns=[];
+let D,S={q:'',s:'',c:'',b:'',h:'',d:'',v:'q'},shown=PAGE,here=null,map=null,anns=[];
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DT={cd:6,cc:7,ad:8,sd:9,cg:10};
 function dlabel(k){const [t,n]=k.split('-');if(t==='cd')return ['','Manhattan','Bronx','Brooklyn','Queens','Staten Island'][+n[0]]+' Community Board '+(+n.slice(1));return {cc:'Council District ',ad:'Assembly District ',sd:'State Senate District ',cg:'Congressional District '}[t]+n}
 function readHash(){const p=new URLSearchParams(location.hash.slice(1));for(const k of Object.keys(S))if(p.has(k))S[k]=p.get(k)}
-function writeHash(){const p=new URLSearchParams();for(const k in S)if(S[k]&&!(k==='v'&&S[k]==='g'))p.set(k,S[k]);history.replaceState(null,'',p.toString()?'#'+p:location.pathname)}
+function writeHash(){const p=new URLSearchParams();for(const k in S)if(S[k]&&!(k==='v'&&S[k]==='q'))p.set(k,S[k]);history.replaceState(null,'',p.toString()?'#'+p:location.pathname)}
 function match(e,skip){
  if(skip!=='s'&&S.s!==''){const s=+S.s;if(!e[3].some(x=>(x/1000|0)===s))return false;
   if(skip!=='c'&&S.c!==''){const key=s*1000+(+S.c);if(!e[3].includes(key))return false}}
@@ -128,6 +135,12 @@ function results(){let r=D.E.filter(e=>match(e));if(here){r=r.filter(e=>e[11]).m
 function tile(e){const sub=[here&&e._d!=null?'<b>'+(e._d<10?e._d.toFixed(1):Math.round(e._d))+' mi</b>':'',D.hoods[e[5]]||D.boros[e[4]]||''].filter(Boolean).join(' · ');
  const inner='<div class="cbo-tile"><img loading="lazy" src="/app/data/civic/icons/'+e[2]+'.png" alt=""></div><div class="nm">'+esc(e[0])+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'');
  return e[1]?'<a class="cell" href="'+esc(e[1])+'"'+(e[13]?' target="_blank" rel="noopener"':'')+'>'+inner+'</a>':'<div class="cell">'+inner+'</div>'}
+let qtok=0;
+function quilt(g,list){const t=++qtok,n={};for(const e of list)n[e[2]]=(n[e[2]]||0)+1;
+ const sq=e=>{const cap=n[e[2]]>1,img='<img loading="lazy" decoding="async" src="/app/data/civic/icons/'+e[2]+'.png" alt="'+(cap?'':esc(e[0]))+'">'+(cap?'<span class="qn"><span>'+esc(e[0])+'</span></span>':'');
+  return e[1]?'<a class="sq'+(cap?' cap':'')+'" title="'+esc(e[0])+'" href="'+esc(e[1])+'"'+(e[13]?' target="_blank" rel="noopener"':'')+'>'+img+'</a>':'<div class="sq'+(cap?' cap':'')+'" title="'+esc(e[0])+'">'+img+'</div>'};
+ g.innerHTML=list.length?'':'<div class="empty" style="grid-column:1/-1">Nothing here. Try fewer filters.</div>';
+ let i=0;const step=()=>{if(t!==qtok)return;g.insertAdjacentHTML('beforeend',list.slice(i,i+600).map(sq).join(''));i+=600;if(i<list.length)setTimeout(step,0)};step()}
 function crumbs(){const c=[];if(S.q)c.push(['q','“'+S.q+'”']);if(S.s!=='')c.push(['s',D.sections[+S.s].n]);if(S.s!==''&&S.c!=='')c.push(['c',D.sections[+S.s].cats[+S.c]]);if(S.b!=='')c.push(['b',D.boros[+S.b]]);if(S.h!=='')c.push(['h',D.hoods[+S.h]]);if(S.d)c.push(['d',dlabel(S.d)]);if(here)c.push(['near','Near me']);
  $('crumbs').innerHTML=c.map(x=>'<button class="crumb" data-k="'+x[0]+'">'+esc(x[1])+'</button>').join('')}
 function browse(any){const b=$('browse');if(any||S.v==='m'){b.innerHTML='';return}
@@ -137,11 +150,13 @@ function draw(){
  const any=!!(S.q||S.s!==''||S.b!==''||S.h!==''||S.d||here),r=any?results():[];
  browse(any);
  $('count').textContent=any?r.length.toLocaleString()+(r.length===1?' listing':' listings'):D.E.length.toLocaleString()+' listings';
- $('vg').classList.toggle('on',S.v==='g');$('vm').classList.toggle('on',S.v==='m');
+ $('vq').classList.toggle('on',S.v==='q');$('vg').classList.toggle('on',S.v==='g');$('vm').classList.toggle('on',S.v==='m');
  const g=$('grid'),m=$('more'),mp=$('map'),note=$('mapnote');
  if(S.v==='m'){g.innerHTML='';m.style.display='none';mp.style.display='block';drawMap(any||SCOPE==='bkcb6'?(any?r:D.E.filter(e=>e[6]===306)):[],any);return}
  mp.style.display='none';note.style.display='none';if($('layers'))$('layers').style.display='none';
- if(!any){g.innerHTML='';m.style.display='none';return}
+ g.className=S.v==='q'?'qgrid':'cbo-grid';
+ if(S.v==='q'){m.style.display='none';quilt(g,any?r:(SCOPE==='bkcb6'?D.E.filter(e=>e[6]===306):D.E));return}
+ qtok++;if(!any){g.innerHTML='';m.style.display='none';return}
  g.innerHTML=r.length?r.slice(0,shown).map(tile).join(''):'<div class="empty" style="grid-column:1/-1">Nothing here. Try fewer filters.</div>';
  if(r.length>shown){m.style.display='block';m.textContent='Show '+Math.min(PAGE,r.length-shown)+' more ('+(r.length-shown).toLocaleString()+' left)'}else m.style.display='none'}
 function tierOf(e){
@@ -209,7 +224,7 @@ function autoLayers(){if(SCOPE!=='bkcb6'||S.s==='')return;const n=D.sections[+S.
 function set(k,v){S[k]=v;if(k==='s')S.c='';if(k==='s'||k==='c')autoLayers();shown=PAGE;draw()}
 $('q').addEventListener('input',e=>set('q',e.target.value.trim()));
 $('fs').onchange=e=>set('s',e.target.value);$('fc').onchange=e=>set('c',e.target.value);$('fb').onchange=e=>{S.h='';set('b',e.target.value)};$('fh').onchange=e=>set('h',e.target.value);$('fd').onchange=e=>set('d',e.target.value);
-$('vg').onclick=()=>set('v','g');$('vm').onclick=()=>set('v','m');
+$('vq').onclick=()=>set('v','q');$('vg').onclick=()=>set('v','g');$('vm').onclick=()=>set('v','m');
 $('more').onclick=()=>{shown+=PAGE;draw()};
 $('clear').onclick=()=>{S={q:'',s:'',c:'',b:'',h:'',d:'',v:S.v};here=null;$('near').classList.remove('on');$('q').value='';shown=PAGE;draw()};
 $('browse').onclick=e=>{const b=e.target.closest('.sec');if(b)set('s',b.dataset.s)};
