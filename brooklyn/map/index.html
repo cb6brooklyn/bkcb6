@@ -20,15 +20,20 @@ html,body{margin:0;background:#fff;color:var(--navy);font-family:'DM Sans',sans-
 .msearch .mreset{background:#fff;color:var(--navy);border:1.5px solid var(--border)}
 .pmap{flex:1;min-height:0;width:100%;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
 .mstat{font:500 .62rem 'DM Mono',monospace;color:var(--muted);min-height:1em;padding:3px 10px 0}
-/* every toggle, in two rows that scroll sideways: never stacked down the page */
-.mtools{display:grid !important;grid-auto-flow:column;grid-template-rows:auto auto;gap:6px !important;overflow-x:auto;overflow-y:hidden;padding:6px 8px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.mtools::-webkit-scrollbar{display:none}
-.mtools[hidden]{display:grid !important}
-.mtools .mtsec{display:none !important}
-.mtools .mtog{white-space:nowrap;font-size:.8rem !important;padding:3px 11px 3px 3px !important;gap:6px !important}
-.mtools .mtog .ic{width:24px !important;height:24px !important;border-radius:7px !important}
-.mtools .mtog .ic svg{width:15px !important;height:15px !important}
-.mtools .mtog .tx small{display:none !important}
+/* the layers in groups: tap a group to open its toggles (one row, scrolls sideways), tap again to close it */
+.mtools{display:none !important}
+.groups{display:flex;gap:6px;overflow-x:auto;padding:7px 8px 4px;scrollbar-width:none}
+.groups::-webkit-scrollbar,.row::-webkit-scrollbar{display:none}
+.gtab{flex:0 0 auto;font:700 .82rem 'DM Sans',sans-serif;color:var(--navy);background:#fff;border:1.5px solid var(--border);border-radius:999px;padding:7px 12px;display:inline-flex;align-items:center;gap:6px}
+.gtab .n{font:500 .66rem 'DM Mono',monospace;background:var(--orange);color:#fff;border-radius:999px;padding:1px 6px}
+.gtab .ar{font-size:.6rem;opacity:.6}
+.gtab.open{background:var(--navy);color:#fff;border-color:var(--navy)}
+.row{display:flex;gap:6px;overflow-x:auto;padding:4px 8px 10px}
+.row[hidden]{display:none}
+.row .mtog{flex:0 0 auto;white-space:nowrap;font-size:.8rem !important;padding:3px 11px 3px 3px !important;gap:6px !important}
+.row .mtog .ic{width:24px !important;height:24px !important;border-radius:7px !important}
+.row .mtog .ic svg{width:15px !important;height:15px !important}
+.row .mtog .tx small{display:none !important}
 .mtoggle,.mhint{display:none !important}
 .pmap-legend{font-family:'DM Sans',sans-serif}
 </style>
@@ -39,6 +44,7 @@ html,body{margin:0;background:#fff;color:var(--navy);font-family:'DM Sans',sans-
   <div class="mstat" data-map-status></div>
   <button type="button" class="mtoggle" aria-expanded="true" data-map-toggle-btn>Layers</button>
   <div class="mtools" data-map-toggles></div>
+  <div class="layers" id="layers"><div class="groups" id="groups"></div><div class="row" id="row" hidden></div></div>
 </div>
 <script>
 // ?cd=306 (a board picked in the app): the same map, drawn on that board.
@@ -46,4 +52,40 @@ html,body{margin:0;background:#fff;color:var(--navy);font-family:'DM Sans',sans-
  if(/^3(0[1-9]|1[0-8])$/.test(cd)){m.setAttribute('data-chamber','cb');m.setAttribute('data-district',cd)}})();
 </script>
 <script src="/assets/profile-map.js?v=20261221"></script>
+<script>
+// The toggles the map script draws, sorted into groups the person opens one at a time.
+(function(){
+  var G=[['Districts',['City Council','State Assembly','State Senate','Congress','Community boards','School districts','NYPD precincts','Fire battalions']],
+         ['Land and housing',['Land use','Zoning','Historic districts','Business improvement districts','Rents']],
+         ['Getting around',['Subway and bike lanes','Bus routes','Bus stops','Citi Bike','Speed limits']],
+         ['Places',['Parks','Schools','Child care and pre-K','Libraries','Vaccine sites']]];
+  var src=document.querySelector('[data-map-toggles]'),tabs=document.getElementById('groups'),row=document.getElementById('row');
+  var open=null; try{open=localStorage.getItem('bkmapGroup')}catch(e){}
+  function label(b){var t=b.querySelector('.tx');return (t?t.childNodes[0].textContent:b.textContent).trim()}
+  function build(){
+    var chips=[].slice.call(src.querySelectorAll('.mtog')); if(!chips.length)return false;
+    var groups=G.map(function(g){return {name:g[0],chips:[]}}),more={name:'More',chips:[]};
+    chips.forEach(function(b){var l=label(b),hit=null;G.forEach(function(g,i){if(g[1].indexOf(l)>-1)hit=groups[i]});(hit||more).chips.push(b)});
+    if(more.chips.length)groups.push(more);
+    groups=groups.filter(function(g){return g.chips.length});
+    if(!groups.some(function(g){return g.name===open}))open=groups[0].name;
+    function count(g){return g.chips.filter(function(b){return b.classList.contains('on')}).length}
+    function draw(){
+      tabs.innerHTML='';
+      groups.forEach(function(g){
+        var t=document.createElement('button');t.type='button';t.className='gtab'+(g.name===open?' open':'');
+        var n=count(g);t.innerHTML=g.name+(n?' <span class="n">'+n+'</span>':'')+' <span class="ar">'+(g.name===open?'\u25b4':'\u25be')+'</span>';
+        t.onclick=function(){open=(open===g.name)?'':g.name;try{localStorage.setItem('bkmapGroup',open)}catch(e){}draw()};
+        tabs.appendChild(t);
+      });
+      var g=groups.filter(function(x){return x.name===open})[0];
+      row.innerHTML='';if(g){g.chips.forEach(function(b){row.appendChild(b)});row.hidden=false;row.scrollLeft=0}else row.hidden=true;
+    }
+    src.addEventListener('click',function(){setTimeout(draw,0)},true);
+    row.addEventListener('click',function(){setTimeout(function(){var sl=row.scrollLeft;draw();row.scrollLeft=sl},0)});
+    draw();return true;
+  }
+  var tries=0;(function wait(){if(!build()&&tries++<100)setTimeout(wait,100)})();
+})();
+</script>
 </body></html>
