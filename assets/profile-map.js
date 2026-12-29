@@ -327,7 +327,7 @@
           style: { color: '#14532d', weight: 3.5, opacity: 1, fillColor: '#16a34a', fillOpacity: 0.5 },
           onEachFeature: function (f, l) { l.bindTooltip('<b>' + String(f.properties.n || 'Park').replace(/[<>&]/g, '') + '</b>' + (f.properties.ac ? '<br>' + f.properties.ac + ' acres' : ''), { sticky: true }); }
         }).addTo(map);
-        try { parkBounds = pl.getBounds(); pointView(); } catch (e) {}
+        try { parkBounds = pl.getBounds(); pointView(); setTimeout(pointView, 700); } catch (e) {}   // again once the map has settled, so an earlier view cannot win
       }).catch(function () {});
     }
 
@@ -506,7 +506,8 @@
       }
       startDefaults();
     }).catch(function () {
-      map.setView(hasPoint ? [ptLat, ptLng] : [40.70, -73.95], hasPoint ? ptZoom : 11);
+      if (parkBounds) pointView();   // a park already drawn keeps its whole-park view
+      else map.setView(hasPoint ? [ptLat, ptLng] : [40.70, -73.95], hasPoint ? ptZoom : 11);
       startDefaults();
     });
 
