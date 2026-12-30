@@ -111,10 +111,22 @@ def page(o):
     kv.append(('Legal name', E(o['name'].strip())))
     kvh = ''.join('<li><span class="k">%s</span><span class="v">%s</span></li>' % kvp for kvp in kv)
     desc = '%s, %s%s.' % (name, o['cat'].lower().replace('&', 'and'), (' organization in ' + boro) if boro else ' organization')
+    # the park a park group cares for: drawn on the map, with a link to the park's own page (o['parks'], set by hand in orgs.json)
+    parks = o.get('parks') or []
+    parksec = ''
+    if parks:
+        many = len(parks) > 1
+        acf = lambda a: ('{:,}'.format(round(float(a)))) if float(a) >= 10 else ('%.1f' % float(a))
+        parksec = ('<div class="sec"><h2>%s</h2><div class="bio">%s</div></div>' % ('The parks' if many else 'The park',
+            ''.join('<p><a href="%s"><b>%s</b></a>, %s acres%s.</p>' % (E(x['url']), E(x['name']), acf(x['acres']), (': ' + E(x['where'])) if many and x.get('where') else '') for x in parks)))
     mapsec = ''
     if o.get('lat'):
-        mapsec = ('<div class="sec"><h2>Where it is</h2><div class="pmap" id="map" data-cbo-map data-lat="%s" data-lng="%s" data-cd="%s" data-label="%s" data-logo="%s"></div>'
-                  '<div class="mhint">%s</div></div>') % (o['lat'], o['lng'], cd or '', E(name), logo, E(addr + (', ' + cityline if cityline else '')))
+        mapsec = ('<div class="sec"><h2>Where it is</h2><div class="pmap" id="map" data-cbo-map%s data-lat="%s" data-lng="%s" data-cd="%s" data-label="%s" data-logo="%s"></div>'
+                  '<div class="mhint">%s%s</div></div>') % ((' data-parks="%s"' % ','.join(x['id'] for x in parks)) if parks else '', o['lat'], o['lng'], cd or '', E(name), logo,
+                                                        E(addr + (', ' + cityline if cityline else '')), '. The park is shaded green.' if parks else '')
+    if parks and not o.get('lat'):
+        mapsec = ('<div class="sec"><h2>Where the park is</h2><div class="pmap" id="map" data-cbo-map data-parks="%s" data-nopin="1" data-lat="%s" data-lng="%s" data-cd="" data-label="%s" data-logo=""></div>'
+                  '<div class="mhint">The park is shaded green.</div></div>') % (','.join(x['id'] for x in parks), parks[0]['lat'], parks[0]['lng'], E(parks[0]['name']))
     intro = ('<p><b>%s</b> is a community-based organization%s: %s.</p>' %
              (E(name), (' in ' + E(boro)) if boro else '', E(o['cat'].lower().replace('&', 'and'))))
     if mission: intro += '<p class="mission"><span class="ml">In its own words, to the IRS</span>%s</p>' % E(mission)
@@ -142,14 +154,14 @@ def page(o):
 <div class="phead"><span class="pmark"><img src="{logo}" alt=""></span><span>
 <div class="pcrumb"><a href="/" style="color:inherit">bkcb6.app</a> &middot; <a href="/cbo/" style="color:inherit">Community-based organizations</a></div>
 <h1>{E(name)}</h1><div class="pseat">{E(o['cat'])}{(' &middot; ' + E(boro)) if boro else ''}</div></span></div>
-<div class="sec"><h2>In brief</h2><div class="bio">{intro}</div></div>
+<div class="sec"><h2>In brief</h2><div class="bio">{intro}</div></div>{parksec}
 {mapsec}
 <div class="sec"><h2>Details</h2><ul class="kv">{kvh}</ul></div>
 <div class="sec"><h2>Go on</h2><div class="btns">{btns}</div></div>
 <div class="pfoot">Funding from the <a href="https://rnd.council.nyc.gov/expense_funding/" target="_blank" rel="noopener">New York City Council&rsquo;s expense funding data</a>, fiscal years 2013 to 2027. Category, website and mission from the organization&rsquo;s most recent IRS filing where one exists.{' Description from the organization&rsquo;s own site.' if about else ''} Address placed by NYC Planning&rsquo;s geosearch.<br>
 <a href="/cbo/">Every community-based organization</a> &middot; <a href="/orgs/">The CB6 Directory</a></div>
 </div>
-<script src="/assets/cbo-map.js?v=20261114"></script>
+<script src="/assets/cbo-map.js?v=20261230"></script>
 </body></html>
 '''
 
@@ -230,7 +242,7 @@ for o in orgs:
                  + (['In its own words, to the IRS: ' + mission] if mission else [])
                  + (['From its own site: ' + o['about'].strip()] if (o.get('about') or '').strip() else []),
         'does': [], 'kv': kv,
-        'links': [['Full profile', 'https://bkcb6.app/cbo/%s/' % o['slug']]] + ([['Their website', web]] if web else []),
+        'links': [['Full profile', 'https://bkcb6.app/cbo/%s/' % o['slug']]] + [['The park: ' + x['name'], 'https://bkcb6.app' + x['url']] for x in (o.get('parks') or [])] + ([['Their website', web]] if web else []),
         'logo': logo, 'cal': '', 'n': 0, 'kind': 'org', 'official': '', 'group': 'Community groups', 'topic': TOPIC.get(o['cat'], 'Civic and neighborhood groups'), 'sort': 0,
         'where': boro or ('Outside NYC' if o['tab'] == 'Outside NYC' else ''), 'scope': ' '.join(x for x, ok in (('cb6', o.get('cd') == '306'), ('bk', boro == 'Brooklyn')) if ok)})
     added += 1

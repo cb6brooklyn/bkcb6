@@ -1,4 +1,4 @@
-/* cbo-map.js: the map on a Council-funded organization's profile: its address, with its community district outlined.
+/* cbo-map.js: the map on a Council-funded organization's profile: its address, with its community district outlined, and for a park group the park it cares for.
    <div data-cbo-map data-lat data-lng data-cd="306" data-label="..." data-logo="/cbo/logos/x.png"></div> */
 (function () {
   function init(el) {
@@ -8,7 +8,20 @@
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_2hyw_1_9cda1572a3817275ed412c0e', {
       maxZoom: 19, maxNativeZoom: 18, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }).addTo(map);
     var icon = L.icon({ iconUrl: el.getAttribute('data-logo'), iconSize: [40, 40], iconAnchor: [20, 20], className: 'cbo-pin' });
-    L.marker([lat, lng], { icon: icon, title: el.getAttribute('data-label') }).addTo(map);
+    if (!el.getAttribute('data-nopin')) L.marker([lat, lng], { icon: icon, title: el.getAttribute('data-label') }).addTo(map);
+    // a park group's park: data-parks="M010" (or several, comma separated) draws each park's outline and opens on the whole park
+    var parks = (el.getAttribute('data-parks') || '').split(',').filter(function (x) { return x; });
+    if (parks.length) {
+      var box = [lat, lng, lat, lng], left = parks.length, drawn = 0;
+      var walk = function (c) { if (typeof c[0] === 'number') { box[0] = Math.min(box[0], c[1]); box[1] = Math.min(box[1], c[0]); box[2] = Math.max(box[2], c[1]); box[3] = Math.max(box[3], c[0]); } else c.forEach(walk); };
+      var fit = function () { if (drawn) map.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: [16, 16] }); };
+      parks.forEach(function (id) {
+        fetch('/data/park-shapes/' + id + '.geojson').then(function (r) { return r.json(); }).then(function (g) {
+          L.geoJSON(g, { style: { color: '#14532d', weight: 3, opacity: 1, fillColor: '#16a34a', fillOpacity: 0.5 } }).addTo(map);
+          (g.features || []).forEach(function (f) { if (f.geometry) walk(f.geometry.coordinates); }); drawn++;
+        }).catch(function () {}).then(function () { if (--left === 0) { fit(); setTimeout(fit, 700); } });
+      });
+    }
     if (cd) fetch('/data/districts/cb-' + cd + '.geojson').then(function (r) { return r.json(); }).then(function (g) {
       L.geoJSON(g, { style: { color: '#f47920', weight: 3, fill: false } }).addTo(map);
     }).catch(function () {});
