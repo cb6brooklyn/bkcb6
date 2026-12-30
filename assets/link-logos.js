@@ -1,7 +1,8 @@
 /* link-logos.js: the logo of whatever a link opens, beside the link, on every page (loaded by site-bar.js).
    Pages: assets/link-logos/<first path part>.json (the Directory tile of that place, org, official or district, or the
    picture the site already shows for that page). Outside websites: assets/link-logos/_web.json (each listing's own site),
-   else the website's own icon. Links that already show a picture are left alone. Written by tools/build_link_logos.py. */
+   else the website's own icon. A page with no logo carries CB6's only when it is one of CB6's own pages
+   (assets/link-logos/_cb6.json); otherwise it gets none. Links that already show a picture are left alone. Written by tools/build_link_logos.py. */
 (function () {
   'use strict';
   var SKIP = '#cb6bar,#cb6sv,#bk-credit,#cb6appnav,.leaflet-container,.mk-map-view,[data-nologo],svg';
@@ -28,6 +29,13 @@
     while (s.length > 1) { s.pop(); var q = '/' + s.join('/'); v = (M[shard(q)] || {})[q]; if (v) return v; }
     return null;
   }
+  // CB6's own pages (assets/link-logos/_cb6.json): the only pages that carry CB6's logo when they have no logo of
+  // their own. Any other page with no logo gets none: CB6's logo never stands in for a park, a school, a business,
+  // an official or another district.
+  function cb6(M, p) {
+    var C = M._cb6 || {}, s = p.split('/').filter(Boolean);
+    return !!((C.pages || {})[p] || (s.length > 1 && (C.sections || {})[s[0]]));
+  }
   function css() {
     if (document.getElementById('ll-css')) return;
     var s = document.createElement('style'); s.id = 'll-css';
@@ -48,7 +56,7 @@
       var h = a.getAttribute('href'); if (!h || /^(#|mailto:|tel:|javascript:|sms:)/i.test(h)) continue;
       var u; try { u = new URL(h, location.href); } catch (e) { continue; }
       a.dataset.ll = '1';
-      if (u.origin === location.origin) { var p = norm(u.pathname); if (p === norm(location.pathname)) continue; todo.push([a, 'in', p]); need[shard(p)] = 1; need._root = 1; }
+      if (u.origin === location.origin) { var p = norm(u.pathname); if (p === norm(location.pathname)) continue; todo.push([a, 'in', p]); need[shard(p)] = 1; need._root = 1; need._cb6 = 1; }
       else if (/^https?:$/.test(u.protocol)) { todo.push([a, 'out', u]); need._web = 1; }
     }
     if (!todo.length) return;
@@ -59,7 +67,7 @@
       todo.forEach(function (t) {
         if (t[1] === 'in') {
           var v = find(M, t[2]);
-          put(t[0], v ? src(v) : '/app/data/Logos/cb306.png');
+          put(t[0], v ? src(v) : cb6(M, t[2]) ? '/app/data/Logos/cb306.png' : null);
         } else {
           var w = (M._web || {})[webkey(t[2])] || (M._web || {})[t[2].hostname.toLowerCase().replace(/^www\./, '')];
           put(t[0], w ? src(w) : 'https://icons.duckduckgo.com/ip3/' + t[2].hostname + '.ico');

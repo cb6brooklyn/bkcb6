@@ -3,7 +3,7 @@
 it opens (the Directory tile of that place, org, official or district), and assets/link-logos/_web.json maps outside
 websites (each listing's own website) to the same logo. assets/site-bar.js reads them and puts the logo beside the link.
 Run after the Directory rebuild (profiles/dir.json)."""
-import json, os, re, glob
+import json, os, re, glob, html
 from urllib.parse import urlparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
 ICONS = 'app/data/civic/icons'
@@ -25,6 +25,28 @@ def webkey(u):
     if host in ('nyc.gov', 'ny.gov', 'council.nyc.gov', 'nysenate.gov', 'assembly.state.ny.us', 'nyassembly.gov', 'house.gov', 'senate.gov', 'linktr.ee', 'facebook.com', 'instagram.com', 'sites.google.com'):
         return host + '/' + '/'.join(seg[:2 if seg[:1] == ['site'] else 1])
     return host
+# CB6's own pages: the only pages that carry CB6's logo when they have no logo of their own (link-logos.js reads
+# assets/link-logos/_cb6.json). Any other page with no logo gets none, so CB6's logo never stands in for a park, a
+# school, a business, an official or another district. A page is CB6's own when its address or its own title names CB6:
+# not another borough's CB6, and not the site labels "CB6 & Beyond", "CB6 Calendar" or a closing "BKCB6".
+CB6_SECTIONS = ['applications', 'districtneeds', 'landusecb6', 'lpc', 'minutes', 'news', 'newsletter', 'streetsplancb6', 'treepruning']
+OTHER6 = re.compile(r'\b(Bronx|Manhattan|Queens|Staten Island|BX|MN|QN|SI)\s*CB\s*6\b', re.I)
+def title_cb6(t):
+    t = html.unescape(t or '').replace('CB6 & Beyond', '').strip()
+    t = re.sub(r'[\u2014\u2013|\u00b7-]\s*(CB6 Calendar|BKCB6)\s*$', '', t)
+    return not OTHER6.search(t) and bool(re.search(r'\bCB6\b|\bBKCB6\b|Community Board 6\b', t))
+def name_cb6(k):
+    n = k.strip('/').split('/')[0].lower()
+    return 'cb6' in n and not re.search(r'(^|[-_])(bx|mn|qn|si)[-_]?cb6', n)
+def title_of(fn):
+    m = re.search(r'<title>(.*?)</title>', open(fn, encoding='utf-8', errors='ignore').read(8000), re.S)
+    return m.group(1) if m else ''
+def cb6_own():
+    pages = {}
+    for fn in glob.glob('*.html') + glob.glob('*/index.html'):
+        k = norm('/' + fn)
+        if k != '/' and (name_cb6(k) or title_cb6(title_of(fn))): pages[k] = 1
+    return {'sections': {x: 1 for x in CB6_SECTIONS if os.path.isdir(x)}, 'pages': dict(sorted(pages.items()))}
 def main():
     D = json.load(open('profiles/dir.json'))
     out = {}; byname = {}
@@ -47,6 +69,13 @@ def main():
     for k, c in pics.items():
         m = out.setdefault(shard(k), {})
         if k not in m and c: m[k] = max(c, key=c.get)
+    # a park's own page carries the park's own logo where it has one; every other park page carries NYC Parks' (below)
+    for k, f in (('/park/prospect-park', 'dir-1066f8b6d9b4.png'), ('/park/brooklyn-bridge-park', 'dir-604b6f210fe0.png'), ('/park/central-park', 'dir-2d01ec5d35b4.png')):
+        if os.path.isfile(os.path.join(ICONS, f)): out.setdefault(shard(k), {}).setdefault(k, f)
+    # every other park page carries the NYC Parks logo, not the site's
+    nycparks = out.get('_root', {}).get('/nyc-parks-brooklyn')
+    if nycparks:
+        for k in ('/park', '/park-place'): out['_root'].setdefault(k, nycparks)
     for k, v in (('/', '/app/data/Logos/cb306.png'),):
         out.setdefault(shard(k), {})[k] = v
     web = {}
@@ -62,5 +91,7 @@ def main():
     for f in glob.glob('assets/link-logos/*.json'): os.remove(f)
     for s, m in out.items(): json.dump(m, open('assets/link-logos/%s.json' % s, 'w'), separators=(',', ':'))
     json.dump(web, open('assets/link-logos/_web.json', 'w'), separators=(',', ':'))
+    own = cb6_own(); json.dump(own, open('assets/link-logos/_cb6.json', 'w'), separators=(',', ':'))
+    print("CB6's own pages:", len(own['pages']), 'and', len(own['sections']), 'sections')
     print('pages with a logo:', sum(len(m) for m in out.values()), 'in', len(out), 'files | websites:', len(web))
 if __name__ == '__main__': main()
