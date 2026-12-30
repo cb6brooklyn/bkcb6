@@ -118,6 +118,8 @@ def page(o):
     intro = ('<p><b>%s</b> is a community-based organization%s: %s.</p>' %
              (E(name), (' in ' + E(boro)) if boro else '', E(o['cat'].lower().replace('&', 'and'))))
     if mission: intro += '<p class="mission"><span class="ml">In its own words, to the IRS</span>%s</p>' % E(mission)
+    about = (o.get('about') or '').strip()
+    if about: intro += '<p class="mission"><span class="ml">From its own site</span>%s</p>' % E(about)
     btns = ''
     if web: btns += '<a class="btn hot" href="%s" target="_blank" rel="noopener">Their website &#8599;</a>' % E(web)
     btns += '<a class="btn" href="/cbo/">Every community-based organization &rarr;</a>'
@@ -144,7 +146,7 @@ def page(o):
 {mapsec}
 <div class="sec"><h2>Details</h2><ul class="kv">{kvh}</ul></div>
 <div class="sec"><h2>Go on</h2><div class="btns">{btns}</div></div>
-<div class="pfoot">Funding from the <a href="https://rnd.council.nyc.gov/expense_funding/" target="_blank" rel="noopener">New York City Council&rsquo;s expense funding data</a>, fiscal years 2013 to 2027. Category, website and mission from the organization&rsquo;s most recent IRS filing where one exists. Address placed by NYC Planning&rsquo;s geosearch.<br>
+<div class="pfoot">Funding from the <a href="https://rnd.council.nyc.gov/expense_funding/" target="_blank" rel="noopener">New York City Council&rsquo;s expense funding data</a>, fiscal years 2013 to 2027. Category, website and mission from the organization&rsquo;s most recent IRS filing where one exists.{' Description from the organization&rsquo;s own site.' if about else ''} Address placed by NYC Planning&rsquo;s geosearch.<br>
 <a href="/cbo/">Every community-based organization</a> &middot; <a href="/orgs/">The CB6 Directory</a></div>
 </div>
 <script src="/assets/cbo-map.js?v=20261114"></script>
@@ -225,7 +227,8 @@ for o in orgs:
         'lat': o.get('lat'), 'lng': o.get('lng'), 'addr': ', '.join(x for x in (o.get('a1'), o.get('a2')) if x and x != '0'), 'zip': o.get('zip') or '',
         'addr_note': '', 'cityline': city, 'phone': '', 'email': '', 'web': re.sub(r'^https?://(www\.)?', '', web).rstrip('/'), 'weburl': web, 'since': '',
         'intro': ['%s is a community-based organization%s: %s.' % (o['display'], (' in ' + boro) if boro else '', o['cat'].lower().replace('&', 'and'))]
-                 + (['In its own words, to the IRS: ' + mission] if mission else []),
+                 + (['In its own words, to the IRS: ' + mission] if mission else [])
+                 + (['From its own site: ' + o['about'].strip()] if (o.get('about') or '').strip() else []),
         'does': [], 'kv': kv,
         'links': [['Full profile', 'https://bkcb6.app/cbo/%s/' % o['slug']]] + ([['Their website', web]] if web else []),
         'logo': logo, 'cal': '', 'n': 0, 'kind': 'org', 'official': '', 'group': 'Community groups', 'topic': TOPIC.get(o['cat'], 'Civic and neighborhood groups'), 'sort': 0,
