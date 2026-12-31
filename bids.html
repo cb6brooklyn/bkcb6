@@ -60,7 +60,13 @@
 .mapsec>summary:after{content:'Show map';font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;color:var(--orange);border:1.5px solid var(--orange);border-radius:15px;padding:4px 10px;white-space:nowrap}
 .mapsec[open]>summary:after{content:'Hide map'}
 #map{height:56vh;min-height:330px;background:#eef0f4}
-.mapnote{padding:8px 14px;background:var(--navy2);color:rgba(255,255,255,.8);font-family:'DM Mono',monospace;font-size:.62rem;line-height:1.55}
+.mapnote{padding:10px 14px;background:var(--navy2);color:rgba(255,255,255,.9);font-family:'DM Sans',sans-serif;font-size:.8rem;line-height:1.5}
+.bidmk{background:#fff;border:2px solid var(--orange);border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.35);overflow:hidden;cursor:pointer}
+.bidmk img{width:100%;height:100%;object-fit:contain;display:block}
+.bidnm{display:flex;align-items:center;justify-content:center;background:none;border:0;pointer-events:none}
+.bidnm span{pointer-events:auto;cursor:pointer;background:#fff;border:2px solid var(--orange);border-radius:8px;padding:1px 7px;font-family:'DM Sans',sans-serif;font-size:.66rem;font-weight:800;color:var(--navy);white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.leaflet-popup-content .ppl{float:left;width:46px;height:46px;object-fit:contain;margin:0 9px 4px 0;border:1px solid var(--border);border-radius:7px;background:#fff}
+.leaflet-popup-content a.ppb{display:block;clear:both;margin:9px 0 5px;background:var(--orange);color:#fff;text-align:center;text-decoration:none;border-radius:8px;padding:7px 10px;font-size:.8rem}
 .bidlab{background:rgba(255,255,255,.95);border:1.5px solid var(--orange);border-radius:5px;padding:1px 6px;font-family:'DM Sans',sans-serif;font-size:.63rem;font-weight:800;color:var(--navy);white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .leaflet-tooltip.bidlab:before{display:none}
 .expl{background:#fff;border-top:1px solid var(--border)}
@@ -123,7 +129,7 @@ body.embed .top,body.embed .foot{display:none}
   <details class="mapsec" id="mapsec" open>
     <summary>All 76 BIDs on a map</summary>
     <div id="map"></div>
-    <div class="mapnote">The map follows the search and filters below. Below zoom 13 each district is marked with a dot, since a BID is only a few pixels across at that scale.</div>
+    <div class="mapnote">Tap a BID to see it and open its profile. Zoom in to see more of them and each one's boundary. The map follows the search and filters below.</div>
   </details>
 
   <div class="search">
@@ -331,21 +337,13 @@ body.embed .top,body.embed .foot{display:none}
     return d;
   }
 
-  // A link like /bids.html#park-slope-5th-avenue opens on that BID.
-  function focusFromHash(){
-    var slug=(location.hash||'').replace('#','').trim();
-    if(!slug) return;
-    var box=document.getElementById('q');
-    var hit=null;
-    for(var i=0;i<all.length;i++){ if(all[i].slug===slug){ hit=all[i]; break; } }
-    if(!hit||!box) return;
-    box.value=hit.name;
-    render();
-    try{
-      var sec=document.getElementById('mapsec');
-      if(sec&&!sec.open) sec.open=true;
-      setTimeout(function(){ fit([hit]); },250);
-    }catch(e){}
+  // A link like /bids.html#park-slope-5th-avenue opens the map on that BID.
+  // The address bar is tidied as the page loads, so the BID named in the link is read first and kept.
+  var startHash=(location.hash||'').replace('#','').trim();
+  function focusFromHash(first){
+    var slug=first===true ? startHash : (location.hash||'').replace('#','').trim();
+    if(!slug || !ready || !poly[slug]) return;
+    show(slug);
   }
 
   var BID_PAGES={'125th-street':1,'161st-street':1,'180th-street':1,'34th-street-partnership':1,'47th-street-diamond-district-partnership':1,'82nd-street-partnership':1,'86th-street-bay-ridge':1,'alliance-for-downtown-new-york':1,'atlantic-avenue':1,'bay-ridge-5th-avenue':1,'bayside-village':1,'bed-stuy-gateway':1,'belmont':1,'brighton-beach':1,'bryant-park-corporation':1,'castle-hill':1,'chinatown':1,'church-flatbush-community-alliance':1,'columbus-amsterdam':1,'columbus-avenue':1,'court-livingston-schermerhorn':1,'cypress-hills-fulton':1,'downtown-flushing-transit-hub':1,'downtown-jamaica':1,'dumbo':1,'east-brooklyn':1,'east-midtown-partnership':1,'fifth-avenue-association':1,'flatbush-nostrand-junction':1,'flatiron-23rd-street-partnership':1,'fordham-road':1,'forest-avenue':1,'fulton-area-business-fab-alliance':1,'fulton-mall-improvement-association':1,'garment-district-alliance':1,'gatewayjfk':1,'graham-avenue':1,'grand-central-partnership':1,'grand-street':1,'hudson-square':1,'hudson-yards-hells-kitchen-alliance':1,'jerome-gun-hill':1,'kings-highway':1,'kingsbridge':1,'lincoln-square':1,'long-island-city-partnership':1,'lower-east-side':1,'madison-avenue':1,'meatpacking-district':1,'metrotech':1,'montague-street':1,'morris-park-bid':1,'myrtle-avenue':1,'myrtle-avenue-brooklyn-partnership':1,'new-dorp-lane':1,'noho-ny':1,'north-flatbush':1,'park-slope-5th-avenue':1,'pitkin-avenue':1,'soho-broadway':1,'south-shore':1,'southern-boulevard':1,'steinway-street':1,'sunnyside-shines':1,'sunset-park':1,'third-avenue':1,'throggs-neck-bid':1,'times-square-alliance':1,'union-square-partnership':1,'village-alliance':1,'washington-heights':1,'west-shore':1,'west-village':1,'westchester-square':1,'white-plains-road':1,'woodhaven':1};
@@ -389,11 +387,12 @@ body.embed .top,body.embed .foot{display:none}
   function popup(b){
     var cds = b.cds.map(function(c){ return '<a href="' + cbHref(c) + '">' + esc(cbLabel(c)) + '</a>'; }).join(', ');
     var ccs = b.councils.map(function(n){ return '<a href="/council-district-' + n + '">D' + n + '</a>'; }).join(', ');
-    return '<b>' + esc(b.name) + '</b>' +
+    return (BID_LOGOS[b.slug] ? '<img class="ppl" src="' + BID_LOGOS[b.slug] + '" alt="">' : '') + '<b>' + esc(b.name) + '</b>' +
       '<span class="pp">' + esc(b.borough) + (b.year ? ' \u00b7 established ' + b.year : '') + '</span>' +
       '<span class="pp">Community board: ' + cds + '</span>' +
       '<span class="pp">Council: ' + ccs + '</span>' +
-      (b.url ? '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">Visit the BID &#8599;</a>' : '');
+      (BID_PAGES[b.slug] ? '<a class="ppb" href="/bid-' + b.slug + '">Open its profile</a>' : '') +
+      (b.url ? '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">Its website &#8599;</a>' : '');
   }
 
   function paint(shown){
@@ -404,10 +403,9 @@ body.embed .top,body.embed .foot{display:none}
       var on = !!keep[s];
       if(on && !polyGroup.hasLayer(poly[s])) polyGroup.addLayer(poly[s]);
       if(!on && polyGroup.hasLayer(poly[s])) polyGroup.removeLayer(poly[s]);
-      if(on && !dotGroup.hasLayer(dot[s])) dotGroup.addLayer(dot[s]);
-      if(!on && dotGroup.hasLayer(dot[s])) dotGroup.removeLayer(dot[s]);
     });
-    zoomDots();
+    keepNow = keep; shownNow = shown;
+    declutter();
     if(shown.length && mapsec.open) fit(shown);
   }
 
@@ -423,13 +421,35 @@ body.embed .top,body.embed .foot{display:none}
     } catch(e){}
   }
 
-  /* Below zoom 13 a BID is a few pixels across, so a marker is what makes it
+  /* From far out a BID is too small to see, so a marker is what makes it
      findable. Above it, the boundary itself carries the information. */
-  function zoomDots(){
+  var mk = {}, mkGroup = null, keepNow = {}, shownNow = [];
+  var CB6_BIDS = {'atlantic-avenue':1, 'north-flatbush':1, 'park-slope-5th-avenue':1};
+  function bidIcon(b){
+    var lg = BID_LOGOS[b.slug];
+    return lg
+      ? L.divIcon({className:'bidmk', html:'<img src="' + lg + '" alt="' + esc(b.name) + '">', iconSize:[38, 38], iconAnchor:[19, 19]})
+      : L.divIcon({className:'bidnm', html:'<span>' + esc(b.name) + '</span>', iconSize:[170, 24], iconAnchor:[85, 12]});
+  }
+  function rank(b){ return CB6_BIDS[b.slug] ? 0 : (BID_LOGOS[b.slug] ? 1 : 2); }
+  function declutter(){
     if(!ready) return;
-    var far = map.getZoom() < 13;
-    if(far && !map.hasLayer(dotGroup)) dotGroup.addTo(map);
-    if(!far && map.hasLayer(dotGroup)) map.removeLayer(dotGroup);
+    var placed = [], use = {};
+    shownNow.slice().sort(function(a, b){ return rank(a) - rank(b) || a.name.localeCompare(b.name); }).forEach(function(b){
+      var p;
+      try { p = map.latLngToContainerPoint([b.lat, b.lon]); } catch(e){ return; }
+      if(!p) return;
+      var w = BID_LOGOS[b.slug] ? 42 : Math.min(170, 18 + b.name.length * 6.6), h = BID_LOGOS[b.slug] ? 42 : 26;
+      var hit = placed.some(function(q){ return Math.abs(q.x - p.x) < (q.w + w) / 2 + 2 && Math.abs(q.y - p.y) < (q.h + h) / 2 + 2; });
+      if(!hit){ placed.push({x:p.x, y:p.y, w:w, h:h}); use[b.slug] = true; }
+    });
+    Object.keys(mk).forEach(function(s){
+      var big = !!keepNow[s] && !!use[s], small = !!keepNow[s] && !use[s];
+      if(big && !mkGroup.hasLayer(mk[s])) mkGroup.addLayer(mk[s]);
+      if(!big && mkGroup.hasLayer(mk[s])) mkGroup.removeLayer(mk[s]);
+      if(small && !dotGroup.hasLayer(dot[s])) dotGroup.addLayer(dot[s]);
+      if(!small && dotGroup.hasLayer(dot[s])) dotGroup.removeLayer(dot[s]);
+    });
   }
 
   function show(slug){
@@ -443,6 +463,9 @@ body.embed .top,body.embed .foot{display:none}
       } catch(e){}
       var c = map.getContainer();
       if(c && c.scrollIntoView) c.scrollIntoView({behavior:'smooth', block:'center'});
+      setTimeout(function(){
+        try { if(mk[slug] && mkGroup.hasLayer(mk[slug])) mk[slug].openPopup(); } catch(e){}
+      }, 900);
     }, 90);
   }
 
@@ -455,8 +478,10 @@ body.embed .top,body.embed .foot{display:none}
       maxZoom:19, opacity:0.9
     }).addTo(map);
     polyGroup = L.layerGroup().addTo(map);
-    dotGroup = L.layerGroup();
-    map.on('zoomend', zoomDots);
+    dotGroup = L.layerGroup().addTo(map);
+    mkGroup = L.layerGroup().addTo(map);
+    map.on('zoomend', declutter);
+    map.on('moveend', declutter);
   }
 
   initMap();
@@ -474,6 +499,7 @@ body.embed .top,body.embed .foot{display:none}
       dot[b.slug] = L.circleMarker([b.lat, b.lon], {
         radius:5, color:'#fff', weight:2, fillColor:ACCENT, fillOpacity:1
       }).bindTooltip(b.name, {sticky:true, className:'bidlab'}).bindPopup(popup(b));
+      mk[b.slug] = L.marker([b.lat, b.lon], {icon: bidIcon(b), zIndexOffset: CB6_BIDS[b.slug] ? 600 : 0}).bindPopup(popup(b));
     });
     all.sort(function(a, b){
       if(a.borough !== b.borough) return BORO_ORDER.indexOf(a.borough) - BORO_ORDER.indexOf(b.borough);
@@ -481,6 +507,7 @@ body.embed .top,body.embed .foot{display:none}
     });
     ready = true;
     apply();
+    setTimeout(function(){ focusFromHash(true); }, 350);
   }).catch(function(){
     countEl.textContent = 'The BID directory did not load.';
     listEl.innerHTML = '<div class="none"><div class="n1">Nothing loaded.</div>' +
@@ -510,9 +537,8 @@ body.embed .top,body.embed .foot{display:none}
     if(!mapsec.open || !ready) return;
     setTimeout(function(){ map.invalidateSize(); fit(all.filter(matches)); }, 90);
   });
+  window.addEventListener('hashchange', function(){ focusFromHash(); });
 })();
-  window.addEventListener('hashchange', focusFromHash);
-  setTimeout(focusFromHash, 400);
 </script>
 </body>
 </html>
