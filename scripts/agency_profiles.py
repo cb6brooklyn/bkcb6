@@ -116,6 +116,9 @@ for f in sorted(glob.glob(P('agencies/*/index.html')) + glob.glob(P('agencies/ny
     o = {'slug': slug, 'outdir': rel, 'unsigned': True, 'name': h['name'], 'title': h['name'], 'seat': h['seat'], 'desc': html.escape(h['desc']),
          'intro': intro, 'does': does, 'does_title': 'What it does', 'kv': [], 'links': links, 'addr': '', 'zip': '', 'cityline': '', 'addr_note': '',
          'phone': '', 'tel': '', 'email': '', 'web': '', 'weburl': '', 'since': ''}
+    if nys:   # the agency's own site under Contact (scripts/nys_agency_contact.py puts the same on the pages)
+        off = next((u for l, u, hot in links if l == 'Official site'), '')
+        if off: o['weburl'] = off; o['web'] = html.escape(re.sub(r'^https?://(www\.)?', '', off).rstrip('/'))
     loc = None if nys else LOC.get(slug)
     if loc and loc.get('lat'):
         o['lat'], o['lng'] = '%.6f' % loc['lat'], '%.6f' % loc['lng']
