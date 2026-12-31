@@ -120,5 +120,8 @@ for b in BIDS:
     n += 1
 # the list of all 76: every one now has a profile
 s = open('bids.html', encoding='utf-8').read(); m = re.search(r'var BID_PAGES=\{[^}]*\};', s)
-s = s.replace(m.group(0), 'var BID_PAGES={%s};' % ','.join("'%s':1" % b['slug'] for b in sorted(BIDS, key=lambda b: b['slug']))); open('bids.html', 'w', encoding='utf-8').write(s)
+s = s.replace(m.group(0), 'var BID_PAGES={%s};' % ','.join("'%s':1" % b['slug'] for b in sorted(BIDS, key=lambda b: b['slug']))); lg = 'var BID_LOGOS={%s};' % ','.join("'%s':'%s'" % (b['slug'], b['logo']) for b in sorted(BIDS, key=lambda b: b['slug']) if b.get('logo'))
+m2 = re.search(r'var BID_LOGOS=\{[^}]*\};', s)
+s = s.replace(m2.group(0), lg) if m2 else s
+open('bids.html', 'w', encoding='utf-8').write(s)
 print('BID profile pages written', n, '| with a logo', sum(1 for b in BIDS if b['slug'] not in HAVE and b.get('logo')), '| BIDs listed with a profile in bids.html', len(BIDS))
