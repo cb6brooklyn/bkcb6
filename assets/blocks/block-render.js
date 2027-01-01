@@ -40,12 +40,13 @@ function render(D){
   // DOT projects on this street: a button per project, shown on every block of that street
   var PROJECTS={'Bergen Street':[{name:'Dean & Bergen Bike Boulevard Project',url:'https://nycdotprojects.info/project/dean-bergen-bike-boulevard-project',img:'/assets/blocks/projects/dean-bergen-bike-boulevard.jpg',cap:'NYC DOT is planning bike boulevards on Dean and Bergen Streets. Tap to open DOT\u2019s community engagement portal for the project.'}]};
   if(PROJECTS[D.st]){h+='<section class="card"><h2>DOT project on this street</h2>';PROJECTS[D.st].forEach(function(p){h+='<a class="projbtn" href="'+p.url+'" target="_blank" rel="noopener"><img src="'+p.img+'" alt="'+esc(p.name)+'"></a><p class="muted">'+esc(p.cap)+'</p>';});h+='</section>';}
+  if(window.CB6CARD){h+=window.CB6CARD.body(D);}else{
   // ASP
   h+='<section class="card"><h2>Alternate side parking</h2>';
   if(!D.asp.length)h+='<p class="muted">No alternate side parking rule in the DOT sign data for this block.</p>';
   else{h+='<div class="signs">';
     var ORD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];function compact(txt){var ds=(txt||'').split(/[,\/]/).map(function(x){return x.trim();}).filter(function(x){return ORD.indexOf(x)>=0;});ds=ORD.filter(function(x){return ds.indexOf(x)>=0;});if(!ds.length)return '';if(ds.length===1)return DN[(ORD.indexOf(ds[0])+1)%7].toUpperCase();if(ds.length===2)return ds.map(function(x){return x.toUpperCase();}).join(' ');var ix=ds.map(function(x){return ORD.indexOf(x);});var run=ix.every(function(v,i){return i===0||v===ix[i-1]+1;});if(run)return ds[0].toUpperCase()+' - '+ds[ds.length-1].toUpperCase();if(ds.length===6)return 'EXCEPT '+ORD.filter(function(x){return ds.indexOf(x)<0;})[0].toUpperCase();return ds.map(function(x){return x.toUpperCase();}).join(' ');}
-  D.asp.forEach(function(a){var m=(a.sched||'').match(/^(.*?),\s*(.*)$/);var day=compact(a.days)||(m?m[1]:a.sched).toUpperCase(),tm=(m?m[2]:'').replace(' to ',' - ');
+  D.asp.forEach(function(a){var m=(a.sched||'').match(/^(.*?),\s*(\d.*)$/);var day=compact(a.days)||(m?m[1]:a.sched).toUpperCase(),tm=(m?m[2]:'').replace(' to ',' - ');
       h+='<div class="signwrap"><div class="sign"><img src="/assets/blocks/asp-symbol.png" alt=""><div class="st"><div class="tm">'+esc(tm)+'</div><div class="dy">'+esc(day)+'</div><div class="ar">&larr;</div><div class="dept">DEPT OF TRANSPORTATION</div></div><div class="sidetag">'+esc(a.side.toUpperCase())+'</div></div><div class="scap"><b>'+esc(a.side)+'</b> &middot; next '+esc(nextDay(a.days)||'see signs')+'</div></div>';});
     if(D.asp.length===1){var pairs={'North side':'South side','South side':'North side','East side':'West side','West side':'East side'};var o=pairs[D.asp[0].side]||'Other side';
       h+='<div class="signwrap"><div class="sign nosign"><div class="st"><div class="tm">'+esc(o.toUpperCase())+'</div><div class="dy">No rule on file</div><div class="dept">CHECK THE POSTED SIGNS</div></div></div><div class="scap"><b>'+esc(o)+'</b> &middot; no alternate side rule in the DOT sign data for this side</div></div>';}
@@ -93,13 +94,17 @@ function render(D){
   if(!D.zones.length&&!D.hist.length)h+='<span class="chip muted2">No zoning district on file</span>';
   h+='</div></section>';
   h+='<section class="card"><a class="lb" href="https://portal.311.nyc.gov" target="_blank" rel="noopener"><img src="/site-icons/agencies/311.png" alt=""><span><i>Report it</i><b>Call 311</b><em>Noise, sanitation, street conditions, heat and hot water, and anything else the city handles.</em></span></a></section>';
-  h+='<div class="foot">Built from the DOT street centerline, DOT parking signs, DSNY collection frequencies, NYC Board of Elections poll sites, PLUTO zoning, and the district boundary files on this site. Every fact here is placed by this block\u2019s own coordinates. Rebuilt '+esc(D.built)+'. Questions or a correction: <a href="mailto:Mike@bkcb6.org">Mike Racioppo</a></div>';
+  }
+  h+='<div class="foot">Built from the DOT street centerline, DOT parking signs, DSNY collection frequencies, NYC Board of Elections '+(window.CB6CARD?'results':'poll sites')+', PLUTO zoning, and the district boundary files on this site. Every fact here is placed by this block\u2019s own coordinates. Rebuilt '+esc(D.built)+'. Questions or a correction: <a href="mailto:Mike@bkcb6.org">Mike Racioppo</a></div>';
   h+='<div class="nav"><a href="/block/">&#128203; All block cards</a><a href="/elections.html">&#128499; Where do I vote</a><a href="/sanitation-hub.html">&#128465; Sanitation</a>'+(D.cd===306?'<a href="/blocks/">&#128205; Block Finder</a>':'')+'</div>';
-  root.innerHTML=h;
-  ['/assets/blocks/block-card.js','/assets/blocks/block-pdf.js'].forEach(function(src){var s=document.createElement('script');s.src=src;document.body.appendChild(s);});
+  root.innerHTML=h;if(window.CB6CARD)root.className+=' c6';
+  if(window.CB6CARD)window.CB6CARD.wire(D);
+  ['/assets/blocks/block-card.js','/assets/blocks/block-pdf.js'].forEach(function(src){var s=document.createElement('script');s.src=src;s.async=false;document.body.appendChild(s);});
 }
 // civic/blocks/extras.json is the one file the apps and these cards read for co-named streets and street events
 var EXTRAS=fetch('/app/data/civic/blocks/extras.json').then(function(r){return r.ok?r.json():{};}).catch(function(){return {};});
 function slugify(str){return String(str||'').toLowerCase().replace(/[\u2018\u2019']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80);}
-Promise.all([fetch('/assets/blocks/'+pfx+'/'+cd+'.json').then(function(r){return r.json();}),EXTRAS]).then(function(both){var j=both[0];window.__EXTRAS=both[1]||{};var D=j.blocks[slug];if(!D){root.innerHTML='<div class="empty">No card for this block.</div>';return;}D.near=(D.near||[]).map(function(i){return j.segs[i];});render(D);}).catch(function(){root.innerHTML='<div class="empty">Could not load this block.</div>';});
+// CB6's own blocks use the newer layout in block-cb6.js
+var NEWER=cd!=='306'?Promise.resolve():new Promise(function(res){var s=document.createElement('script');s.src='/assets/blocks/block-cb6.js';s.onload=res;s.onerror=res;document.head.appendChild(s);}).then(function(){return window.CB6CARD&&window.CB6CARD.ready;});
+Promise.all([fetch('/assets/blocks/'+pfx+'/'+cd+'.json').then(function(r){return r.json();}),EXTRAS,NEWER]).then(function(both){var j=both[0];window.__EXTRAS=both[1]||{};var D=j.blocks[slug];if(!D){root.innerHTML='<div class="empty">No card for this block.</div>';return;}D.near=(D.near||[]).map(function(i){return j.segs[i];});render(D);}).catch(function(){root.innerHTML='<div class="empty">Could not load this block.</div>';});
 })();

@@ -16,6 +16,8 @@ OFF = J('app/data/civic/officials.json')
 PROPS = {int(q['n']): q['t'] for q in J('app/data/civic/nov-props.json')['q']}
 CH = {'council': ('cc', 'Council Member', 'Council'), 'assembly': ('ad', 'Assembly Member', 'Assembly'), 'senate': ('sd', 'State Senator', 'NY Senate'), 'congress': ('cg', 'U.S. Representative', 'Congress')}
 
+ED26 = J('data/blocks-ed2026.json')   # written by scripts/blocks_ed2026.py
+
 def official(chamber, n):
     xs = [o for o in OFF if o.get('chamber') == chamber and str(o.get('district')) == str(n)]
     xs.sort(key=lambda o: ('elect' in (o.get('seat') or '').lower(), o['slug']))
@@ -103,7 +105,7 @@ def build(cd):
                     ch = {'cc': 'council', 'ad': 'assembly', 'sd': 'senate', 'cg': 'congress'}[key[:2]]
                     o = official(ch, key[2:])
                     if o: reps[key] = o
-        ek = ['%d%03d' % (int(e['ad']), int(e['ed'])) for e in (b.get('eds') or []) if e.get('ad') and e.get('ed')]
+        ek = ED26.get(str(cd), {}).get(slug) or []   # the 2026 lines, not the block record's older ones
         if ek:
             x['e'] = ek
             for key in ek:
@@ -125,6 +127,31 @@ def build(cd):
         with gzip.GzipFile(fileobj=buf, mode='wb', compresslevel=9, mtime=0) as g: g.write(s)   # no timestamp: the same data is the same file
         open(p, 'wb').write(buf.getvalue())
     return out
+
+# bkcb6.app/block/ pages of these districts (assets/blocks/block-cb6.js): results, nearest park, and the days with no alternate side or no collection.
+WEB = ['306']
+
+def days_off():
+    """Alternate side: the calendar's own suspension entries. Sanitation: the holidays DSNY lists on its holiday schedule page."""
+    import datetime as dt
+    ev = J('app/data/civic/cal/calendar-bk.json')['events']
+    asp = sorted({e['d'] for e in ev if 'asp suspended' in (e.get('l') or '').lower()})
+    def nth(y, m, wd, n):
+        d = dt.date(y, m, 1); d += dt.timedelta((wd - d.weekday()) % 7 + 7 * (n - 1)); return d
+    trash = []
+    for y in (dt.date.today().year, dt.date.today().year + 1):
+        last = dt.date(y, 5, 31); last -= dt.timedelta(last.weekday())
+        trash += [dt.date(y, 1, 1), nth(y, 1, 0, 3), dt.date(y, 2, 12), nth(y, 2, 0, 3), last, dt.date(y, 6, 19), dt.date(y, 7, 4), nth(y, 9, 0, 1),
+                  nth(y, 10, 0, 2), nth(y, 11, 0, 1) + dt.timedelta(1), dt.date(y, 11, 11), nth(y, 11, 3, 4), dt.date(y, 12, 25)]
+    return asp, [str(d) for d in trash]
+
+def web(cd, d):
+    asp, trash = days_off()
+    out = {'about': 'Written by scripts/build_homecard.py for assets/blocks/block-cb6.js.', 'res': d['res'],
+           'eds': {s: x['e'] for s, x in d['blocks'].items() if x.get('e')},
+           'park': {s: x['k'] for s, x in d['blocks'].items() if x.get('k')}, 'noasp': asp, 'notrash': trash}
+    p = os.path.join(ROOT, 'assets/blocks/extra-%s.json' % cd); s = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
+    if not os.path.exists(p) or open(p, encoding='utf-8').read() != s: open(p, 'w', encoding='utf-8').write(s)
 
 # Member logos carried offline for these districts' blocks; other districts' logos load from the site.
 PACK_LOGOS = ['306']
@@ -150,5 +177,7 @@ if __name__ == '__main__':
     if not sys.argv[1:]:
         for cd in PACK_LOGOS:
             if cd not in built: built[cd] = build(cd)
+    for cd in WEB:
+        if cd in built: web(cd, built[cd])
     pack_sources(built)
     print('homecard', len(cds), 'districts', nb, 'blocks')
