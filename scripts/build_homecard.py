@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Home block card's two site pages (app/blockcard.html?part=facts and ?part=vote) read one small file per community district,
-data/homecard/<cd>.json.gz, written here: each block's trash days, alternate side rules, poll site, precinct, nearest subway,
+data/homecard/<cd>.json.gz, written here: each block's trash days, alternate side rules, precinct, nearest subway,
 nearest park, districts and election districts (from app/data/civic/blocks/<cd>.json.gz), the sitting members for those
 districts with their logos (app/data/civic/officials.json, so a seat change shows after the next run), and how each of the
 district's election districts voted on November 3, 2026 (data/results/2026-general.json).
@@ -88,9 +88,6 @@ def build(cd):
         ds = (b.get('dsny') or [None])[0]
         if ds: x['t'] = [ds.get('refuse_d') or ds.get('refuse') or '', ds.get('recycling_d') or ds.get('recycling') or '', ds.get('organics_d') or ds.get('organics') or '']
         if b.get('asp'): x['a'] = [[a.get('side') or '', a.get('sched') or ''] for a in b['asp']]
-        e0 = (b.get('eds') or [None])[0]
-        if e0 and e0.get('site'):
-            s = e0['site']; x['p'] = [s[0]] + [t for t in s[2:] if t]
         pc = (b.get('precinct') or [''])[0]
         if pc:
             x['pc'] = pc; n = re.sub(r'\D', '', pc)
@@ -116,7 +113,7 @@ def build(cd):
     if bp:
         own = 'app/data/civic/officials/%s.png' % bp['slug']
         reps['bp'] = {'n': bp['name'], 't': 'Borough President', 's': 'Boro Pres', 'd': bp['boro'], 'logo': '/' + own if os.path.exists(os.path.join(ROOT, own)) else (bp.get('icon') or ''), 'url': 'https://bkcb6.app/%s/' % bp['slug']}
-    out = {'about': 'Written by scripts/build_homecard.py for app/blockcard.html. blocks: t trash/recycling/compost days, a alternate side [side, hours], p poll site lines, pc precinct, s nearest subway [station, lines, minutes on foot], k nearest park, r district keys into reps, e election district keys into res.eds. res.eds: per contest [label, [[name, party D/R/O or Y/N, votes]...], proposal title].',
+    out = {'about': 'Written by scripts/build_homecard.py for app/blockcard.html. blocks: t trash/recycling/compost days, a alternate side [side, hours], pc precinct, s nearest subway [station, lines, minutes on foot], k nearest park, r district keys into reps, e election district keys into res.eds. res.eds: per contest [label, [[name, party D/R/O or Y/N, votes]...], proposal title].',
            'cd': int(cd), 'reps': reps, 'pcts': pcts, 'blocks': blocks,
            'res': {'updated': R.get('updated'), 'final': bool(R.get('final')), 'eds': eds}}
     p = os.path.join(ROOT, 'data/homecard/%s.json.gz' % cd)
@@ -131,7 +128,7 @@ def build(cd):
 
 # Member logos carried offline for these districts' blocks; other districts' logos load from the site.
 PACK_LOGOS = ['306']
-ICONS = ['app/blockcard.html', 'assets/blocks/asp-symbol.png', 'assets/blocks/vote-nyc.png', 'assets/blocks/dsny-trash.png', 'assets/blocks/dsny-recycle.png',
+ICONS = ['app/blockcard.html', 'assets/blocks/asp-symbol.png', 'assets/blocks/dsny-trash.png', 'assets/blocks/dsny-recycle.png',
          'assets/blocks/dsny-compost.png', 'site-icons/mta.png', 'site-icons/agencies/dsny.png', 'site-icons/agencies/dpr.png', 'site-icons/agencies/nypd.png']
 
 def pack_sources(built):
