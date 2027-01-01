@@ -24,11 +24,15 @@ function ranked(c){return c.slice().sort(function(a,b){return b[2]-a[2];});}
 function signs(D){var a=(D.asp||[]).slice();if(a.length===1)a.push({missing:true,side:PAIR[a[0].side]||'Other side'});return a;}
 function when(a){var m=(a.sched||'').match(/,\s*(\d.*)$/);return (m?m[1]:'').replace(/\s+to\s+/,' - ').replace(/:00/g,'').replace(/ (AM|PM)/g,'$1');}
 function bday(t){var ds=dlist(t);ds=ORD.filter(function(x){return ds.indexOf(x)>=0;});if(ds.length===1)return DN[(ORD.indexOf(ds[0])+1)%7].toUpperCase();var d=days(t).toUpperCase();return d.replace(/ TO /,' - ');}
-function dsny(D){var d=(D.dsny||[])[0];return d?[['Trash',d.refuse_d,'dsny-trash'],['Recycling',d.recycling_d,'dsny-recycle'],['Compost',d.organics_d,'dsny-compost'],['Bulk items',Object.prototype.hasOwnProperty.call(d,'bulk')?dtext(d.bulk):'','dsny-truck']]:[];}
+// A block can have two schedules. Which one a house number has: the run of numbers on its side that holds it, or the closest.
+function at(D,n){var b=0,e=1e9;if(n&&D.pick)D.pick.forEach(function(r){var k=(r[0]===n%2?0:1e6)+(n<r[1]?r[1]-n:n>r[2]?n-r[2]:0);if(k<e){e=k;b=r[3];}});return b;}
+function hnum(D){var n=parseInt(new URLSearchParams(location.search).get('n'),10);return n>0?n:0;}
+function nodays(D){return D.nodsny==='noaddr'?'No addresses on this block, so Sanitation has no pickup days for it.':'Sanitation lists no curbside pickup days for the addresses on this block.';}
+function trash(D,i){return '<div class="g6 four">'+dsny(D,i).map(function(x){return '<div class="d6"><img src="/assets/blocks/'+x[2]+'.png" alt=""><i>'+x[0]+'</i><b>'+esc(days(x[1])||(x[0]==='Compost'?'Not on this route yet':'None scheduled'))+'</b>'+(x[1]?'<em>Next: '+esc(next(x[1],X.notrash))+'</em>':'')+'</div>';}).join('')+'</div>';}
+function dsny(D,i){var d=(D.dsny||[])[i||0];return d?[['Trash',d.refuse_d,'dsny-trash'],['Recycling',d.recycling_d,'dsny-recycle'],['Compost',d.organics_d,'dsny-compost'],['Bulk items',Object.prototype.hasOwnProperty.call(d,'bulk')?dtext(d.bulk):'','dsny-truck']]:[];}
 function dtext(t){return ORD.filter(function(x){return String(t||'').indexOf(DN[(ORD.indexOf(x)+1)%7])>=0;}).join(', ');}
 function park(D){var k=X.park[D.slug];if(!k)return null;var m=/^(.*?),\s*about\s+(\d+)\s+minutes?\s+on\s+foot$/.exec(k);return m?[m[1],m[2]+' min walk']:[k,''];}
 function histo(D){var h=D.hist||[];return h.length?h.map(function(x){return x.replace(' Historic District','');}).join(' and '):'';}
-function parts(D){var s=(D.dsny||[]).slice(1);return s.map(function(d){return 'section '+d.section+': trash '+(days(d.refuse_d)||'n/a')+', recycling '+(days(d.recycling_d)||'n/a');}).join('; ');}
 function edKeys(D){return ((X.eds||{})[D.slug]||[]).filter(function(k){return X.res.eds[k]&&X.res.eds[k].length;});}
 function edName(k){return 'ED '+(+k.slice(2))+', AD '+(+k.slice(0,2));}
 function isP(r){return r[0].indexOf('Proposal')===0;}
@@ -74,8 +78,9 @@ function tile(img,k,v,s,href){var ext=/^http/.test(href||'');return (href?'<a cl
 function body(D){
   var h='<div class="n6">',t=dsny(D);
   h+='<section class="s6"><h2>Trash and recycling</h2>';
-  if(t.length){h+='<div class="g6 four">'+t.map(function(x){return '<div class="d6"><img src="/assets/blocks/'+x[2]+'.png" alt=""><i>'+x[0]+'</i><b>'+esc(days(x[1])||(x[0]==='Compost'?'Not on this route yet':'None scheduled'))+'</b>'+(x[1]?'<em>Next: '+esc(next(x[1],X.notrash))+'</em>':'')+'</div>';}).join('')+'</div><p>Set out after 6 PM the evening before, or 8 PM in a bin. Bins are required for trash.'+(D.dsny.length>1?' Part of this block is on a different schedule ('+esc(parts(D))+').':'')+'</p>';}
-  else h+='<p>No DSNY residential schedule on file here.</p>';
+  if(t.length){var n=hnum(D),i0=at(D,n);if(D.dsny.length>1)h+='<p class="two6">This block has '+(D.dsny.length===2?'two':D.dsny.length)+' pickup schedules. '+(n?'These are the days for number '+n+'.':'Pick your house number.')+'</p><div class="k6 t6k">'+D.dsny.map(function(d,i){return '<button type="button" data-i="'+i+'"'+(i===i0?' class="on"':'')+'>'+esc(d.l)+'</button>';}).join('')+'</div>';
+    h+='<div id="trash6">'+trash(D,i0)+'</div><p>Set out after 6 PM the evening before, or 8 PM in a bin. Bins are required for trash. Days from the Department of Sanitation, by address.</p>';}
+  else h+='<p>'+nodays(D)+'</p>';
   h+='</section><section class="s6"><h2>Alternate side parking</h2>';
   var a=signs(D);
   if(a.length)h+='<div class="g6 sg6">'+a.map(function(s){
@@ -95,11 +100,12 @@ function body(D){
   (D.ents||[]).forEach(function(e){var x=/^http/.test(e.url)?' target="_blank" rel="noopener"':'';h+='<div class="e6"><a href="'+esc(e.url)+'"'+x+'><img src="'+esc(e.logo)+'" alt=""></a><span><i>'+esc(role(e))+'</i><a class="nm" href="'+esc(e.url)+'"'+x+'>'+esc(e.name)+'</a><em>'+lines(e.lines)+'</em></span></div>';});
   h+='</div></section>';
   var ek=edKeys(D);
-  if(ek.length)h+='<section class="s6"><h2>How '+(ek.length>1?'these election districts':'this election district')+' voted, November 3, 2026</h2><div class="k6">'+ek.map(function(k,i){return '<button type="button" data-k="'+k+'"'+(i?'':' class="on"')+'>'+edName(k)+'</button>';}).join('')+'</div><div id="v6">'+votes(ek[0])+'</div><p><s style="background:'+COL.D+'"></s>Democratic <s style="background:'+COL.R+'"></s>Republican <s style="background:'+COL.Y+'"></s>Yes <s style="background:'+COL.N+'"></s>No<br>'+esc(asof())+(ek.length>1?' This block is split between '+ek.length+' election districts. Tap one to see it.':'')+'</p></section>';
+  if(ek.length)h+='<section class="s6"><h2>How '+(ek.length>1?'these election districts':'this election district')+' voted, November 3, 2026</h2><div class="k6 e6k">'+ek.map(function(k,i){return '<button type="button" data-k="'+k+'"'+(i?'':' class="on"')+'>'+edName(k)+'</button>';}).join('')+'</div><div id="v6">'+votes(ek[0])+'</div><p><s style="background:'+COL.D+'"></s>Democratic <s style="background:'+COL.R+'"></s>Republican <s style="background:'+COL.Y+'"></s>Yes <s style="background:'+COL.N+'"></s>No<br>'+esc(asof())+(ek.length>1?' This block is split between '+ek.length+' election districts. Tap one to see it.':'')+'</p></section>';
   else h+='<section class="s6"><h2>How this election district voted, November 3, 2026</h2><p>The Board of Elections has not reported results for this block&rsquo;s election district.</p></section>';
   return h+'</div>';
 }
-function wire(){Array.prototype.forEach.call(document.querySelectorAll('.k6 button'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.k6 button'),function(o){o.className=o===b?'on':'';});document.getElementById('v6').innerHTML=votes(b.getAttribute('data-k'));};});}
+function wire(D){Array.prototype.forEach.call(document.querySelectorAll('.t6k button'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.t6k button'),function(o){o.className=o===b?'on':'';});document.getElementById('trash6').innerHTML=trash(D,+b.getAttribute('data-i'));};});
+  Array.prototype.forEach.call(document.querySelectorAll('.e6k button'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.e6k button'),function(o){o.className=o===b?'on':'';});document.getElementById('v6').innerHTML=votes(b.getAttribute('data-k'));};});}
 
 /* ---------- PDF ---------- */
 function tools(K,d){
@@ -118,10 +124,12 @@ function tools(K,d){
       if(s.missing){d.rect(sx,sy,sw,sh,'#ffffff','#c9c5bc',1.2,3);T.fit(s.side,sx+4,sy+sh*.42,sw-8,sz*1.5,'sans',K.MUTED,'center');T.fit('No rule on file. Check signs.',sx+4,sy+sh*.64,sw-8,sz,'body','#444444','center');return;}
       K.sign(d,sx,sy,sw,s,sym);T.fit(s.side+': next '+(next(s.days,X.noasp)||'see signs'),sx+1,sy+sh+sz+2,sw-2,sz,'body','#333333');});
   };
-  T.trash=function(x,y,w,h,ic,cols,g){var t=dsny(K.D);if(!t.length){d.rect(x,y,w,h,'#ffffff','#d6d3d1',.8,5);d.fit(ic[3],x+6,y+5,h-10,h-10);T.fit('No DSNY residential schedule on file here',x+h+6,y+h/2+4,w-h-12,11,'sans',K.NAVY);return;}
+  T.trash=function(x,y,w,h,ic,cols,g){var t=dsny(K.D);if(!t.length){d.rect(x,y,w,h,'#ffffff','#d6d3d1',.8,5);d.fit(ic[3],x+6,y+5,h-10,h-10);T.fit(nodays(K.D),x+h+6,y+h/2+4,w-h-12,11,'sans',K.NAVY);return;}
     var tw=(w-(cols-1)*g)/cols,rows=Math.ceil(4/cols),th=(h-(rows-1)*g)/rows;
-    t.forEach(function(v,i){var tx=x+(i%cols)*(tw+g),ty=y+Math.floor(i/cols)*(th+g),s=th-10;d.rect(tx,ty,tw,th,'#ffffff','#d6d3d1',.8,5);d.fit(ic[i],tx+4,ty+5,s,s);
-      T.fit(v[0].toUpperCase(),tx+s+9,ty+th*.38,tw-s-13,Math.min(7,th*.16),'mono',K.MUTED);T.fit(days(v[1])||(v[0]==='Compost'?'Not on route yet':'None'),tx+s+9,ty+th*.72,tw-s-13,Math.min(15,th*.31),'sans',K.NAVY);});};
+    t.forEach(function(v,i){var tx=x+(i%cols)*(tw+g),ty=y+Math.floor(i/cols)*(th+g),s=th-10;if((K.D.dsny||[]).length>1)s=Math.min(s,tw*.34);d.rect(tx,ty,tw,th,'#ffffff','#d6d3d1',.8,5);d.fit(ic[i],tx+4,ty+(th-s)/2,s,s);
+      var two=(K.D.dsny||[]).length>1&&K.D.dsny.some(function(q,k){return dsny(K.D,k)[i][1]!==v[1];});if(two)s=Math.min(s,tw*.34);T.fit(v[0].toUpperCase(),tx+s+9,ty+th*(two?.2:.38),tw-s-13,Math.min(7,th*.16),'mono',K.MUTED);var ds=K.D.dsny,say=function(x){return days(x)||(v[0]==='Compost'?'Not on route yet':'None');};
+      if(ds.length>1&&ds.some(function(q,k){return dsny(K.D,k)[i][1]!==v[1];}))ds.forEach(function(q,k){var lh=th*.7/ds.length,y0=ty+th*.25+k*lh;T.fit(say(dsny(K.D,k)[i][1]),tx+s+9,y0+lh*.44,tw-s-13,lh*.48,'sans',K.NAVY);T.fit(q.l,tx+s+9,y0+lh*.8,tw-s-13,lh*.34,'body','#333333');});
+      else T.fit(say(v[1]),tx+s+9,ty+th*.72,tw-s-13,Math.min(15,th*.31),'sans',K.NAVY);});};
   T.fact=function(f,x,y,w,h){d.rect(x,y,w,h,'#ffffff',f.col||K.C0,1,5);var s=h-9;d.fit(f.im,x+4.5,y+4.5,s,s);var tx=x+s+10,tw=w-s-14;
     T.fit(f.k.toUpperCase(),tx,y+h*.26,tw,h*.135,'mono',K.MUTED);var bx=tx;if(f.r&&f.r.length<5)bx=T.bullets(f.r,tx,y+h*.49,Math.min(h*.14,(tw*.45/f.r.length-1.5)/2))+2;
     T.fit(f.v,bx,y+h*.565,tw-(bx-tx),h*.265,'sans',f.col||K.C0);if(f.r&&f.r.length>4){var ex=T.bullets(f.r,tx,y+h*.79,Math.min(h*.1,(tw*.7/f.r.length-1.5)/2));T.fit(f.s.replace(' walk',''),ex+2,y+h*.83,tx+tw-ex-2,h*.15,'body','#333333');}else if(f.s)T.fit(f.s,tx,y+h*.83,tw,h*.175,'body','#333333');};
@@ -176,7 +184,7 @@ function results(K,d,T,x,y,w,h){
 function full(K){return load(K).then(function(q){
   var r=q[0],ic=r[4],ag=r[5],D=K.D,W=612,H=792,M=24,G=8,CW=W-2*M,d=K.makeDoc(window.jspdf.jsPDF,r[1],W,H),T=tools(K,d);
   head(K,d,T,r,W,84,M,68,30,13,7.2);
-  var y=84+3+G;T.trash(M,y,CW,52,ic,4,G);y+=52+G;
+  var y=84+3+G;var TH=(D.dsny||[]).length>1?70:52;T.trash(M,y,CW,TH,ic,4,G);y+=TH+G;
   var half=(CW-G)/2;K.drawMap(d,M,y,half,106,false);T.signs(M+half+G,y,half,106,r[3],7);y+=106+G;
   var f=facts(K,ic,ag,q[1],q[2]),i=0;grid(f.length,f.length>6?4:3).forEach(function(c){var w=(CW-(c-1)*6)/c;for(var j=0;j<c;j++)T.fact(f[i++],M+j*(w+6),y,w,42);y+=48;});y+=3;
   var FH=60,fy=H-FH,has=edKeys(D).length,rh=has?120:0,ry=fy-G-rh;
@@ -197,8 +205,8 @@ function full(K){return load(K).then(function(q){
 function fridge(K){return load(K).then(function(q){
   var r=q[0],ic=r[4],ag=r[5],D=K.D,W=288,H=432,M=10,G=5,CW=W-2*M,d=K.makeDoc(window.jspdf.jsPDF,r[1],W,H),T=tools(K,d);
   head(K,d,T,r,W,56,M,44,20,8.6,4.8);
-  var y=56+3+G;T.trash(M,y,CW,78,ic,2,4);y+=78+G;
-  T.signs(M,y,CW,(D.asp||[]).length?92:46,r[3],6.5);y+=((D.asp||[]).length?92:46)+G;
+  var y=56+3+G;var TH=(D.dsny||[]).length>1?104:78;T.trash(M,y,CW,TH,ic,2,4);y+=TH+G;
+  T.signs(M,y,CW,(D.asp||[]).length?(TH>78?68:92):46,r[3],6.5);y+=((D.asp||[]).length?(TH>78?68:92):46)+G;
   var f=facts(K,ic,ag,q[1],q[2]).slice(0,4),w=(CW-4)/2;f.forEach(function(v,i){T.fact(v,M+(i%2)*(w+4),y+Math.floor(i/2)*35,w,31);});y+=Math.ceil(f.length/2)*35+1;
   var QH=44,qy=H-QH,en=D.ents||[],rows=en.length>8?grid(en.length,6):grid(en.length,4);d.mono(5.4,K.C0);d.text('WHO REPRESENTS YOU',M,y+5);y+=8;
   var eh=(qy-4-y)/rows.length,i=0;rows.forEach(function(c,n){var tw=(CW-(c-1)*4)/c,s=Math.min(tw,eh-9);for(var j=0;j<c;j++){var e=en[i],x=M+j*(tw+4),yy=y+n*eh;d.fit(r[6][i],x+(tw-s)/2,yy,s,s);T.fit(e.name.replace('Community School District','School District').replace('Brooklyn Community Board','Community Board'),x,yy+s+6.4,tw,5.6,'sans',K.NAVY,'center');i++;}});

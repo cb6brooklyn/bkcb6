@@ -213,20 +213,21 @@ function parseDays(str){
 }
 function nextFor(days){
   if (!days.length) return null;
-  var now = new Date(), today = now.getDay();
-  var best = null;
-  days.forEach(function(d){
-    var delta = (DAYS[d] - today + 7) % 7;
-    if (best === null || delta < best.delta) best = {delta: delta, day: DAYS[d]};
-  });
+  var now = new Date(), best = null;
+  // the next one that is not a DSNY holiday
+  for (var i = 0; i < 28 && !best; i++){
+    var t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    var iso = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+    if (HOLIDAYS.indexOf(iso) < 0 && days.some(function(d){ return DAYS[d] === t.getDay(); })) best = {delta: i, day: t.getDay()};
+  }
   if (!best) return null;
-  var when = best.delta === 0 ? 'Today' : (best.delta === 1 ? 'Tomorrow' : DAYNAME[best.day]);
+  var when = best.delta === 0 ? 'Today' : (best.delta === 1 ? 'Tomorrow' : DAYNAME[best.day] + (best.delta > 6 ? ', ' + new Date(now.getFullYear(), now.getMonth(), now.getDate() + best.delta).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : ''));
   return {label: when, today: best.delta === 0};
 }
 function fullDays(str){
   var d = parseDays(str);
   if (!d.length) return 'Not collected';
-  return d.map(function(x){ return DAYNAME[DAYS[x]]; }).join(' and ');
+  return d.map(function(x){ return DAYNAME[DAYS[x]]; }).join(', ').replace(/, ([^,]*)$/, ' and $1');
 }
 
 function scheduleCards(p){
@@ -322,6 +323,32 @@ function msg(t, err){
   if (t && t.indexOf('<') === 0) m.innerHTML = t; else m.textContent = t;
 }
 
+// The section map and the Department of Sanitation's own address lookup do not always agree, and the lookup is the one that
+// is right for a building. So every result is asked about again by address, and the lookup's days replace the map's.
+var ASKED = 0, HOLIDAYS = [];
+fetch('/data/dsny-holidays.json').then(function(r){ return r.json(); }).then(function(j){ HOLIDAYS = j; }).catch(function(){});
+function confirmDays(lat, lng, label, feat){
+  var me = ++ASKED, B = {'1':'Manhattan','2':'Bronx','3':'Brooklyn','4':'Queens','5':'Staten Island'};
+  var addr = /^\s*\d+[\w-]*\s+\S/.test(label) ? Promise.resolve([label, null]) :
+    fetch('https://geosearch.planninglabs.nyc/v2/reverse?size=1&point.lat=' + lat + '&point.lon=' + lng)
+      .then(function(r){ return r.json(); }).then(function(g){ var f = g.features && g.features[0]; return f && f.properties.housenumber ? [f.properties.label, f.properties.label] : null; });
+  return addr.then(function(a){
+    if (!a) return null;
+    return fetch('https://dsnypublic.nyc.gov/dsny/api/geocoder/DSNYCollection?address=' + encodeURIComponent(a[0].replace(/,?\s*USA$/, '')))
+      .then(function(r){ if (!r.ok) throw new Error('dsny'); return r.json(); }).then(function(j){
+        if (me !== ASKED || !j) return;
+        var g = j.Goat || {}, sec = g.sanitationSection || '', box = el('res');
+        if (!j.RegularCollectionSchedule || !box.querySelector('.cards')) return;
+        // the answer has to be for the borough that was searched
+        if (sec && B[sec.charAt(0)] && B[sec.charAt(0)] !== CDOF[String(feat.properties.code).charAt(0)]) return;
+        var p = {}; Object.keys(feat.properties).forEach(function(k){ p[k] = feat.properties[k]; });
+        p.refuse = j.RegularCollectionSchedule; p.rec = j.RecyclingCollectionSchedule || ''; p.org = j.OrganicsCollectionSchedule || ''; p.bulk = j.BulkPickupCollectionSchedule || '';
+        box.querySelector('.cards').outerHTML = scheduleCards(p);
+        var m = box.querySelector('.meta'); if (m) m.textContent = 'From the Department of Sanitation, for ' + (j.FormattedAddress || a[0]).replace(/, USA$/, '');
+      });
+  }).catch(function(){});
+}
+
 function resolvePoint(lat, lng, label, meta){
   return loadSections().then(function(){
     var f = sectionAt(lng, lat);
@@ -332,6 +359,7 @@ function resolvePoint(lat, lng, label, meta){
     msg('');
     found = true;
     showSection(f, label, meta);
+    confirmDays(lat, lng, label, f);
     showDistrict(f.properties.d);
     dropPin(lat, lng, label);
     highlight(f.properties.code);

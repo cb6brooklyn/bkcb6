@@ -89,6 +89,8 @@ def build(cd):
         x = {}
         ds = (b.get('dsny') or [None])[0]
         if ds: x['t'] = [ds.get('refuse_d') or ds.get('refuse') or '', ds.get('recycling_d') or ds.get('recycling') or '', ds.get('organics_d') or ds.get('organics') or '']
+        # two schedules on one block: the app's page picks by the saved address's house number
+        if b.get('pick'): x['tn'] = b['pick']; x['tg'] = [[d.get('l') or '', d['refuse_d'], d['recycling_d'], d['organics_d']] for d in b['dsny']]
         if b.get('asp'): x['a'] = [[a.get('side') or '', a.get('sched') or ''] for a in b['asp']]
         pc = (b.get('precinct') or [''])[0]
         if pc:
@@ -150,6 +152,8 @@ def web(cd, d):
     out = {'about': 'Written by scripts/build_homecard.py for assets/blocks/block-cb6.js.', 'res': d['res'],
            'eds': {s: x['e'] for s, x in d['blocks'].items() if x.get('e')},
            'park': {s: x['k'] for s, x in d['blocks'].items() if x.get('k')}, 'noasp': asp, 'notrash': trash}
+    # the same days for collection-days.html
+    json.dump(trash, open(os.path.join(ROOT, 'data/dsny-holidays.json'), 'w'))
     p = os.path.join(ROOT, 'assets/blocks/extra-%s.json' % cd); s = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
     if not os.path.exists(p) or open(p, encoding='utf-8').read() != s: open(p, 'w', encoding='utf-8').write(s)
 
