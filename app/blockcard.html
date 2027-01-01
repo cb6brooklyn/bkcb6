@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Your block</title>
+<style>
+/* Two rows of the apps' Home block card, as pages of the site: ?part=facts (the block's services and who represents it,
+   each with its agency's or member's logo) and ?part=vote (how the election district voted, as colored bars).
+   The app gives each a fixed height (lists.json "MyBlock.rows": {"id":"web","page":"app/blockcard.html?part=...&slug={SLUG}&cd={CD}","height":N}),
+   so each part fills the height it is given, never scrolls, and shrinks to fit if a block has more than the height holds.
+   Data: /data/homecard/<cd>.json.gz, written by scripts/build_homecard.py. */
+@font-face{font-family:'DMS';src:url('bkcb://font/DMSans-Regular.ttf');font-weight:400}
+@font-face{font-family:'DMS';src:url('bkcb://font/DMSans-Bold.ttf');font-weight:700}
+@font-face{font-family:'DMM';src:url('bkcb://font/DMMono-Medium.ttf');font-weight:500}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff;color:#06024e;
+  font-family:'DMS','DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+.mono{font-family:'DMM','DM Mono',ui-monospace,Menlo,monospace;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+a{color:inherit;text-decoration:none}
+b{font-weight:700}
+#root{height:100%;display:flex;flex-direction:column;justify-content:space-between;transform-origin:0 0}
+
+/* facts */
+.row{display:flex;align-items:center;gap:10px}
+.row + .row{border-top:1px solid #eeebe4;padding-top:7px;margin-top:7px}
+.lg{flex:none;width:40px;height:40px;border-radius:10px;object-fit:cover;background:#fff;border:1px solid #e6e1d8}
+.lg.fit{object-fit:contain;padding:3px}
+.bd{flex:1;min-width:0}
+.k{font-size:9.5px;color:#6b7280;margin:0 0 2px}
+.v{font-size:14.5px;line-height:1.28}
+.sub{font-size:12px;line-height:1.3;color:#4b5563}
+.bins{display:flex;gap:6px 14px;flex-wrap:wrap}
+.bin{flex:0 1 auto;min-width:0}
+.bin .bl{display:flex;align-items:center;gap:4px;font-size:9px;letter-spacing:.06em;color:#6b7280;white-space:nowrap}
+.bin .bl img{width:15px;height:15px;object-fit:contain}
+.bin .bv{font-size:14px;font-weight:700;line-height:1.25;margin-top:1px}
+.asp{font-size:13.5px;line-height:1.3}
+.bul{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:700;color:#fff;margin-right:3px;vertical-align:-4px;font-family:Helvetica,Arial,sans-serif}
+.reps{display:flex;gap:6px;align-items:flex-start;overflow-x:auto;scrollbar-width:none}
+.reps::-webkit-scrollbar{display:none}
+.rep{flex:1 1 0;min-width:52px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.rep img{width:100%;max-width:60px;aspect-ratio:1;border-radius:12px;object-fit:cover;border:1px solid #e6e1d8;background:#f3f1ec}
+.rep .rt{font-size:8px;color:#6b7280;margin-top:4px;line-height:1.15;letter-spacing:.04em;white-space:nowrap}
+.rep .rn{font-size:10.5px;font-weight:700;line-height:1.15;margin-top:1px}
+
+/* vote */
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.head .t{font-size:9.5px;line-height:1.3;color:#f47920}
+.head.many{flex-wrap:wrap;gap:4px 8px}
+.head.many .t{flex:1 0 100%}
+.eds{display:flex;gap:4px;flex:none}
+.ed{font-size:10.5px;font-weight:700;border:1.5px solid #06024e;border-radius:999px;padding:1px 8px;background:#fff;color:#06024e;font-family:inherit;white-space:nowrap}
+.ed.on{background:#06024e;color:#fff}
+.race .ln{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;line-height:1.2}
+.race .nm{font-weight:700;white-space:nowrap}
+.race .rs{white-space:nowrap;font-weight:700;font-size:11.5px}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#eceae4;margin-top:3px}
+.bar i{display:block;height:100%}
+.D{color:#1d5fd0}.R{color:#c62a32}.O{color:#6b7280}.Y{color:#23734f}.N{color:#be123c}
+.bD{background:#1d5fd0}.bR{background:#c62a32}.bO{background:#9ca3af}.bY{background:#23734f}.bN{background:#be123c}
+.props{display:flex;gap:6px}
+.prop{flex:1 1 0;min-width:0}
+.prop .pl{font-size:8.5px;color:#6b7280;white-space:nowrap}
+.prop .pv{font-size:11.5px;font-weight:700;line-height:1.1;margin-top:2px;white-space:nowrap}
+.prop .bar{height:6px;margin-top:2px}
+.note{font-size:9.5px;line-height:1.3;color:#6b7280}
+.note i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 3px 0 7px}
+.note i:first-child{margin-left:0}
+.none{font-size:13px;color:#6b7280}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function(){
+var q=new URLSearchParams(location.search),pl=window.__bkcbPlace||{};
+var part=q.get('part')||'facts',slug=q.get('slug')||pl.slug||'',cd=String(q.get('cd')||pl.cd||'306');
+if(!slug||slug.charAt(0)==='{')slug=pl.slug||'';
+if(!/^\d{3}$/.test(cd))cd=/^\d{3}$/.test(String(pl.cd||''))?String(pl.cd):'306';
+var root=document.getElementById('root'),SITE='https://bkcb6.app';
+function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var LINE={'1':'#EE352E','2':'#EE352E','3':'#EE352E','4':'#00933C','5':'#00933C','6':'#00933C','7':'#B933AD','A':'#0039A6','C':'#0039A6','E':'#0039A6',
+ 'B':'#FF6319','D':'#FF6319','F':'#FF6319','M':'#FF6319','G':'#6CBE45','J':'#996633','Z':'#996633','L':'#A7A9AC','N':'#FCCC0A','Q':'#FCCC0A','R':'#FCCC0A','W':'#FCCC0A','S':'#808183'};
+function bullet(r){var c=LINE[r]||'#06024e';return '<span class="bul" style="background:'+c+(c==='#FCCC0A'?';color:#111':'')+'">'+E(r)+'</span>'}
+function last(n){var p=String(n).replace(/,?\s+(Jr\.?|Sr\.?|II|III|IV)$/,'').split(' ');return p[p.length-1]}
+function pct(v,t){return t?Math.round(100*v/t):0}
+// "Monday, Tuesday, Wednesday, Thursday, Friday and Saturday, 7 AM to 7:30 AM" reads "Mon to Sat, 7 AM to 7:30 AM"
+function days(s){s=String(s||'');var W=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],i=s.search(/\d/),head=i<0?s:s.slice(0,i),tail=i<0?'':s.slice(i);
+  var ds=(head.match(/(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/g)||[]).map(function(m){return W.indexOf(m.slice(0,3))});
+  var run=ds.length>2&&ds.every(function(x,j){return j===0||x===ds[j-1]+1});
+  if(run&&/^[A-Za-z, ]*$/.test(head))return W[ds[0]]+' to '+W[ds[ds.length-1]]+(tail?', '+tail:'');
+  return s.replace(/(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/g,function(m){return m.slice(0,3)})}
+// a part that holds more than its height shrinks to fit; nothing is cut off
+function fit(){var st=root.style;st.transform='';st.width='';st.height='auto';
+  var H=window.innerHeight,need=root.offsetHeight;
+  if(!H||need<=H+0.5){st.height='';return}
+  var s=H/need;st.transform='scale('+s+')';st.width=(100/s)+'%';st.height=(100/s)+'%'}
+
+function facts(d,b){
+  var h=[];
+  function img(src,fitc){return '<img class="lg'+(fitc?' fit':'')+'" src="'+E(src)+'" alt="">'}
+  function row(logo,key,body){h.push('<div class="row">'+logo+'<div class="bd">'+(key?'<div class="k mono">'+key+'</div>':'')+body+'</div></div>')}
+  if(b.t){var t=b.t,c=[];
+    [['Trash','dsny-trash',t[0]],['Recycling','dsny-recycle',t[1]],['Compost','dsny-compost',t[2]]].forEach(function(x){
+      if(x[2])c.push('<div class="bin"><div class="bl mono"><img src="/assets/blocks/'+x[1]+'.png" alt="">'+x[0]+'</div><div class="bv">'+E(String(x[2]))+'</div></div>')});
+    if(c.length)row(img('/site-icons/agencies/dsny.png'),'','<div class="bins">'+c.join('')+'</div>')}
+  if(b.a&&b.a.length)row(img('/assets/blocks/asp-symbol.png',1),'Alternate side parking',
+    b.a.map(function(a){return '<div class="asp"><b>'+E(a[0])+'</b> '+E(days(a[1]))+'</div>'}).join(''));
+  if(b.p&&b.p.length)row(img('/assets/blocks/vote-nyc.png',1),'Election Day poll site',
+    '<div class="v"><b>'+E(b.p[0])+'</b>'+(b.p[1]?' · '+E(b.p[1]):'')+'</div>'+(function(x){return x.length?'<div class="sub">'+x.map(E).join(' · ')+'</div>':''})(b.p.slice(2).filter(function(t){return String(t).toLowerCase()!==String(b.p[1]||'').toLowerCase()})));
+  if(b.pc){var n=String(b.pc).replace(/\D/g,'');
+    row(img((d.pcts||{})[n]||'/site-icons/agencies/nypd.png'),'Police precinct','<div class="v"><b>'+E(b.pc)+' Precinct</b></div>')}
+  if(b.s&&b.s[0])row(img('/site-icons/mta.png'),'Nearest subway',
+    '<div class="v">'+(b.s[1]||[]).map(bullet).join('')+' <b>'+E(b.s[0])+'</b>'+(b.s[2]!=null?' · '+E(b.s[2])+' min walk':'')+'</div>');
+  if(b.k){var m=/^(.*?),\s*about\s+(\d+)\s+minutes?\s+on\s+foot$/.exec(b.k);
+    row(img('/site-icons/agencies/dpr.png'),'Nearest park','<div class="v">'+(m?'<b>'+E(m[1])+'</b> · '+m[2]+' min walk':'<b>'+E(b.k)+'</b>')+'</div>')}
+  var rp=(b.r||[]).concat(['bp']).map(function(k){return d.reps&&d.reps[k]}).filter(Boolean);
+  if(rp.length)h.push('<div class="row" style="display:block"><div class="k mono" style="margin-bottom:6px">Who represents you</div><div class="reps">'+
+    rp.map(function(r){return '<a class="rep" href="'+E(r.url)+'"><img src="'+E(r.logo)+'" alt=""><div class="rt mono">'+E(r.s)+'</div><div class="rn">'+E(r.n)+'</div></a>'}).join('')+'</div></div>');
+  root.innerHTML=h.join('')||'<div class="none">Nothing on file for this block.</div>';fit();
+}
+
+function vote(d,b){
+  var eds=(b.e||[]).filter(function(k){return d.res&&d.res.eds&&d.res.eds[k]&&d.res.eds[k].length});
+  if(!eds.length){root.innerHTML='<div class="none">No results on file for this election district.</div>';return}
+  var cur=eds[0];
+  function bar(c,t){return '<div class="bar">'+c.map(function(x){return '<i class="b'+x[1]+'" style="width:'+(t?100*x[2]/t:0)+'%"></i>'}).join('')+'</div>'}
+  function draw(){
+    var rows=d.res.eds[cur],races=rows.filter(function(r){return r[0].indexOf('Proposal')!==0}),props=rows.filter(function(r){return r[0].indexOf('Proposal')===0});
+    var h='<div class="head'+(eds.length>2?' many':'')+'"><div class="t mono">How your election district voted</div><div class="eds">'+eds.map(function(k){
+      return '<button class="ed'+(k===cur?' on':'')+'" data-k="'+k+'">ED '+(+k.slice(2))+'</button>'}).join('')+'</div></div>';
+    races.forEach(function(r){var c=r[1],t=c.reduce(function(s,x){return s+x[2]},0),top=c.slice().sort(function(a,z){return z[2]-a[2]});
+      var txt=c.length===1?'<span class="'+c[0][1]+'">'+E(last(c[0][0]))+', unopposed</span>':
+        top.slice(0,2).map(function(x){return '<span class="'+x[1]+'">'+E(last(x[0]))+' '+pct(x[2],t)+'%</span>'}).join(' <span class="O">·</span> ');
+      h+='<div class="race"><div class="ln"><span class="nm">'+E(r[0])+'</span><span class="rs">'+txt+'</span></div>'+bar(c,t)+'</div>'});
+    if(props.length)h+='<div><div class="k mono" style="margin-bottom:3px">Charter proposals</div><div class="props">'+props.map(function(r){
+      var c=r[1],t=c.reduce(function(s,x){return s+x[2]},0),w=c.slice().sort(function(a,z){return z[2]-a[2]})[0];
+      return '<div class="prop"><div class="pl mono">'+E(r[0].replace('Proposal','Prop'))+'</div>'+bar(c,t)+'<div class="pv '+w[1]+'">'+pct(w[2],t)+'% '+E(w[0].toLowerCase())+'</div></div>'}).join('')+'</div></div>';
+    var up=(d.res.updated||'').slice(0,10),mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var when=/^\d{4}-\d\d-\d\d$/.test(up)?', as of '+mo[+up.slice(5,7)-1]+' '+(+up.slice(8)):'';
+    h+='<div class="note"><i class="bD"></i>Democratic<i class="bR"></i>Republican<i class="bY"></i>Yes<i class="bN"></i>No<br>Election District '+(+cur.slice(2))+', Assembly District '+(+cur.slice(0,2))+'. November 3, 2026. '+(d.res.final?'Certified results':'Unofficial count')+', NYC Board of Elections'+when+'.</div>';
+    root.innerHTML=h;fit();
+    if(eds.length>1)Array.prototype.forEach.call(root.querySelectorAll('.ed'),function(e){e.onclick=function(){cur=e.getAttribute('data-k');draw()}});
+  }
+  draw();
+}
+
+window.__blockcard={facts:facts,vote:vote,fit:fit};
+// The district's file is gzip. Read with the browser's own decompressor, or the small one below on an older iPhone.
+function gunzip(u){
+  if(u[0]!==0x1f||u[1]!==0x8b)return Promise.resolve(new TextDecoder().decode(u));
+  if(window.DecompressionStream&&window.Blob&&Blob.prototype.stream)
+    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  var f=u[3],p=10;if(f&4)p+=2+(u[p]|u[p+1]<<8);if(f&8){while(u[p++]);}if(f&16){while(u[p++]);}if(f&2)p+=2;
+  var n=u.length,size=(u[n-4]|u[n-3]<<8|u[n-2]<<16|u[n-1]<<24)>>>0;
+  return Promise.resolve(new TextDecoder().decode(tinf(u.subarray(p,n-8),new Uint8Array(size))));
+}
+function get(base){return fetch(base+'/data/homecard/'+cd+'.json.gz').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()})
+  .then(function(b){return gunzip(new Uint8Array(b))}).then(function(t){return JSON.parse(t)})}
+// from the files the app carries, else from the site
+get('').catch(function(){return get(SITE)}).then(function(d){
+  window.__blockcard.d=d;
+  var b=d.blocks&&d.blocks[slug];
+  if(!b){root.innerHTML='';return}
+  (part==='vote'?vote:facts)(d,b);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+  window.addEventListener('resize',fit);
+}).catch(function(){root.innerHTML=''});
+// a logo the app does not carry loads from the site; one that cannot load is left out
+root.addEventListener('error',function(e){var t=e.target;if(!t||t.tagName!=='IMG')return;
+  var src=t.getAttribute('src')||'';if(src.charAt(0)==='/'&&!t.dataset.web){t.dataset.web='1';t.src=SITE+src}else t.style.visibility='hidden'},true);
+/* tiny-inflate 1.0.3, MIT License, Copyright (c) 2015-present Devon Govett */
+var tinf=function(){function t(){this.table=new Uint16Array(16),this.trans=new Uint16Array(288)}function e(e,r){this.source=e,this.sourceIndex=0,this.tag=0,this.bitcount=0,this.dest=r,this.destLen=0,this.ltree=new t,this.dtree=new t}var r=new t,n=new t,o=new Uint8Array(30),a=new Uint16Array(30),s=new Uint8Array(30),u=new Uint16Array(30),i=new Uint8Array([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),c=new t,f=new Uint8Array(320);function d(t,e,r,n){var o,a;for(o=0;o<r;++o)t[o]=0;for(o=0;o<30-r;++o)t[o+r]=o/r|0;for(a=n,o=0;o<30;++o)e[o]=a,a+=1<<t[o]}var b=new Uint16Array(16);function l(t,e,r,n){var o,a;for(o=0;o<16;++o)t.table[o]=0;for(o=0;o<n;++o)t.table[e[r+o]]++;for(t.table[0]=0,a=0,o=0;o<16;++o)b[o]=a,a+=t.table[o];for(o=0;o<n;++o)e[r+o]&&(t.trans[b[e[r+o]]++]=o)}function w(t){t.bitcount--||(t.tag=t.source[t.sourceIndex++],t.bitcount=7);var e=1&t.tag;return t.tag>>>=1,e}function h(t,e,r){if(!e)return r;for(;t.bitcount<24;)t.tag|=t.source[t.sourceIndex++]<<t.bitcount,t.bitcount+=8;var n=t.tag&65535>>>16-e;return t.tag>>>=e,t.bitcount-=e,n+r}function v(t,e){for(;t.bitcount<24;)t.tag|=t.source[t.sourceIndex++]<<t.bitcount,t.bitcount+=8;var r=0,n=0,o=0,a=t.tag;do{n=2*n+(1&a),a>>>=1,++o,r+=e.table[o],n-=e.table[o]}while(n>=0);return t.tag=a,t.bitcount-=o,e.trans[r+n]}function g(t,e,r){var n,o,a,s,u,d;for(n=h(t,5,257),o=h(t,5,1),a=h(t,4,4),s=0;s<19;++s)f[s]=0;for(s=0;s<a;++s){var b=h(t,3,0);f[i[s]]=b}for(l(c,f,0,19),u=0;u<n+o;){var w=v(t,c);switch(w){case 16:var g=f[u-1];for(d=h(t,2,3);d;--d)f[u++]=g;break;case 17:for(d=h(t,3,3);d;--d)f[u++]=0;break;case 18:for(d=h(t,7,11);d;--d)f[u++]=0;break;default:f[u++]=w}}l(e,f,0,n),l(r,f,n,o)}function x(t,e,r){for(;;){var n,i,c,f,d=v(t,e);if(256===d)return 0;if(d<256)t.dest[t.destLen++]=d;else for(n=h(t,o[d-=257],a[d]),i=v(t,r),f=c=t.destLen-h(t,s[i],u[i]);f<c+n;++f)t.dest[t.destLen++]=t.dest[f]}}function y(t){for(var e,r;t.bitcount>8;)t.sourceIndex--,t.bitcount-=8;if((e=256*(e=t.source[t.sourceIndex+1])+t.source[t.sourceIndex])!==(65535&~(256*t.source[t.sourceIndex+3]+t.source[t.sourceIndex+2])))return-3;for(t.sourceIndex+=4,r=e;r;--r)t.dest[t.destLen++]=t.source[t.sourceIndex++];return t.bitcount=0,0}return function(t,e){var r;for(r=0;r<7;++r)t.table[r]=0;for(t.table[7]=24,t.table[8]=152,t.table[9]=112,r=0;r<24;++r)t.trans[r]=256+r;for(r=0;r<144;++r)t.trans[24+r]=r;for(r=0;r<8;++r)t.trans[168+r]=280+r;for(r=0;r<112;++r)t.trans[176+r]=144+r;for(r=0;r<5;++r)e.table[r]=0;for(e.table[5]=32,r=0;r<32;++r)e.trans[r]=r}(r,n),d(o,a,4,3),d(s,u,2,1),o[28]=0,a[28]=258,function(t,o){var a,s,u=new e(t,o);do{switch(a=w(u),h(u,2,0)){case 0:s=y(u);break;case 1:s=x(u,r,n);break;case 2:g(u,u.ltree,u.dtree),s=x(u,u.ltree,u.dtree);break;default:s=-3}if(0!==s)throw new Error("Data error")}while(!a);return u.destLen<u.dest.length?"function"==typeof u.dest.slice?u.dest.slice(0,u.destLen):u.dest.subarray(0,u.destLen):u.dest}}();
+})();
+</script>
+</body>
+</html>
