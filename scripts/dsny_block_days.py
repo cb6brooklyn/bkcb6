@@ -64,14 +64,32 @@ for a in pts:
     n = int(m.group()); c = sorted((dist(a['the_geom']['coordinates'], p, r), s) for s, p, r in L[st])
     if c[0][0] > 70: continue
     s = next((z for d, z in c[:4] if d < 70 and rng(B[z]) and rng(B[z])[0] <= n <= rng(B[z])[1]), c[0][1])
+    # a corner building just past this block's numbers is on the next block, which may be in another district and not listed here
+    if rng(B[s]) and not rng(B[s])[0] <= n <= rng(B[s])[1]: continue
     side[(s, n % 2)].setdefault(n, akey(a['house_number'], a['full_street_name'], a.get('zipcode')))
 side = {k: sorted(v.items()) for k, v in side.items()}
-get([v[i][1] for v in side.values() for i in (0, len(v) // 2, len(v) - 1)])
-more = []
-for v in side.values():
-    t = [sched(v[i][1]) for i in (0, len(v) // 2, len(v) - 1)]
-    if None in t or len(set(t)) > 1: more += [a for _, a in v]
-get(more)
+def ends(a, t):
+    """Whether one of the two cross streets DSNY gives for the address is this end of the block."""
+    x = [', '.join(norm(z) for z in y.split(',')) for y in (C[a].get('x') or '').split(' / ')]
+    return any(re.search(r'(^|, )%s(,|$)' % re.escape(norm(w)), y.strip()) or ('DEAD END' in y and 'end of the street' in t) for w in t.split(' & ') for y in x)
+here = lambda s, a: 'x' in C[a] and ends(a, B[s]['from']) and ends(a, B[s]['to'])
+samp = lambda v: [v[i][1] for i in sorted({0, len(v) // 2, len(v) - 1})]
+for _ in range(12):
+    get([a for v in side.values() for a in samp(v)])
+    more = []
+    for v in side.values():
+        t = [sched(a) for a in samp(v)]
+        if None in t or len(set(t)) > 1: more += [a for _, a in v]
+    get(more)
+    # drop addresses that DSNY's cross streets put on another block, wherever it puts others of the block here
+    good = {s for (s, _), v in side.items() for _, a in v if a in C and here(s, a)}; cut = 0
+    for k, v in list(side.items()):
+        if k[0] not in good: continue
+        keep = [(n, a) for n, a in v if a not in C or here(k[0], a) or not (C[a].get('x') or '').strip(' /')]
+        cut += len(v) - len(keep)
+        if keep: side[k] = keep
+        else: del side[k]
+    if not cut: break
 # blocks with house numbers on record but no address point: asked by number, kept only when DSNY puts the number on this block
 have = {s for s, _ in side}; extra = {}
 for s, b in B.items():
@@ -80,11 +98,10 @@ for s, b in B.items():
 get([akey(n, B[s]['st'], '') for s, v in extra.items() for n in v])
 for s, v in extra.items():
     for n in v:
-        a = akey(n, B[s]['st'], ''); x = norm(C[a].get('x') or '').split(' / ')
-        ends = lambda t: any(norm(w) in re.sub(r'\s+', ' ', y) or ('DEAD END' in y and 'end of the street' in t) for w in t.split(' & ') for y in x)
+        a = akey(n, B[s]['st'], '')
         # or one corner and, at the other end, something that is not a street (the F/G viaduct, the canal)
-        odd = len(x) == 2 and re.search(r'\bLINE\b|SHORELINE|PROMENADE', ' '.join(x))
-        if sched(a) and (ends(B[s]['from']) and ends(B[s]['to']) or odd and (ends(B[s]['from']) or ends(B[s]['to']))): side.setdefault((s, n % 2), []).append((n, a))
+        odd = re.search(r'\bLINE\b|SHORELINE|PROMENADE', C[a].get('x') or '')
+        if sched(a) and (here(s, a) or odd and (ends(a, B[s]['from']) or ends(a, B[s]['to']))): side.setdefault((s, n % 2), []).append((n, a))
 
 stats = collections.Counter()
 for s, b in B.items():

@@ -27,7 +27,7 @@ function bday(t){var ds=dlist(t);ds=ORD.filter(function(x){return ds.indexOf(x)>
 // A block can have two schedules. Which one a house number has: the run of numbers on its side that holds it, or the closest.
 function at(D,n){var b=0,e=1e9;if(n&&D.pick)D.pick.forEach(function(r){var k=(r[0]===n%2?0:1e6)+(n<r[1]?r[1]-n:n>r[2]?n-r[2]:0);if(k<e){e=k;b=r[3];}});return b;}
 function hnum(D){var n=parseInt(new URLSearchParams(location.search).get('n'),10);return n>0?n:0;}
-function nodays(D){return D.nodsny==='noaddr'?'No addresses on this block, so Sanitation has no pickup days for it.':'Sanitation lists no curbside pickup days for the addresses on this block.';}
+function nodays(D){return D.nodsny==='noaddr'&&!D.hn?'No addresses on this block, so Sanitation has no pickup days for it.':'Sanitation lists no pickup days for this block. Call 311 to confirm.';}
 function trash(D,i){return '<div class="g6 four">'+dsny(D,i).map(function(x){return '<div class="d6"><img src="/assets/blocks/'+x[2]+'.png" alt=""><i>'+x[0]+'</i><b>'+esc(days(x[1])||(x[0]==='Compost'?'Not on this route yet':'None scheduled'))+'</b>'+(x[1]?'<em>Next: '+esc(next(x[1],X.notrash))+'</em>':'')+'</div>';}).join('')+'</div>';}
 function dsny(D,i){var d=(D.dsny||[])[i||0];return d?[['Trash',d.refuse_d,'dsny-trash'],['Recycling',d.recycling_d,'dsny-recycle'],['Compost',d.organics_d,'dsny-compost'],['Bulk items',Object.prototype.hasOwnProperty.call(d,'bulk')?dtext(d.bulk):'','dsny-truck']]:[];}
 function dtext(t){return ORD.filter(function(x){return String(t||'').indexOf(DN[(ORD.indexOf(x)+1)%7])>=0;}).join(', ');}
