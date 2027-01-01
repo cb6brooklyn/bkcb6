@@ -15,7 +15,7 @@ function stripCity(t){return String(t||'').replace(/,\s*(Brooklyn|New York|Bronx
 
 function makeDoc(jsPDF,fonts,W,H){
   var doc=new jsPDF({unit:'pt',format:[W,H]});var haveF=false;
-  try{if(fonts){doc.addFileToVFS('DMSans-Bold.ttf',fonts['DMSans-Bold']);doc.addFont('DMSans-Bold.ttf','DMSans','bold');if(fonts['DMSans-Regular']){doc.addFileToVFS('DMSans-Regular.ttf',fonts['DMSans-Regular']);doc.addFont('DMSans-Regular.ttf','DMSans','normal');}doc.addFileToVFS('DMMono-Medium.ttf',fonts['DMMono-Medium']);doc.addFont('DMMono-Medium.ttf','DMMono','normal');haveF=true;}}catch(e){}
+  try{if(fonts){doc.addFileToVFS('DMSans-Bold.ttf',fonts['DMSans-Bold']);doc.addFont('DMSans-Bold.ttf','DMSans','bold');if(fonts['Overpass-SemiBold']){doc.addFileToVFS('Overpass-SemiBold.ttf',fonts['Overpass-SemiBold']);doc.addFont('Overpass-SemiBold.ttf','Overpass','normal');}if(fonts['DMSans-Regular']){doc.addFileToVFS('DMSans-Regular.ttf',fonts['DMSans-Regular']);doc.addFont('DMSans-Regular.ttf','DMSans','normal');}doc.addFileToVFS('DMMono-Medium.ttf',fonts['DMMono-Medium']);doc.addFont('DMMono-Medium.ttf','DMMono','normal');haveF=true;}}catch(e){}
   var d={doc:doc,W:W,H:H};
   d.sans=function(sz,col){doc.setFont(haveF?'DMSans':'helvetica','bold');doc.setFontSize(sz);doc.setTextColor(col||NAVY);};
   d.mono=function(sz,col){doc.setFont(haveF?'DMMono':'courier','normal');doc.setFontSize(sz);doc.setTextColor(col||MUTED);};
@@ -67,7 +67,8 @@ function drawMap(d,x,y,w,h,small){
   var placed=[];
   function hit(a,b){return !(a[2]<b[0]-3||b[2]<a[0]-3||a[3]<b[1]-3||b[3]<a[1]-3);}
   function tag(t,p,fill,col,sz){
-    d.sans(sz,col);var tw=d.w(t)+9,th=sz+5;
+    var S6=D.cd===306&&window.CB6CARD?window.CB6CARD:null,sh=t===D.st?sz*2:sz*1.8;
+    d.sans(sz,col);var tw=S6?S6.signW(d,t,sh):d.w(t)+9,th=S6?sh:sz+5;
     var rads=[0,16,28,42,58,76],dirs=[[0,0],[0,-1],[0,1],[1,0],[-1,0],[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]];
     var best=null,bs=1e9,bo=[0,0];
     for(var ri=0;ri<rads.length;ri++)for(var di=0;di<dirs.length;di++){
@@ -81,6 +82,7 @@ function drawMap(d,x,y,w,h,small){
       if(bs<0.5)break;
     }
     placed.push(best);
+    if(S6){S6.signPdf(d,t,D,bo[0]-tw/2,bo[1]-th/2,sh);return;}
     d.rect(bo[0]-tw/2,bo[1]-th/2,tw,th,fill,col,1,3);d.sans(sz,col);d.text(t,bo[0],bo[1]+sz*0.35,'center');
   }
   var pa=px(lg[0]),pb=px(lg[lg.length-1]),pm=[(pa[0]+pb[0])/2,(pa[1]+pb[1])/2];

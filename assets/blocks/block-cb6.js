@@ -35,6 +35,30 @@ function isP(r){return r[0].indexOf('Proposal')===0;}
 function asof(){var u=(X.res.updated||'').slice(0,10);return (X.res.final?'Certified results':'Unofficial count')+', NYC Board of Elections'+(u?', as of '+MO[+u.slice(5,7)-1]+' '+(+u.slice(8)):'')+'.';}
 function role(e){return e.k.replace(/^This block.s /,'').replace(/^./,function(c){return c.toUpperCase();});}
 
+/* ---------- street signs ----------
+   Same signs as bkcb6.app/historicdistricts/: green, or brown with the district's name on the black strip when the block is in a
+   historic district. Both corner signs follow the block: on a boundary street the sign on the district's side is the brown one. */
+var SUF={Street:'ST',Avenue:'AVE',Place:'PL',Plaza:'PLZ',Drive:'DR',Court:'CT',Road:'RD',Terrace:'TER',Lane:'LN',Parkway:'PKWY',Boulevard:'BLVD'},GREEN='#407060',BROWN='#a7493e',STRIP='#2a2a2a';
+function nm(t){if(/end of the street|overpass|bridge|tunnel|expressway/i.test(t))return null;var m=/^(.+) (\w+)$/.exec(t);return m&&SUF[m[2]]?[m[1],SUF[m[2]]]:[t,''];}
+function cap1(t){return t.charAt(0).toUpperCase()+t.slice(1);}
+function strip(D){var h=D.hist||[];if(!h.length)return '';var s=(D.hist_side||[])[0]||'';
+  return ((h.length>1?h.map(function(x){return x.replace(' Historic District','');}).join(' and ')+' Historic Districts':h[0])+(/only/.test(s)?', '+s.replace(' only',''):'')).toUpperCase();}
+function sgn(t,D,top){var n=nm(t);if(!n)return '<span class="pl6">'+esc(cap1(t))+'</span>';var k=strip(D);
+  return '<span class="st6'+(k?' hd':'')+(top?' big':'')+'">'+(top&&k?'<small>'+esc(k)+'</small>':'')+'<span>'+esc(n[0])+(n[1]?'<sup>'+n[1]+'</sup>':'')+'</span></span>';}
+function title(D){var j=function(t){return t.split(' & ').map(function(x){return sgn(x,D);}).join(' ');};return sgn(D.st,D,true)+'<span class="bt6">between '+j(D.from)+' and '+j(D.to)+'</span>';}
+function label(t,main){return sgn(t.split(' & ')[0],window.BLOCK,false).replace('st6','st6 map'+(main?' mn':''));}
+function sgFont(d,sz){try{d.doc.setFont('Overpass','normal');}catch(e){}d.doc.setFontSize(sz);d.doc.setTextColor('#ffffff');}
+function signW(d,t,h){var n=nm(t);if(!n){d.sans(h*.5,'#0d224f');return d.w(cap1(t))+h*.6;}var z=h*.8;sgFont(d,z);var w=d.w(n[0])+z*.045*n[0].length;if(n[1]){sgFont(d,z*.5);w+=z*.16+d.w(n[1])+z*.03*n[1].length;}return w+h*.5;}
+function signPdf(d,t,D,x,y,h,topper){var n=nm(t),w=signW(d,t,h);
+  if(!n){d.rect(x,y,w,h,'#ffffff','#0d224f',.8,h*.12);d.sans(h*.5,'#0d224f');d.text(cap1(t),x+w/2,y+h*.67,'center');return w;}
+  var k=strip(D),c=k?BROWN:GREEN,r=h*.08;
+  if(topper&&k){var q=topper*.62;sgFont(d,q);while(d.w(k)>w-h*.3&&q>4.6){q-=.2;sgFont(d,q);}var sw=Math.max(w,d.w(k)+h*.3);w=sw;
+    d.rect(x,y-topper,w,topper+r*2,STRIP,null,0,r);sgFont(d,q);d.text(k,x+w/2,y-topper/2+q*.34,'center');}
+  d.rect(x,y,w,h,c,null,0,r);if(topper&&k)d.rect(x,y,w,r*1.5,c);
+  if(!topper)d.rect(x,y,w,h,null,'#ffffff',.7,r);
+  var z=h*.8,tw=signW(d,t,h),px=x+(w-tw)/2+h*.25;sgFont(d,z);d.doc.text(n[0],px,y+h*.78,{charSpace:z*.045});px+=d.w(n[0])+z*.045*n[0].length+z*.16;
+  if(n[1]){sgFont(d,z*.5);d.doc.text(n[1],px,y+h*.5,{charSpace:z*.03});}return w;}
+
 /* ---------- page ---------- */
 function bar(c){var t=tot(c);return '<div class="b6">'+c.map(function(x){return '<i style="width:'+(100*x[2]/t)+'%;background:'+COL[x[1]]+'"></i>';}).join('')+'</div>';}
 function votes(k){
@@ -115,7 +139,14 @@ function grid(n,max){var r=Math.ceil(n/max),o=[],left=n;for(var i=0;i<r;i++){var
 function head(K,d,T,r,W,HB,M,sz,a,b,c){
   d.rect(0,0,W,HB,K.C0);d.rect(0,HB,W,3,K.C1);d.img(r[2],W-M-sz,(HB-sz)/2,sz,sz);
   d.sans(c+4,'#ffffff');var wd=0;['MY','BROOKLYN','BLOCK'].forEach(function(t,i){wd=Math.max(wd,d.w(t));d.text(t,W-M-sz-7,HB/2+(i-.66)*(c+6),'right');});
-  var w=W-2*M-sz-wd-20,D=K.D;T.fit(D.st,M,HB*.42,w,a,'sans','#ffffff');T.fit('between '+D.from+' and '+D.to,M,HB*.42+b*1.35,w,b,'sans',K.C1);
+  var w=W-2*M-sz-wd-20,D=K.D;
+  // strip, sign, gap and the cross streets share the height above the board's line
+  var k=strip(D),y=HB*.085,S=(HB-y-c-10)/(k?2.06:1.76),tp=k?S*.3:0,sh=S;while(signW(d,D.st,sh)>w&&sh>8)sh-=.5;
+  signPdf(d,D.st,D,M,y+tp,sh,tp);y+=tp+S+S*.17;
+  // "between [sign] and [sign]", sized down together until it fits
+  var bits=['between'].concat(D.from.split(' & ').map(function(t){return [t];}),['and'],D.to.split(' & ').map(function(t){return [t];})),z=S*.56;
+  var run=function(draw){var x=M;bits.forEach(function(q){if(typeof q==='string'){d.sans(z*.66,K.C1);if(draw)d.text(q,x,y+z*.72);x+=d.w(q)+z*.28;}else x+=(draw?signPdf(d,q[0],D,x,y,z):signW(d,q[0],z))+z*.28;});return x-M;};
+  while(run(false)>w&&z>4)z-=.3;run(true);
   T.fit('BROOKLYN COMMUNITY BOARD 6'+(D.hn?'  ·  '+D.hn.toUpperCase():''),M,HB-7,w,c,'mono','#c9cfe0');
 }
 function load(K){return Promise.all([K.assets(),K.img('/site-icons/mta.png'),K.img('/site-icons/agencies/dpr.png')]);}
@@ -144,8 +175,8 @@ function results(K,d,T,x,y,w,h){
 }
 function full(K){return load(K).then(function(q){
   var r=q[0],ic=r[4],ag=r[5],D=K.D,W=612,H=792,M=24,G=8,CW=W-2*M,d=K.makeDoc(window.jspdf.jsPDF,r[1],W,H),T=tools(K,d);
-  head(K,d,T,r,W,76,M,62,30,14.5,7.2);
-  var y=76+3+G;T.trash(M,y,CW,52,ic,4,G);y+=52+G;
+  head(K,d,T,r,W,84,M,68,30,13,7.2);
+  var y=84+3+G;T.trash(M,y,CW,52,ic,4,G);y+=52+G;
   var half=(CW-G)/2;K.drawMap(d,M,y,half,106,false);T.signs(M+half+G,y,half,106,r[3],7);y+=106+G;
   var f=facts(K,ic,ag,q[1],q[2]),i=0;grid(f.length,f.length>6?4:3).forEach(function(c){var w=(CW-(c-1)*6)/c;for(var j=0;j<c;j++)T.fact(f[i++],M+j*(w+6),y,w,42);y+=48;});y+=3;
   var FH=60,fy=H-FH,has=edKeys(D).length,rh=has?120:0,ry=fy-G-rh;
@@ -165,8 +196,8 @@ function full(K){return load(K).then(function(q){
 });}
 function fridge(K){return load(K).then(function(q){
   var r=q[0],ic=r[4],ag=r[5],D=K.D,W=288,H=432,M=10,G=5,CW=W-2*M,d=K.makeDoc(window.jspdf.jsPDF,r[1],W,H),T=tools(K,d);
-  head(K,d,T,r,W,50,M,40,19,9,4.8);
-  var y=50+3+G;T.trash(M,y,CW,78,ic,2,4);y+=78+G;
+  head(K,d,T,r,W,56,M,44,20,8.6,4.8);
+  var y=56+3+G;T.trash(M,y,CW,78,ic,2,4);y+=78+G;
   T.signs(M,y,CW,(D.asp||[]).length?92:46,r[3],6.5);y+=((D.asp||[]).length?92:46)+G;
   var f=facts(K,ic,ag,q[1],q[2]).slice(0,4),w=(CW-4)/2;f.forEach(function(v,i){T.fact(v,M+(i%2)*(w+4),y+Math.floor(i/2)*35,w,31);});y+=Math.ceil(f.length/2)*35+1;
   var QH=44,qy=H-QH,en=D.ents||[],rows=en.length>8?grid(en.length,6):grid(en.length,4);d.mono(5.4,K.C0);d.text('WHO REPRESENTS YOU',M,y+5);y+=8;
@@ -175,5 +206,5 @@ function fridge(K){return load(K).then(function(q){
   T.fit('Scan for the live card',M+43,qy+13,CW-43,8.5,'sans',K.C0);T.fit('Next dates, contacts and how this block voted.',M+43,qy+22,CW-43,6.4,'body','#333333');T.fit('bkcb6.app/block/'+D.slug+'/',M+43,qy+30,CW-43,5.6,'mono',K.C0);T.fit('COMMUNITY BOARD 6 · (718) 643-3027 · INFO@BKCB6.ORG',M+43,qy+38,CW-43,5.2,'mono',K.MUTED);
   d.doc.save('fridge-card-'+D.slug+'.pdf');
 });}
-return {ready:ready,body:body,wire:wire,full:full,fridge:fridge};
+return {title:title,label:label,signW:signW,signPdf:signPdf,ready:ready,body:body,wire:wire,full:full,fridge:fridge};
 })();

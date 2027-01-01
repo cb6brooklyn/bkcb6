@@ -30,6 +30,7 @@ if(el){
         var placed=[];
         function put(ll,text,cls){
           var w=text.length*(cls==='blk'?7.7:7.0)+22,h=cls==='blk'?30:29;
+          if(window.CB6CARD){text=window.CB6CARD.label(text,cls==='blk');cls='sg6t';var pr=document.createElement('span');pr.style.cssText='position:absolute;visibility:hidden;white-space:nowrap';pr.innerHTML=text;document.body.appendChild(pr);w=pr.offsetWidth+4;h=pr.offsetHeight+4;pr.parentNode.removeChild(pr);}
           var c0=pt(ll),best=null,bestOff=[0,0],bestScore=1e9;
           var rads=[0,20,34,50,68,88,110,134];
           var dirs=[[0,0],[0,-1],[0,1],[1,0],[-1,0],[-0.75,-0.75],[0.75,-0.75],[-0.75,0.75],[0.75,0.75]];
