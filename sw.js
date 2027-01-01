@@ -1,5 +1,5 @@
 // CB6 & Beyond — Service Worker
-const CACHE_VERSION = 'cb6-v-1798782446';
+const CACHE_VERSION = 'cb6-v-1798807489';
 const CORE_ASSETS = [
   '/',
   '/index.html',
