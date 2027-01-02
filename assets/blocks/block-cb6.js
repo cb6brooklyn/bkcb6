@@ -154,7 +154,8 @@ function facts(K,ic,ag,mta,dpr){var D=K.D,f=[],s=(D.subway||[])[0],p=park(D),m=D
   f.push({im:ag[5],k:'Report a problem',v:'Call 311',s:'Noise, sanitation, streets, heat'});return f;}
 function grid(n,max){var r=Math.ceil(n/max),o=[],left=n;for(var i=0;i<r;i++){var c=Math.ceil(left/(r-i));o.push(c);left-=c;}return o;}
 function head(K,d,T,r,W,HB,M,sz,a,b,c,q){
-  d.rect(0,0,W,HB,K.C0);d.rect(0,HB,W,3,K.C1);d.img(r[2],W-M-sz,(HB-sz)/2,sz,sz);
+  d.rect(0,0,W,HB,K.C0);d.rect(0,HB,W,3,K.C1);
+  sz=-7;   // no borough seal (Mike, Jan 1, 2027)
   d.sans(c+4,'#ffffff');var wd=0;['MY','BROOKLYN','BLOCK'].forEach(function(t,i){wd=Math.max(wd,d.w(t));d.text(t,W-M-sz-7,HB/2+(i-.66)*(c+6),'right');});
   var w=W-2*M-sz-wd-20,D=K.D,lw=w;
   // the one-page sheet: a code that downloads the app, both stores' buttons, and the credit on the bottom line

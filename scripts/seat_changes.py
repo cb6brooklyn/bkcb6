@@ -461,3 +461,5 @@ if STAGE:                                   # only what this run wrote
         subprocess.run(['git', 'add', '--'] + paths[i:i + 400], check=False)
     if boards: subprocess.run(['git', 'add', '-u'], check=False)
 print('written')
+# the app's block card files, surname-only logo lists and map screens
+subprocess.run([sys.executable, 'scripts/seat_changes_more.py'] + (['--stage'] if STAGE else []), check=False)
