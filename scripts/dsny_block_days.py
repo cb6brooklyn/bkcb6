@@ -71,19 +71,35 @@ def ends(a, t):
     x = [', '.join(norm(z) for z in y.split(',')) for y in (C[a].get('x') or '').split(' / ')]
     return any(re.search(r'(^|, )%s(,|$)' % re.escape(norm(w)), y.strip()) or ('DEAD END' in y and 'end of the street' in t) for w in t.split(' & ') for y in x)
 here = lambda s, a: 'x' in C[a] and ends(a, B[s]['from']) and ends(a, B[s]['to'])
+# the city's street centerline says which segment holds each house number, odd and even apart: used where DSNY's cross streets name no block here
+SEGS = collections.defaultdict(list)
+for q in json.load(urllib.request.urlopen('https://data.cityofnewyork.us/resource/inkn-q76z.json?' + urllib.parse.urlencode({'$where': 'within_box(the_geom,40.696,-74.022,40.655,-73.962)', '$select': 'the_geom,full_street_name,l_low_hn,l_high_hn,r_low_hn,r_high_hn', '$limit': 50000}), timeout=180)):
+    for h in 'lr':
+        m = [re.match(r'\d+', q.get(h + k) or '') for k in ('_low_hn', '_high_hn')]
+        if all(m) and int(m[0][0]): SEGS[norm(q['full_street_name'])].append((int(m[0][0]), int(m[1][0]), q['the_geom']['coordinates'][0]))
+def segblock(n, st):
+    c = [g for lo, hi, g in SEGS.get(st, []) if lo <= n <= hi and (lo % 2 == n % 2 or hi % 2 == n % 2)]
+    if len(c) != 1: return None
+    g = c[0]; mid = [(g[0][0] + g[-1][0]) / 2, (g[0][1] + g[-1][1]) / 2]
+    d, s = min(((round(dist(mid, p, r)), s) for s, p, r in L[st]), default=(99, None)); return s if d < (35 if dist(g[0], g[-1], g[-1]) < 60 else 8) else None   # a corner gap goes to the block it touches
+FIX = set()
 side = collections.defaultdict(dict)
 for a in pts:
     st = norm(a['full_street_name']); m = re.match(r'\d+', a.get('house_number') or '')
     if st not in L or not m: continue
     n = int(m.group()); c = sorted((dist(a['the_geom']['coordinates'], p, r), s) for s, p, r in L[st])
-    if c[0][0] > 70: continue
     s = next((z for d, z in c[:4] if d < 70 and rng(B[z]) and rng(B[z])[0] <= n <= rng(B[z])[1]), c[0][1])
     # a corner building just past this block's numbers is on the next block, which may be in another district and not listed here
     # unless DSNY's cross streets have already put it on a block here
     k = akey(a['house_number'], a['full_street_name'], a.get('zipcode')); z = k in C and next((z for _, z in c[:6] if here(z, k)), None)
-    if z: s = z
+    if not z and c[0][0] > 70: continue
+    w = None if z else segblock(n, st)
+    if z or w: s = z or w
+    if w: FIX.add((s, k))
+    if z or w: pass
     elif rng(B[s]) and not rng(B[s])[0] <= n <= rng(B[s])[1]: continue
-    side[(s, n % 2)].setdefault(n, akey(a['house_number'], a['full_street_name'], a.get('zipcode')))
+    # a street with two roadways has a card for each: both carry the whole block's numbers
+    for t in {s} | ({t for _, t in c[:12] if here(t, k)} if z else set()): side[(t, n % 2)].setdefault(n, k)
 side = {k: sorted(v.items()) for k, v in side.items()}
 samp = lambda v: [v[i][1] for i in sorted({0, len(v) // 2, len(v) - 1})]
 for _ in range(12):
@@ -97,7 +113,7 @@ for _ in range(12):
     good = {s for (s, _), v in side.items() for _, a in v if a in C and here(s, a)}; cut = 0
     for k, v in list(side.items()):
         if k[0] not in good: continue
-        keep = [(n, a) for n, a in v if a not in C or here(k[0], a) or not (C[a].get('x') or '').strip(' /')]
+        keep = [(n, a) for n, a in v if a not in C or here(k[0], a) or (k[0], a) in FIX or not (C[a].get('x') or '').strip(' /')]
         cut += len(v) - len(keep)
         if keep: side[k] = keep
         else: del side[k]
