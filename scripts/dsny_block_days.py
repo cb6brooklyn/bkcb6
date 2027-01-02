@@ -6,7 +6,7 @@ incomplete trash and recycling days on 117 CB6 blocks and the wrong bulk day on 
 about directly: first, middle and last address, and every address where those disagree or one has no answer.
   addresses  NYC Address Points, Open Data uf93-f8nk
   days       https://dsnypublic.nyc.gov/dsny/api/geocoder/DSNYCollection?address=
-Writes, in app/data/civic/blocks/306.json.gz and assets/blocks/bk/306.json, per block:
+Writes, in app/data/civic/blocks/<cd>.json.gz and assets/blocks/bk/<cd>.json for 306 and the edges of 302, 307 and 308, per block:
   dsny  one entry per real schedule, the one with the most addresses first; l is the house numbers it covers
   pick  [[0 even / 1 odd, low number, high number, index into dsny], ...]
   byday the first schedule, by weekday
@@ -14,8 +14,16 @@ Usage: python3 scripts/dsny_block_days.py [cache.json]   (about 15 minutes witho
 board_map_topics.py 306."""
 import collections, concurrent.futures as cf, gzip, io, json, math, os, re, sys, time, urllib.parse, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP, WEB = ROOT + '/app/data/civic/blocks/306.json.gz', ROOT + '/assets/blocks/bk/306.json'
-app = json.loads(gzip.open(APP).read()); web = json.load(open(WEB, encoding='utf-8')); B = app['blocks']
+APP, WEB = ROOT + '/app/data/civic/blocks/%s.json.gz', ROOT + '/assets/blocks/bk/%s.json'
+# CB6's blocks, and the blocks that touch CB6 but are filed under the board next door: many have CB6 addresses on them
+NEAR = ['302', '307', '308']
+app = {c: json.loads(gzip.open(APP % c).read()) for c in ['306'] + NEAR}; web = {c: json.load(open(WEB % c, encoding='utf-8')) for c in app}
+B = dict(app['306']['blocks']); HOME = {s: '306' for s in B}
+_cells = {(round(p[0] * 2000), round(p[1] * 2500)) for b in B.values() for l in b['lines'] for p in l}
+_touch = lambda b: any((round(p[0] * 2000) + i, round(p[1] * 2500) + j) in _cells for l in b['lines'] for p in l for i in range(-3, 4) for j in range(-3, 4))
+for c in NEAR:
+    for s, b in app[c]['blocks'].items():
+        if s not in B and _touch(b): B[s] = b; HOME[s] = c
 CACHE = sys.argv[1] if len(sys.argv) > 1 else None
 C = json.load(open(CACHE)) if CACHE and os.path.exists(CACHE) else {}
 AB = {'STREET':'ST','AVENUE':'AVE','PLACE':'PL','DRIVE':'DR','PLAZA':'PLZ','COURT':'CT','ROAD':'RD','TERRACE':'TER','LANE':'LN','WEST':'W','SAINT':'ST','PARKWAY':'PKWY','BOULEVARD':'BLVD','EXTENSION':'EXT','NORTH':'N','SOUTH':'S','EAST':'E','SQUARE':'SQ'}
@@ -42,7 +50,8 @@ def get(L):
     if bad: sys.exit('no reply for %d addresses, nothing written: %s' % (len(bad), bad[:3]))
 def sched(a):
     v = C.get(a)
-    return (days(v['r']), days(v['c']), days(v['o']), days(v['b'])) if v and v.get('r') else None
+    # an answer with no days is an answer too: DSNY lists no curbside pickup there (Red Hook Houses)
+    return (days(v['r']), days(v['c']), days(v['o']), days(v['b'])) if v and v.get('r') is not None else None
 
 # every address, on its block and side
 xs = [p for b in B.values() for l in b['lines'] for p in l]
@@ -57,6 +66,11 @@ def dist(pt, a, c):
     t = max(0, min(1, ((P[0] - A[0]) * dx + (P[1] - A[1]) * dy) / l)) if l else 0; return math.hypot(P[0] - A[0] - t * dx, P[1] - A[1] - t * dy)
 def rng(b):
     m = re.findall(r'\d+', b.get('hn') or ''); return (int(m[0]), int(m[1])) if len(m) == 2 else None
+def ends(a, t):
+    """Whether one of the two cross streets DSNY gives for the address is this end of the block."""
+    x = [', '.join(norm(z) for z in y.split(',')) for y in (C[a].get('x') or '').split(' / ')]
+    return any(re.search(r'(^|, )%s(,|$)' % re.escape(norm(w)), y.strip()) or ('DEAD END' in y and 'end of the street' in t) for w in t.split(' & ') for y in x)
+here = lambda s, a: 'x' in C[a] and ends(a, B[s]['from']) and ends(a, B[s]['to'])
 side = collections.defaultdict(dict)
 for a in pts:
     st = norm(a['full_street_name']); m = re.match(r'\d+', a.get('house_number') or '')
@@ -65,14 +79,12 @@ for a in pts:
     if c[0][0] > 70: continue
     s = next((z for d, z in c[:4] if d < 70 and rng(B[z]) and rng(B[z])[0] <= n <= rng(B[z])[1]), c[0][1])
     # a corner building just past this block's numbers is on the next block, which may be in another district and not listed here
-    if rng(B[s]) and not rng(B[s])[0] <= n <= rng(B[s])[1]: continue
+    # unless DSNY's cross streets have already put it on a block here
+    k = akey(a['house_number'], a['full_street_name'], a.get('zipcode')); z = k in C and next((z for _, z in c[:6] if here(z, k)), None)
+    if z: s = z
+    elif rng(B[s]) and not rng(B[s])[0] <= n <= rng(B[s])[1]: continue
     side[(s, n % 2)].setdefault(n, akey(a['house_number'], a['full_street_name'], a.get('zipcode')))
 side = {k: sorted(v.items()) for k, v in side.items()}
-def ends(a, t):
-    """Whether one of the two cross streets DSNY gives for the address is this end of the block."""
-    x = [', '.join(norm(z) for z in y.split(',')) for y in (C[a].get('x') or '').split(' / ')]
-    return any(re.search(r'(^|, )%s(,|$)' % re.escape(norm(w)), y.strip()) or ('DEAD END' in y and 'end of the street' in t) for w in t.split(' & ') for y in x)
-here = lambda s, a: 'x' in C[a] and ends(a, B[s]['from']) and ends(a, B[s]['to'])
 samp = lambda v: [v[i][1] for i in sorted({0, len(v) // 2, len(v) - 1})]
 for _ in range(12):
     get([a for v in side.values() for a in samp(v)])
@@ -118,6 +130,7 @@ for s, b in B.items():
         v = side.get((s, p), [])
         mine = [r for r in runs if r[0] == p]
         if len(mine) == 1 and v and all(sched(a) is not None or a not in C for _, a in v): mine[0][1], mine[0][2] = v[0][0], v[-1][0]; cnt[mine[0][3]] += len(v)
+    if len(cnt) == 1 and not next(iter(cnt))[0]: runs = []; cnt.clear()
     order = [k for k, _ in cnt.most_common()]; old = {d.get('section') for d in b.get('dsny') or []}
     def lab(k):
         if len(order) == 1: return ''
@@ -138,13 +151,14 @@ for s, b in B.items():
             if w: by.append([d, w])
     stats['schedules %d' % len(order)] += 1
     why = '' if order else ('none' if any(side.get((s, p)) for p in (0, 1)) else 'noaddr')
-    for T in (app['blocks'].get(s), web['blocks'].get(s)):
+    for T in [F[c]['blocks'].get(s) for F in (app, web) for c in app]:
         if T is None: continue
         T['dsny'] = new; T['byday'] = by
         for k, v in (('pick', [[r[0], r[1], r[2], order.index(r[3])] for r in runs] if len(order) > 1 else None), ('nodsny', why)):
             if v: T[k] = v
             else: T.pop(k, None)
-buf = io.BytesIO()
-with gzip.GzipFile(fileobj=buf, mode='wb', compresslevel=9, mtime=0) as g: g.write(json.dumps(app, ensure_ascii=False, separators=(',', ':')).encode())
-open(APP, 'wb').write(buf.getvalue()); json.dump(web, open(WEB, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print(len(pts), 'address points;', len(C), 'answers;', dict(stats))
+for c in app:
+    buf = io.BytesIO()
+    with gzip.GzipFile(fileobj=buf, mode='wb', compresslevel=9, mtime=0) as g: g.write(json.dumps(app[c], ensure_ascii=False, separators=(',', ':')).encode())
+    open(APP % c, 'wb').write(buf.getvalue()); json.dump(web[c], open(WEB % c, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(len(B), 'blocks', dict(collections.Counter(HOME.values())), len(pts), 'address points;', len(C), 'answers;', dict(stats))

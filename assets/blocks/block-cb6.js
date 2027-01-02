@@ -28,7 +28,7 @@ function bday(t){var ds=dlist(t);ds=ORD.filter(function(x){return ds.indexOf(x)>
 function at(D,n){var b=0,e=1e9;if(n&&D.pick)D.pick.forEach(function(r){var k=(r[0]===n%2?0:1e6)+(n<r[1]?r[1]-n:n>r[2]?n-r[2]:0);if(k<e){e=k;b=r[3];}});return b;}
 function hnum(D){var n=parseInt(new URLSearchParams(location.search).get('n'),10);return n>0?n:0;}
 function nodays(D){return D.nodsny==='noaddr'&&!D.hn?'No addresses on this block, so Sanitation has no pickup days for it.':'Sanitation lists no pickup days for this block. Call 311 to confirm.';}
-function trash(D,i){return '<div class="g6 four">'+dsny(D,i).map(function(x){return '<div class="d6"><img src="/assets/blocks/'+x[2]+'.png" alt=""><i>'+x[0]+'</i><b>'+esc(days(x[1])||(x[0]==='Compost'?'Not on this route yet':'None scheduled'))+'</b>'+(x[1]?'<em>Next: '+esc(next(x[1],X.notrash))+'</em>':'')+'</div>';}).join('')+'</div>';}
+function trash(D,i){return '<div class="g6 four">'+dsny(D,i).map(function(x){return '<div class="d6"><img src="/assets/blocks/'+x[2]+'.png" alt=""><i>'+x[0]+'</i><b>'+esc(days(x[1])||(((D.dsny||[])[i||0]||{}).refuse_d===''?'None listed':x[0]==='Compost'?'Not on this route yet':'None scheduled'))+'</b>'+(x[1]?'<em>Next: '+esc(next(x[1],X.notrash))+'</em>':'')+'</div>';}).join('')+'</div>';}
 function dsny(D,i){var d=(D.dsny||[])[i||0];return d?[['Trash',d.refuse_d,'dsny-trash'],['Recycling',d.recycling_d,'dsny-recycle'],['Compost',d.organics_d,'dsny-compost'],['Bulk items',Object.prototype.hasOwnProperty.call(d,'bulk')?dtext(d.bulk):'','dsny-truck']]:[];}
 function dtext(t){return ORD.filter(function(x){return String(t||'').indexOf(DN[(ORD.indexOf(x)+1)%7])>=0;}).join(', ');}
 function park(D){var k=X.park[D.slug];if(!k)return null;var m=/^(.*?),\s*about\s+(\d+)\s+minutes?\s+on\s+foot$/.exec(k);return m?[m[1],m[2]+' min walk']:[k,''];}
@@ -80,7 +80,7 @@ function body(D){
   h+='<section class="s6"><h2>Trash and recycling</h2>';
   if(t.length){var n=hnum(D),i0=at(D,n);if(D.dsny.length>1)h+='<p class="two6">This block has '+(D.dsny.length===2?'two':D.dsny.length)+' pickup schedules. '+(n?'These are the days for number '+n+'.':'Pick your house number.')+'</p><div class="k6 t6k">'+D.dsny.map(function(d,i){return '<button type="button" data-i="'+i+'"'+(i===i0?' class="on"':'')+'>'+esc(d.l)+'</button>';}).join('')+'</div>';
     h+='<div id="trash6">'+trash(D,i0)+'</div><p>Set out after 6 PM the evening before, or 8 PM in a bin. Bins are required for trash. Days from the Department of Sanitation, by address.</p>';}
-  else h+='<p>'+nodays(D)+'</p>';
+  else h+='<p>'+nodays(D)+'</p>'+(hnum(D)?'<div id="trash6"></div>':'');
   h+='</section><section class="s6"><h2>Alternate side parking</h2>';
   var a=signs(D);
   if(a.length)h+='<div class="g6 sg6">'+a.map(function(s){
@@ -104,7 +104,15 @@ function body(D){
   else h+='<section class="s6"><h2>How this election district voted, November 3, 2026</h2><p>The Board of Elections has not reported results for this block&rsquo;s election district.</p></section>';
   return h+'</div>';
 }
-function wire(D){Array.prototype.forEach.call(document.querySelectorAll('.t6k button'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.t6k button'),function(o){o.className=o===b?'on':'';});document.getElementById('trash6').innerHTML=trash(D,+b.getAttribute('data-i'));};});
+// With a house number in the address, Sanitation is asked about that very address and its answer is what shows.
+function live(D){var n=hnum(D),box=document.getElementById('trash6');if(!n||!box)return;
+  fetch('https://dsnypublic.nyc.gov/dsny/api/geocoder/DSNYCollection?address='+encodeURIComponent(n+' '+D.st+', Brooklyn, NY')).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+    if(!j||!j.RegularCollectionSchedule||!/BROOKLYN/i.test(j.FormattedAddress||''))return;
+    var d=function(t){return ORD.filter(function(x){return String(t||'').indexOf(DN[(ORD.indexOf(x)+1)%7])>=0;}).join(', ');};
+    var L={dsny:[{refuse_d:d(j.RegularCollectionSchedule),recycling_d:d(j.RecyclingCollectionSchedule),organics_d:d(j.OrganicsCollectionSchedule),bulk:j.BulkPickupCollectionSchedule||''}]};
+    box.innerHTML='<p class="two6">Sanitation&rsquo;s days for '+n+' '+esc(D.st)+'</p>'+trash(L,0);
+    Array.prototype.forEach.call(document.querySelectorAll('.t6k,.s6>.two6'),function(e){e.style.display='none';});}).catch(function(){});}
+function wire(D){live(D);Array.prototype.forEach.call(document.querySelectorAll('.t6k button'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.t6k button'),function(o){o.className=o===b?'on':'';});document.getElementById('trash6').innerHTML=trash(D,+b.getAttribute('data-i'));};});
   Array.prototype.forEach.call(document.querySelectorAll('.e6k button'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.e6k button'),function(o){o.className=o===b?'on':'';});document.getElementById('v6').innerHTML=votes(b.getAttribute('data-k'));};});}
 
 /* ---------- PDF ---------- */
