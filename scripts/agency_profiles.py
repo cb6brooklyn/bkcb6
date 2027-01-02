@@ -153,3 +153,5 @@ for f in sorted(glob.glob(P('agencies/*/index.html')) + glob.glob(P('agencies/ny
     open(out, 'w', encoding='utf-8').write(t)
     made += 1
 print('agency profiles in the Directory format:', made, '| forwarding pages left alone:', skipped)
+# what each agency does goes into the page itself, under its name, and the headquarters map starts folded shut
+exec(open(P('scripts/agency_glance_inline.py'), encoding='utf-8').read(), {'__file__': P('scripts/agency_glance_inline.py'), '__name__': 'agency_glance_inline'})
