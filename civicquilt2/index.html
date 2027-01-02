@@ -202,7 +202,8 @@ const logo=k=>LI[k-1]>=0?L[LI[k-1]]:'';                            // the square
 const capd=k=>LI[k-1]>=0&&CP[k-1]==='1';                           // a shared logo carries the page's name under it
 const isTile=src=>/^\/app\/data\/civic\/icons\/dir-(?!k-)/.test(src);   // a Directory tile, with its margin to crop
 // the name under a shared logo, kept short
-const under=k=>T[k-1].replace(/^How (.+?) voted: /,'$1: ').replace(/Community (District|Board)/g,'CB').replace(/^New York City: /,'NYC: ').replace(/^Council District/,'District');
+const LEVEL={};   // the opening page of each body carries its plain name
+const under=k=>LEVEL[k]||T[k-1].replace(/^How (.+?) voted: /,'$1: ').replace(/Community (District|Board)/g,'CB').replace(/^New York City: /,'NYC: ').replace(/^Council District/,'District');
 // the caption's color: the logo's own strongest color
 const COL={};
 function colorOf(img,src){if(COL[src])return COL[src];
@@ -245,9 +246,14 @@ function groups(sec){
  return GR[sec]=out}
 // ---- what is in the quilt right now
 // the squares a quilt shows on the front
+// Who represents you, by level: each body's seal, then only its own members. The citywide and statewide offices close it.
+function levels(){const g=groups(3),out=[],find=(r,sec)=>{const s=SECS[sec];for(let i=0;i<s.pages;i++)if(r.test(T[s.start+i-1]))return s.start+i};
+ [[/^City Council/,0,3],[/^State Assembly New York City/,3,6],[/^State Senate New York City/,6,9]].forEach(x=>{const p=g.find(y=>x[0].test(y.t));out.push(p.ks[0]);FIRST.slice(x[1],x[2]).forEach(r=>{const k=p.ks.find(k=>!plain(k)&&!LEVEL[k]&&r.test(T[k-1]));if(k)out.push(k)})});
+ const c=g.find(y=>/^Congress/.test(y.t));out.push(c.ks[0]);[/Brad Lander/,/Chuck Schumer/,/Kirsten Gillibrand/].forEach(r=>{const k=c.ks.find(k=>r.test(T[k-1]));if(k)out.push(k)});
+ out.push(find(/^The Mayor$/,6),find(/^The Comptroller/,6),find(/^The Governor$/,7));return out}
 function sample(sec){
- if(people(sec)){const a=leads(sec);if(sec===4){const one=[a[0]];a.slice(1).forEach(k=>{if(!one.some(x=>LI[x-1]===LI[k-1]))one.push(k)});for(let i=1;i<SECS[4].pages&&one.length<8;i++){const k=SECS[4].start+i;if(/Council District/.test(T[k-1])&&!one.some(x=>LI[x-1]===LI[k-1]))one.push(k)}return one}
-  for(let i=1;i<SECS[3].pages&&a.length<12;i++){const k=SECS[3].start+i;if(/Schumer|Gillibrand/.test(T[k-1]))a.push(k)}for(let i=1;i<SECS[3].pages&&a.length<12;i++){const k=SECS[3].start+i;if(!plain(k)&&!a.includes(k))a.push(k)}return a}
+ if(sec===3)return levels();
+ if(people(sec)){const a=leads(sec);if(sec===4){const one=[a[0]];a.slice(1).forEach(k=>{if(!one.some(x=>LI[x-1]===LI[k-1]))one.push(k)});for(let i=1;i<SECS[4].pages&&one.length<8;i++){const k=SECS[4].start+i;if(/Council District/.test(T[k-1])&&!one.some(x=>LI[x-1]===LI[k-1]))one.push(k)}return one}}
  const s=SECS[sec],c=[];
  for(let i=0;i<s.pages;i++){const k=s.start+i,has=LI[k-1]>=0&&!plain(k);let sc=!has?8:(capd(k)?2:0)+(B6[k-1]==='1'?0:1);if(has&&FAME[sec]&&FAME[sec].test(T[k-1]))sc-=4;c.push([sc,k])}
  c.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
@@ -258,7 +264,7 @@ function sample(sec){
 // the front: every quilt's name square, a few of its squares, and a square that opens all of it
 function front(){V=[];ORDER.forEach(o=>{const sec=o[0],s=SECS[sec],ks=sample(sec),lead=ks.length>=8;
   V.push({lab:2,go:'#s'+sec,t:o[1],e:pages(count(sec)),s:2,sec});
-  ks.forEach((k,j)=>V.push({k,s:lead&&j===0?2:1}));
+  ks.forEach((k,j)=>V.push({k,s:lead&&j===0&&sec!==3?2:1}));
   V.push({lab:3,go:'#s'+sec,t:'All '+fmt(count(sec)),e:o[1],s:1,sec})});finish()}
 // one quilt, whole: its parts named by squares in the quilt, and every one of its squares
 // Quilts of people: the body itself is the one big square, and BKCB6's own members come first. A patchwork needs no number order.
@@ -267,10 +273,12 @@ const people=sec=>sec===3||sec===4;
 function leads(sec){const s=SECS[sec],out=[s.start];FIRST.slice(0,sec===4?3:10).forEach(r=>{for(let i=1;i<s.pages;i++){const k=s.start+i,t=T[k-1];if(r.test(t)&&(sec===4||PARTSEC(k)))out.push(k)}});return out}
 const PARTSEC=k=>!plain(k);
 function whole(sec){V=[];const g=groups(sec);let pl='',j=0;
- const up=people(sec)?leads(sec):[];up.forEach((k,i)=>V.push({k,s:i?1:2}));
+ const up=sec===4?leads(sec):[];up.forEach((k,i)=>V.push({k,s:i?1:2}));
  g.forEach((x,i)=>{if(x.lab&&x.lab!==pl){pl=x.lab;V.push({lab:2,t:x.lab,e:'',s:1,sec})}
   if(g.length>1)V.push({lab:1,t:x.t,e:x.e,s:1,gi:i,sec});
-  x.ks.forEach(k=>{if(up.includes(k))return;const own=!people(sec)&&LI[k-1]>=0&&!capd(k)&&!plain(k);V.push({k,s:own&&(j++%6===2)?2:1})})});finish()}
+  // within a body, its seal is the one big square and BKCB6's members come first
+  const ks=sec===3?[x.ks[0],...FIRST.map(r=>x.ks.find((k,n)=>n&&r.test(T[k-1]))).filter(Boolean)]:[],all=sec===3?ks.concat(x.ks.filter(k=>!ks.includes(k))):x.ks;
+  all.forEach(k=>{if(up.includes(k))return;const own=!people(sec)&&LI[k-1]>=0&&!capd(k)&&!plain(k);V.push({k,s:(own&&(j++%6===2))||(sec===3&&k===x.ks[0])?2:1})})});finish()}
 function found(named,rest){V=[];named.forEach(k=>V.push({k,s:named.length<=6?2:1}));rest.forEach(k=>V.push({k,s:1}));finish()}
 function finish(){PI=[];V.forEach((v,i)=>{if(v.k)PI.push(i)});layout(true)}
 // ---- sewing: every square goes in the first gap it fits, edge to edge, so nothing sits between squares
@@ -478,7 +486,7 @@ $('q').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('q').blur()});
 $('clr').onclick=()=>{unsearch();draw();$('q').focus()};
 // ---- start
 function start(d,d4){
- D=d;N=d.n;C=d.c;T=d.t;U=d.u;M=d.m;FILES=d.files;SECS=d.secs;EX=d4.e;L=d4.L;LI=d4.li;B6=d4.b6;CP=d4.cp;for(const k in SEAT){T[k-1]=SEAT[k].t;U[k-1]=SEAT[k].u;M=M.slice(0,k-1)+'0'+M.slice(+k)}TN=T.map(t=>' '+norm(t)+' ');
+ D=d;N=d.n;C=d.c;T=d.t;U=d.u;M=d.m;FILES=d.files;SECS=d.secs;EX=d4.e;L=d4.L;LI=d4.li;B6=d4.b6;CP=d4.cp;for(const k in SEAT){T[k-1]=SEAT[k].t;U[k-1]=SEAT[k].u;M=M.slice(0,k-1)+'0'+M.slice(+k)}FILES.forEach(f=>{if(f[2]===3)LEVEL[f[0]]=f[3].replace(/ New York City$/,'').replace(/ rest of the state$/,', rest of the state')});TN=T.map(t=>' '+norm(t)+' ');
  SEC=new Uint8Array(N);FILES.forEach(f=>{for(let i=0;i<f[1];i++)SEC[f[0]-1+i]=f[2]});
  U.forEach(s=>{if(s)s.split(' ').forEach(l=>UC[l]=(UC[l]||0)+1)});
  const fine=matchMedia('(hover:hover)').matches;
