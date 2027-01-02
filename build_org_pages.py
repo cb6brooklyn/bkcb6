@@ -645,3 +645,5 @@ for o in ORGS:
 # One page per official and agency: the Directory pages just built forward to the one page (scripts/one_profile.py).
 import subprocess, sys as _sys
 subprocess.run([_sys.executable, os.path.join(ROOT, "scripts/one_profile.py")], check=False)
+# What each agency does goes into its page itself, under its name, and the headquarters map starts folded shut.
+subprocess.run([_sys.executable, os.path.join(ROOT, "scripts/agency_glance_inline.py")], check=False)
