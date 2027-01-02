@@ -54,7 +54,10 @@
     box.removeChild(node);
     if (box.nodeType === 1 && box !== document.body && !box.children.length && !box.textContent.trim()) box.style.display = 'none';
   }
+  // the only app the site lists is BKCB6
+  function oneApp(){Array.prototype.forEach.call(document.querySelectorAll('a[href*="mobile-applications.page"]'),function(a){a.href='https://bkcb6.app/download/';a.textContent='BKCB6 App';});Array.prototype.forEach.call(document.querySelectorAll('a[href*="play.google.com/store/apps/developer"]'),function(a){a.href='https://play.google.com/store/apps/details?id=com.mikeracioppo.BKCB6App';});}
   function sweep() {
+    oneApp();
     var today = nyToday();
     // meeting pills: data-cb6-until holds the meeting's end time; the pill comes off once it has passed
     [].forEach.call(document.querySelectorAll('[data-cb6-until]'), function (el) {
