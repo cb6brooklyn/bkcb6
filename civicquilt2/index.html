@@ -90,9 +90,13 @@ button.lb{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .peek .pic .big.lc{text-transform:none;font-weight:800}
 .peek .cap{padding:10px 12px 12px;background:#fff;color:var(--navy)}
 .peek .cap b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-weight:800;font-size:1.04rem;line-height:1.15}
-.peek .cap span{display:block;font:500 .62rem "DM Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:#56607a;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.peek .cap p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:7px 0 0;font-size:.82rem;line-height:1.3;font-weight:500;color:#34405f}
-.peek .cap p:empty{display:none}
+.peek .cap #pks{display:block;font:500 .62rem "DM Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:#56607a;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peek .in{margin:9px -12px 0;max-height:34vh;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-top:1px solid #e3e7f0;border-bottom:1px solid #e3e7f0}
+.peek .in:empty{display:none}
+.peek .in button{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid #eef0f5;background:#fff;color:var(--navy);text-align:left;cursor:pointer;font:600 .88rem/1.2 "DM Sans",sans-serif}
+.peek .in button:last-child{border-bottom:0}.peek .in button:active{background:#eef1f8}
+@media (hover:hover){.peek .in button:hover{background:#eef1f8}}
+.peek .in span{flex:1}.peek .in i{flex:none;font:500 .72rem "DM Mono",monospace;color:#56607a}
 .peek .cap em{display:block;margin-top:10px;font-style:normal;font-weight:800;font-size:.95rem;text-align:center;padding:10px 8px;border-radius:999px;background:var(--navy);color:#fff}
 /* a patch, opened: its profile */
 .veil{position:fixed;inset:0;background:rgba(5,10,35,.74);z-index:100;opacity:0;pointer-events:none;transition:opacity .25s ease}
@@ -154,7 +158,7 @@ noscript p{padding:24px 16px}
 <main class="quilt" id="quilt"></main>
 <noscript><p>The Civic Quilt needs JavaScript to stitch its squares together.</p></noscript>
 <div class="dim" id="dim"></div>
-<div class="peek" id="peek" aria-hidden="true"><div class="pic" id="pkpic"></div><div class="cap" id="pkcap"><b id="pkt"></b><span id="pks"></span><p id="pkin"></p><em id="pkgo">Open</em></div></div>
+<div class="peek" id="peek" aria-hidden="true"><div class="pic" id="pkpic"></div><div class="cap" id="pkcap"><b id="pkt"></b><span id="pks"></span><div class="in" id="pkin"></div><em id="pkgo">Open</em></div></div>
 <div class="veil" id="veil"></div>
 <div class="view" id="view" role="dialog" aria-modal="true" aria-labelledby="vtitle">
  <div class="vh" id="vh"><div class="vt"><b id="vtitle"></b><span id="vsub"></span></div><button type="button" class="ib" id="share">Share</button><button type="button" class="ib x" id="x" aria-label="Close">&times;</button></div>
@@ -168,10 +172,9 @@ noscript p{padding:24px 16px}
 const $=id=>document.getElementById(id);
 const BASE='/civicquilt/';                     // the words and page pictures of every guide page, shared with the first quilt
 // The quilts that make up this one, in order: the people and offices first, then the places, then the districts, then how it all works.
-const ORDER=[[3,'Who represents you'],[2,'City agencies'],[17,'State agencies'],[13,'Police precincts'],[14,'Sanitation'],[10,'Parks'],[12,'Park conservancies and friends groups'],
- [11,'Schools, daycare and colleges'],[16,'Business improvement districts'],[18,'The MTA'],[19,'City Planning'],[20,'Landmarks'],[21,'The State Liquor Authority'],[15,'Commercial waste zones'],
- [1,'Business Affairs and Licenses in CB6'],[22,'The city and the five boroughs'],[23,'Health, district by district'],[24,'Housing, district by district'],[5,'How your community district voted'],
- [4,'How each Council district voted'],[6,'How City government works'],[7,'How State government works'],[8,'The City Charter'],[9,'The State Constitution'],[0,'About this guide']];
+const ORDER=[[3,'Who represents you'],[2,'City agencies'],[17,'State agencies'],[13,'Police precincts'],[14,'Sanitation'],[15,'Commercial waste zones'],[10,'Parks'],[12,'Park conservancies and friends groups'],[11,'Schools, daycare and colleges'],[18,'The MTA'],[19,'City Planning'],[16,'Business improvement districts'],[20,'Landmarks'],[21,'The State Liquor Authority'],[1,'Business Affairs and Licenses in CB6'],[22,'The city and the five boroughs'],[23,'Health, district by district'],[24,'Housing, district by district'],[4,'How each Council district voted'],[5,'How your community district voted'],[6,'How City government works'],[7,'How State government works'],[8,'The City Charter'],[9,'The State Constitution'],[0,'About this guide']];
+// Subjects that are one logo throughout are one square on the front. Lifting it shows everything inside.
+const ONE=new Set([14,15,18,19,20,21,1,22,23,24,5,6,7,8,9,0]);
 const SHORT={};ORDER.forEach(o=>SHORT[o[0]]=o[1]);
 // On the front of the quilt each quilt shows a few of its squares: BKCB6's own first, then the ones the whole city knows.
 const FAME={2:/^(New York City )?Police Department|^Fire Department|Department of Sanitation|^Department of Transportation|Parks and Recreation|^Department of Education|^Department of Buildings|Health and Mental Hygiene|Housing Authority/,
@@ -263,7 +266,7 @@ function sample(sec){
  return out}
 // the front: every quilt's name square, a few of its squares, and a square that opens all of it
 function front(){V=[];ORDER.forEach(o=>{const sec=o[0],s=SECS[sec],ks=sample(sec),lead=ks.length>=8;
-  V.push({lab:2,go:'#s'+sec,t:o[1],e:pages(count(sec)),s:2,sec});
+  V.push({lab:2,go:'#s'+sec,t:o[1],e:pages(count(sec)),s:2,sec});if(ONE.has(sec))return;
   ks.forEach((k,j)=>V.push({k,s:lead&&j===0&&sec!==3?2:1}));
   V.push({lab:3,go:'#s'+sec,t:'All '+fmt(count(sec)),e:o[1],s:1,sec})});finish()}
 // one quilt, whole: its parts named by squares in the quilt, and every one of its squares
@@ -336,14 +339,13 @@ function goTo(i){const q=$('quilt'),y=q.offsetTop+V[i].y*u-barH();window.scrollT
 // ---- a square lifts: one tap, or the pointer over it, brings it up off the quilt, bigger, with its name.
 // It stays a square of the quilt: it is opened only by tapping it again. A tap anywhere else puts it back.
 let pk=null,pin=false,pkT=0,hov=null,calm=false,cx=-99,cy=-99,touch=!matchMedia('(hover:hover)').matches;
-function inside(sec){   // what is in a quilt, in a line
- const g=groups(sec),s=SECS[sec];let names=[],n=0;
- if(g.length>1){n=g.length;names=g.slice(0,3).map(x=>x.t)}
- else{const first=T[s.start-1];for(let i=1;i<s.pages;i++){const t=T[s.start+i-1];n++;if(names.length<3&&t!==first&&!names.includes(t))names.push(t)}}
- if(!names.length)return '';const more=n-names.length;
- return 'Inside: '+names.join(', ')+(more>0?' and '+fmt(more)+' more':'')}
+function inside(sec){   // everything in a quilt, as rows that open it there: its parts, or its pages when it has no parts
+ const g=groups(sec);let rows=[],last='';
+ if(g.length>1)rows=g.map((x,i)=>['#s'+sec+'/'+i,x.t,x.ks.length]);
+ else g[0].ks.forEach(k=>{const t=T[k-1];if(t!==last)rows.push(['#p'+k,t,0]);last=t});
+ return rows.map(x=>'<button type="button" data-h="'+x[0]+'"><span>'+esc(x[1])+'</span><i>'+(x[2]?fmt(x[2]):'')+' \u203a</i></button>').join('')}
 function partOf(k){const sec=SEC[k-1],g=groups(sec);if(g.length<2)return '';const x=g.find(y=>y.ks.includes(k));return x?x.t:''}
-function setPin(on){pin=on;const p=$('peek');p.classList.toggle('pin',on);p.setAttribute('aria-hidden',on?'false':'true');$('dim').classList.toggle('on',on);$('pkgo').textContent=on&&touch?'Tap to open':'Click to open'}
+function setPin(on){pin=on;const p=$('peek');p.classList.toggle('pin',on);p.setAttribute('aria-hidden',on?'false':'true');$('dim').classList.toggle('on',on);const v=pk&&V[+pk.dataset.i];$('pkgo').textContent=v&&v.go?'Open all '+pages(count(v.sec)):on&&touch?'Tap to open':'Click to open'}
 function peek(el,pinned){
  if($('view').classList.contains('on'))return;
  if(pk===el){if(pinned&&!pin)setPin(true);return}
@@ -359,7 +361,7 @@ function peek(el,pinned){
  fill();
  $('pkt').textContent=door?SHORT[v.sec]:T[k-1];
  $('pks').textContent=door?pages(count(v.sec)):SHORT[SEC[k-1]]+(partOf(k)?' \u00b7 '+partOf(k):'');
- $('pkin').textContent=door?inside(v.sec):'';
+ $('pkin').innerHTML=door?inside(v.sec):'';$('pkin').scrollTop=0;
  go.style.background='#'+c;go.style.color=ink(c);setPin(!!pinned);
  p.style.transition='none';p.style.width=tw+'px';
  let th=p.offsetHeight;if(th>room){tw=Math.max(170,Math.round(tw*room/th));p.style.width=tw+'px';fill();th=p.offsetHeight}
@@ -373,7 +375,7 @@ function openPatch(b){const i=+b.dataset.i,v=V[i];if(!v)return;if(v.go)enter(v.g
 (()=>{const q=$('quilt'),p=$('peek');
  q.addEventListener('pointermove',ev=>{if(ev.pointerType!=='mouse')return;touch=false;const x=ev.clientX,y=ev.clientY;
   if(calm){if(Math.abs(x-cx)<5&&Math.abs(y-cy)<5)return;calm=false}cx=x;cy=y;
-  const b=ev.target.closest('.pt');if(b===hov)return;hov=b;clearTimeout(pkT);if(b&&!(V[+b.dataset.i]||{}).lab)pkT=setTimeout(()=>peek(b,false),pk?60:130);else if(!pin)unpeek()});
+  const b=ev.target.closest('.pt');if(b===hov)return;hov=b;clearTimeout(pkT);const hv=b&&V[+b.dataset.i];if(hv&&hv.lab!==3)pkT=setTimeout(()=>peek(b,hv.lab===2),hv.lab?260:pk?60:130);else if(!pin)unpeek()});
  q.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'){hov=null;clearTimeout(pkT);if(!pin)unpeek()}});
  q.addEventListener('pointerdown',ev=>{touch=ev.pointerType!=='mouse'},{passive:true});
  // the first tap lifts a square; a tap on a square that is already up opens it. "All ..." says what it does, so it opens at once.
@@ -381,7 +383,7 @@ function openPatch(b){const i=+b.dataset.i,v=V[i];if(!v)return;if(v.go)enter(v.g
   if(v.lab===3){enter(v.go);return}
   if(pk===b&&p.classList.contains('on')){openPatch(b);return}
   clearTimeout(pkT);peek(b,true)});
- p.addEventListener('click',()=>{if(pk&&pin)openPatch(pk)});
+ p.addEventListener('click',ev=>{const b=ev.target.closest('.in button');if(b){enter(b.dataset.h);return}if(ev.target.closest('.in'))return;if(pk&&pin)openPatch(pk)});
  p.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'&&pin)unpeek()});
  document.addEventListener('click',ev=>{if(pin&&!ev.target.closest('.pt,.peek'))unpeek()});
  q.addEventListener('contextmenu',ev=>{if(ev.target.closest('.pt'))ev.preventDefault()})})();
@@ -490,7 +492,7 @@ function start(d,d4){
  SEC=new Uint8Array(N);FILES.forEach(f=>{for(let i=0;i<f[1];i++)SEC[f[0]-1+i]=f[2]});
  U.forEach(s=>{if(s)s.split(' ').forEach(l=>UC[l]=(UC[l]||0)+1)});
  const fine=matchMedia('(hover:hover)').matches;
- $('lede').textContent=(fine?'Point at a square and it lifts off the quilt. Click to open it.':'Tap a square and it lifts off the quilt. Tap it again to open it.')+' Or search any word.';
+ $('lede').textContent=(fine?'Point at a square to see what is inside. Click to open it.':'Tap a square to see what is inside. Tap it again to open it.')+' Or search any word.';
  $('q').placeholder='Search all '+fmt(ALLN())+' pages';
  sizes();lastW=innerWidth;
  const P=new URLSearchParams(location.search),q0=P.get('q'),p1=+P.get('p');
