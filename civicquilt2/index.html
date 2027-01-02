@@ -222,12 +222,15 @@ function fitLogo(im,src,ar,w,h){let f=FITS[src];
    const t=isTile(src)?14:3,A1=open?null:scan(t),A2=open?scan(1):A1&&A1.in?A1:scan(isTile(src)?10:3);if(A2)f=A2}catch(e){}FITS[src]=f}
  const W=w,H=h*.68,r=im.naturalWidth/im.naturalHeight,bw=(f.x1-f.x0)*r,bh=f.y1-f.y0,k=Math.min(W*.9/bw,H*.86/bh),iw=k*r,ih=k;
  ar.style.background=f.bg;im.style.cssText='width:'+iw+'px;height:'+ih+'px;left:'+(W/2-(f.x0+f.x1)/2*iw)+'px;top:'+(H/2-(f.y0+f.y1)/2*ih)+'px;object-fit:fill;clip-path:inset('+f.y0*100+'% '+(100-f.x1*100)+'% '+(100-f.y1*100)+'% '+f.x0*100+'%)'}
+// Seats that changed hands after the guide pages were drawn: the former member's page is left out, and an old link to it opens the new member.
+const GONE={359:360},SEAT={363:{t:'Darializa Avila Chevalier',u:'/repavilachevalier'}};
+const count=sec=>SECS[sec].pages-Object.keys(GONE).filter(k=>SEC[k-1]===sec).length,ALLN=()=>N-Object.keys(GONE).length;
 const filesOf=sec=>FILES.map((f,i)=>({f,i})).filter(o=>o.f[2]===sec);
 // The parts of a quilt: a borough, a district, a house of the legislature. Files of the book with the same name are one part.
 function groups(sec){
  if(GR[sec])return GR[sec];
  const fs=filesOf(sec);let out=[];
- const add=(key,o,g)=>{let x=out.find(y=>y.key===key);if(!x){x=g;x.key=key;x.ks=[];out.push(x)}for(let i=0;i<o.f[1];i++)x.ks.push(o.f[0]+i)};
+ const add=(key,o,g)=>{let x=out.find(y=>y.key===key);if(!x){x=g;x.key=key;x.ks=[];out.push(x)}for(let i=0;i<o.f[1];i++)if(!GONE[o.f[0]+i])x.ks.push(o.f[0]+i)};
  if(sec===11){
   const boro=l=>/Staten Island/.test(l)?'Staten Island':/Bronx/.test(l)?'The Bronx':/Queens/.test(l)?'Queens':/Manhattan/.test(l)?'Manhattan':'Brooklyn';
   fs.forEach(o=>{const l=o.f[3],kind=/^Daycare/.test(l)?1:/^Colleges/.test(l)?2:0,d=/Districts? [\d and]+$/.exec(l);
@@ -254,14 +257,14 @@ function sample(sec){
  return out}
 // the front: every quilt's name square, a few of its squares, and a square that opens all of it
 function front(){V=[];ORDER.forEach(o=>{const sec=o[0],s=SECS[sec],ks=sample(sec),lead=ks.length>=8;
-  V.push({lab:2,go:'#s'+sec,t:o[1],e:pages(s.pages),s:2,sec});
+  V.push({lab:2,go:'#s'+sec,t:o[1],e:pages(count(sec)),s:2,sec});
   ks.forEach((k,j)=>V.push({k,s:lead&&j===0?2:1}));
-  V.push({lab:3,go:'#s'+sec,t:'All '+fmt(s.pages),e:o[1],s:1,sec})});finish()}
+  V.push({lab:3,go:'#s'+sec,t:'All '+fmt(count(sec)),e:o[1],s:1,sec})});finish()}
 // one quilt, whole: its parts named by squares in the quilt, and every one of its squares
 // Quilts of people: the body itself is the one big square, and BKCB6's own members come first. A patchwork needs no number order.
-const FIRST=[/Shahana Hanif|District 39\b/,/Alexa Avil|District 38\b/,/Lincoln Restler|District 33\b/,/Jo Anne Simon/,/Robert Carroll/,/Marcela Mitaynes/,/Andrew Gounardes/,/Zellnor Myrie/,/Jabari Brisport/];
+const FIRST=[/Shahana Hanif|District 39\b/,/Alexa Avil|District 38\b/,/Lincoln Restler|District 33\b/,/Jo Anne Simon/,/Robert Carroll/,/Marcela Mitaynes/,/Andrew Gounardes/,/Zellnor Myrie/,/Jabari Brisport/,/Brad Lander/];
 const people=sec=>sec===3||sec===4;
-function leads(sec){const s=SECS[sec],out=[s.start];FIRST.slice(0,sec===4?3:9).forEach(r=>{for(let i=1;i<s.pages;i++){const k=s.start+i,t=T[k-1];if(r.test(t)&&(sec===4||PARTSEC(k)))out.push(k)}});return out}
+function leads(sec){const s=SECS[sec],out=[s.start];FIRST.slice(0,sec===4?3:10).forEach(r=>{for(let i=1;i<s.pages;i++){const k=s.start+i,t=T[k-1];if(r.test(t)&&(sec===4||PARTSEC(k)))out.push(k)}});return out}
 const PARTSEC=k=>!plain(k);
 function whole(sec){V=[];const g=groups(sec);let pl='',j=0;
  const up=people(sec)?leads(sec):[];up.forEach((k,i)=>V.push({k,s:i?1:2}));
@@ -347,7 +350,7 @@ function peek(el,pinned){
   pic.style.height=ph+'px'};
  fill();
  $('pkt').textContent=door?SHORT[v.sec]:T[k-1];
- $('pks').textContent=door?pages(SECS[v.sec].pages):SHORT[SEC[k-1]]+(partOf(k)?' \u00b7 '+partOf(k):'');
+ $('pks').textContent=door?pages(count(v.sec)):SHORT[SEC[k-1]]+(partOf(k)?' \u00b7 '+partOf(k):'');
  $('pkin').textContent=door?inside(v.sec):'';
  go.style.background='#'+c;go.style.color=ink(c);setPin(!!pinned);
  p.style.transition='none';p.style.width=tw+'px';
@@ -429,7 +432,7 @@ $('share').onclick=()=>{const k=V[PI[cur]].k,url=location.origin+location.pathna
 // ---- the list of quilts
 function sheet(on){const s=$('sheet');if(on){
   $('secs').innerHTML=ORDER.map(o=>{const s=SECS[o[0]],sw=[0,.2,.4,.6,.8,.999].map(f=>'<u style="background:#'+col(s.start+Math.floor(f*s.pages))+'"></u>').join('');
-   return '<li><button type="button" data-s="'+o[0]+'"><span class="sw">'+sw+'</span><span class="nm">'+esc(o[1])+'</span><span class="ct">'+pages(s.pages)+'</span></button></li>'}).join('')}
+   return '<li><button type="button" data-s="'+o[0]+'"><span class="sw">'+sw+'</span><span class="nm">'+esc(o[1])+'</span><span class="ct">'+pages(count(o[0]))+'</span></button></li>'}).join('')}
  s.classList.toggle('on',on);if(on){unpeek();$('veil').classList.add('on');document.body.style.overflow='hidden'}else if(!$('view').classList.contains('on')){$('veil').classList.remove('on');document.body.style.overflow=''}}
 function unsearch(){if(!query&&!$('q').value)return;$('q').value='';$('clr').hidden=true;query='';const w=new URL(location.href);w.searchParams.delete('q');history.replaceState(null,'',w)}
 $('toc').onclick=()=>sheet(true);$('shx').onclick=()=>sheet(false);
@@ -439,14 +442,14 @@ function crumb(n,html){$('crumb').innerHTML=html+'<span class="n">'+esc(n)+'</sp
 function draw(){
  const sec=at.sec,j=$('jump');
  if(query){j.hidden=true;sizes();return run()}
- if(sec==null){$('cover').hidden=false;j.hidden=true;crumb(fmt(N)+' pages','<b>The whole quilt</b>');sizes();return front()}
+ if(sec==null){$('cover').hidden=false;j.hidden=true;crumb(fmt(ALLN())+' pages','<b>The whole quilt</b>');sizes();return front()}
  $('cover').hidden=true;const s=SECS[sec],g=groups(sec);
- crumb(pages(s.pages),'<button type="button" data-go="">\u2039 The whole quilt</button><b>'+esc(SHORT[sec])+'</b>');
+ crumb(pages(count(sec)),'<button type="button" data-go="">\u2039 The whole quilt</button><b>'+esc(SHORT[sec])+'</b>');
  j.hidden=g.length<2;j.innerHTML='';if(g.length>1)j.innerHTML=g.map((x,i)=>'<button type="button" data-g="'+i+'">'+esc(x.t)+'</button>').join('');j.scrollLeft=0;
  sizes();whole(sec);
  if(at.part!=null){const i=V.findIndex(v=>v.gi===at.part);if(i>=0)goTo(i)}}
 function route(){
- const pm=/^#p(\d+)$/.exec(location.hash);let p0=pm?+pm[1]:0;
+ const pm=/^#p(\d+)$/.exec(location.hash);let p0=pm?+pm[1]:0;p0=GONE[p0]||p0;
  if(p0>=1&&p0<=N){unsearch();history.replaceState(null,'',location.pathname+'#s'+SEC[p0-1])}else p0=0;
  const m=/^#s(\d+)(?:\/(\d+))?$/.exec(location.hash);at=m&&SECS[+m[1]]?{sec:+m[1],part:m[2]!=null&&groups(+m[1])[+m[2]]&&groups(+m[1]).length>1?+m[2]:null}:{sec:null,part:null};shut();unpeek();fresh=true;draw();
  if(p0){const i=V.findIndex(v=>v.k===p0);if(i>=0){goTo(i);openAt(i,null)}}}
@@ -456,7 +459,7 @@ $('crumb').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
 $('jump').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=V.findIndex(v=>v.gi===+b.dataset.g);if(i>=0){unpeek();goTo(i)}});
 // ---- search: the name on the page first, then every word on every page
 function loadWords(){if(txState)return;txState=1;
- Promise.all(D.x.map(n=>fetch(BASE+'x/'+n+'.json').then(r=>r.json()))).then(a=>{TX=[].concat(...a);txState=2;if(query)run()}).catch(()=>{txState=0})}
+ Promise.all(D.x.map(n=>fetch(BASE+'x/'+n+'.json').then(r=>r.json()))).then(a=>{TX=[].concat(...a);for(const k in SEAT)TX[k-1]=' '+norm(SEAT[k].t)+' congress us house ';txState=2;if(query)run()}).catch(()=>{txState=0})}
 const alts=w=>/^\d+$/.test(w)?[w,'0'+w,'00'+w]:[w];
 function run(){
  const toks=norm(query).split(' ').filter(Boolean).slice(0,8);
@@ -465,7 +468,7 @@ function run(){
  if(toks.length>1){ph=[''];toks.forEach(w=>{const n=[];ph.forEach(p=>alts(w).forEach(a=>n.push(p+' '+a)));ph=n});if(num(toks[toks.length-1]))ph=ph.map(p=>p+' ')}
  const all=s=>any.every(a=>a.some(x=>s.includes(x))),said=s=>ph.some(p=>s.includes(p));
  const named=[],exact=[],apart=[];
- for(let k=1;k<=N;k++){const t=TN[k-1];if(all(t))named.push(k);else if(TX){const x=TX[k-1];if(ph){if(said(x))exact.push(k);else if(all(x))apart.push(k)}else if(all(x))exact.push(k)}}
+ for(let k=1;k<=N;k++){if(GONE[k])continue;const t=TN[k-1];if(all(t))named.push(k);else if(TX){const x=TX[k-1];if(ph){if(said(x))exact.push(k);else if(all(x))apart.push(k)}else if(all(x))exact.push(k)}}
  const rest=exact.length||named.length?exact:apart,n=named.length+rest.length;$('cover').hidden=true;
  crumb((txState<2?'Reading every page \u00b7 ':'')+pages(n)+' found','<button type="button" data-go="back">\u2039 Back</button><b>Search</b>');
  found(named,rest)}
@@ -475,12 +478,12 @@ $('q').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('q').blur()});
 $('clr').onclick=()=>{unsearch();draw();$('q').focus()};
 // ---- start
 function start(d,d4){
- D=d;N=d.n;C=d.c;T=d.t;U=d.u;M=d.m;FILES=d.files;SECS=d.secs;EX=d4.e;L=d4.L;LI=d4.li;B6=d4.b6;CP=d4.cp;TN=T.map(t=>' '+norm(t)+' ');
+ D=d;N=d.n;C=d.c;T=d.t;U=d.u;M=d.m;FILES=d.files;SECS=d.secs;EX=d4.e;L=d4.L;LI=d4.li;B6=d4.b6;CP=d4.cp;for(const k in SEAT){T[k-1]=SEAT[k].t;U[k-1]=SEAT[k].u;M=M.slice(0,k-1)+'0'+M.slice(+k)}TN=T.map(t=>' '+norm(t)+' ');
  SEC=new Uint8Array(N);FILES.forEach(f=>{for(let i=0;i<f[1];i++)SEC[f[0]-1+i]=f[2]});
  U.forEach(s=>{if(s)s.split(' ').forEach(l=>UC[l]=(UC[l]||0)+1)});
  const fine=matchMedia('(hover:hover)').matches;
  $('lede').textContent=(fine?'Point at a square and it lifts off the quilt. Click to open it.':'Tap a square and it lifts off the quilt. Tap it again to open it.')+' Or search any word.';
- $('q').placeholder='Search all '+fmt(N)+' pages';
+ $('q').placeholder='Search all '+fmt(ALLN())+' pages';
  sizes();lastW=innerWidth;
  const P=new URLSearchParams(location.search),q0=P.get('q'),p1=+P.get('p');
  if(p1>=1&&p1<=N&&!q0)history.replaceState(null,'',location.pathname+'#p'+p1);
