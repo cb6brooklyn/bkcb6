@@ -276,7 +276,14 @@ function wire(id,fn,label){
 }
 if(window.CB6CARD&&D.cd===306){
   var K={D:D,C0:C0,C1:C1,BNM:BNM,NAVY:NAVY,ORANGE:ORANGE,MUTED:MUTED,CREAM:CREAM,makeDoc:makeDoc,sign:sign,drawMap:drawMap,assets:assets,img:img,libIcon:libIcon,stripCity:stripCity};
-  wire('pdfBtn',function(){return window.CB6CARD.full(K);},'One-page PDF');wire('fridgeBtn',function(){return window.CB6CARD.fridge(K);},'Fridge card');
+  // the buttons open files already made by scripts/block_pdfs.py, which draws them here
+  K.out=function(doc){return doc.output('datauristring').split('base64,')[1];};
+  var pics={},one=img,json=null;img=K.img=function(src){return pics[src]||(pics[src]=one(src).then(function(m){
+    if(!m||Math.max(m.w,m.h)<=300)return m;   // print size is enough on paper
+    return new Promise(function(res){var i=new Image();i.onload=function(){var r=300/Math.max(m.w,m.h),c=document.createElement('canvas');c.width=Math.round(m.w*r);c.height=Math.round(m.h*r);var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);res({data:c.toDataURL('image/png'),w:c.width,h:c.height});};i.src=m.data;});}));};
+  window.CB6PDF=function(slug,kind){return (json=json||fetch('/assets/blocks/bk/306.json').then(function(r){return r.json();})).then(function(j){
+    if(D.slug!==slug||!D.sheet){D=K.D=Object.assign({},j.blocks[slug],{sheet:1});D.near=(D.near||[]).map(function(i){return j.segs[i];});}
+    return window.CB6CARD[kind](K);});};
 }else{
 wire('pdfBtn',buildFull,'One-page PDF');
 wire('fridgeBtn',buildFridge,'Fridge card');

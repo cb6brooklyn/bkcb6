@@ -125,12 +125,13 @@ function tools(K,d){
   T.bar=function(c,x,y,w,h){var t=tot(c),px=x;c.forEach(function(v){var ww=w*v[2]/t;if(ww>0)d.rect(px,y,ww,h,COL[v[1]]);px+=ww;});};
   T.bullets=function(rs,x,y,r){rs.forEach(function(s){var c=SUB[s]||'#555555';d.doc.setFillColor(c);d.doc.circle(x+r,y,r,'F');d.sans(r*1.35,c==='#FCCC0A'||c==='#A7A9AC'?'#111111':'#ffffff');d.text(s,x+r,y+r*.48,'center');x+=2*r+1.5;});return x;};
   T.signs=function(x,y,w,h,sym,sz){
-    var a=signs(K.D),g=5,cap=sz+4;
+    var a=signs(K.D),g=5,cap=0;   // no "next" date: these sheets are made ahead of time
+
     if(!a.length){d.rect(x,y,w,h,'#ffffff','#95262e',1.4,5);var s=h-14;d.fit(sym,x+8,y+7,s,s);T.fit('ALTERNATE SIDE PARKING',x+s+16,y+h*.36,w-s-22,sz,'mono',K.MUTED);T.fit('No rule on file',x+s+16,y+h*.36+sz*2.3,w-s-22,sz*2,'sans','#95262e');T.fit('Check the posted signs on this block.',x+s+16,y+h*.36+sz*4,w-s-22,sz*1.1,'body','#444444');return;}
     var sw=Math.min((w-(a.length-1)*g)/a.length,(h-cap)*573/376),sh=sw*376/573;y+=Math.max(0,(h-cap-sh)/2);g=a.length>1?(w-sw*a.length)/(a.length-1):0;
     a.forEach(function(s,i){var sx=x+i*(sw+g),sy=y;
       if(s.missing){d.rect(sx,sy,sw,sh,'#ffffff','#c9c5bc',1.2,3);T.fit(s.side,sx+4,sy+sh*.42,sw-8,sz*1.5,'sans',K.MUTED,'center');T.fit('No rule on file. Check signs.',sx+4,sy+sh*.64,sw-8,sz,'body','#444444','center');return;}
-      K.sign(d,sx,sy,sw,s,sym);T.fit(s.side+': next '+(next(s.days,X.noasp)||'see signs'),sx+1,sy+sh+sz+2,sw-2,sz,'body','#333333');});
+      K.sign(d,sx,sy,sw,s,sym);});
   };
   T.trash=function(x,y,w,h,ic,cols,g){var t=dsny(K.D);if(!t.length){d.rect(x,y,w,h,'#ffffff','#d6d3d1',.8,5);d.fit(ic[3],x+6,y+5,h-10,h-10);T.fit(nodays(K.D),x+h+6,y+h/2+4,w-h-12,11,'sans',K.NAVY);return;}
     var tw=(w-(cols-1)*g)/cols,rows=Math.ceil(4/cols),th=(h-(rows-1)*g)/rows;
@@ -208,7 +209,7 @@ function full(K){return load(K).then(function(q){
   var tx=M+58,tw=CW-58;T.fit('Scan for the live version of this card',tx,fy+16,tw*.5,10.5,'sans',K.C0);T.fit('bkcb6.app/block/'+D.slug+'/',tx,fy+26,tw,7.4,'mono',K.C0);
   T.fit((has?asof()+' ':'')+'Parking, collection, zoning and boundaries from NYC DOT, DSNY, City Planning and USPS records. Check 311 for suspensions.',tx,fy+36.5,tw,6.6,'body','#444444');
   T.fit('BROOKLYN COMMUNITY BOARD 6  ·  250 BALTIC STREET  ·  (718) 643-3027  ·  INFO@BKCB6.ORG  ·  '+new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}).toUpperCase(),tx,fy+49,tw,6.6,'mono',K.MUTED);
-  d.doc.save('block-card-'+D.slug+'.pdf');
+  return K.out(d.doc);
 });}
 function fridge(K){return load(K).then(function(q){
   var r=q[0],ic=r[4],ag=r[5],D=K.D,W=288,H=432,M=10,G=5,CW=W-2*M,d=K.makeDoc(window.jspdf.jsPDF,r[1],W,H),T=tools(K,d);
@@ -220,7 +221,7 @@ function fridge(K){return load(K).then(function(q){
   var eh=(qy-4-y)/rows.length,i=0;rows.forEach(function(c,n){var tw=(CW-(c-1)*4)/c,s=Math.min(tw,eh-9);for(var j=0;j<c;j++){var e=en[i],x=M+j*(tw+4),yy=y+n*eh;d.fit(r[6][i],x+(tw-s)/2,yy,s,s);T.fit(e.name.replace('Community School District','School District').replace('Brooklyn Community Board','Community Board'),x,yy+s+6.4,tw,5.6,'sans',K.NAVY,'center');i++;}});
   d.rect(0,qy,W,QH,K.CREAM);d.rect(0,qy,W,1.5,K.C1);d.img(r[7],M,qy+4,37,37);
   T.fit('Scan for the live card',M+43,qy+13,CW-43,8.5,'sans',K.C0);T.fit('Next dates, contacts and how this block voted.',M+43,qy+22,CW-43,6.4,'body','#333333');T.fit('bkcb6.app/block/'+D.slug+'/',M+43,qy+30,CW-43,5.6,'mono',K.C0);T.fit('COMMUNITY BOARD 6 · (718) 643-3027 · INFO@BKCB6.ORG',M+43,qy+38,CW-43,5.2,'mono',K.MUTED);
-  d.doc.save('fridge-card-'+D.slug+'.pdf');
+  return K.out(d.doc);
 });}
 return {title:title,label:label,signW:signW,signPdf:signPdf,ready:ready,body:body,wire:wire,full:full,fridge:fridge};
 })();

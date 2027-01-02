@@ -139,6 +139,8 @@ for st, fr, to, pid in NEW:
          'precinct': [next(p for o in OLD.values() for p in o['precinct'] if re.match(c + r'\D', p)) for c in pct], 'sector': sect, 'school': C('schooldist'), 'cb6': {}, 'built': '2027-01-01', 'mail': dict(mail, m=round(mm)), 'lib': lb, 'subway': sorted(sub, key=lambda t: t['m'])[:len(near[0]['subway'])], 'added': 1}
     new[slug] = b
     print(slug, b['hn'], '| lots', len(lots), '| asp', [(x['side'][:5], x['sched']) for x in b['asp']], '| pct', b['precinct'], sect, 'sch', b['school'], 'cc', C('council'), dict(con), eds, b['zones'], hist, hs, '| box', b['box']['where'], '| lib', lb['name'], [y['lib']['name'] for y in near], '| sub', [(t['name'], t['min']) for t in b['subway'][:2]], 'adjacent', len(touch), {s for y in touch for s in y['sector']})
+def like(D, e):   # the site's file and the app's word an official's entry differently: take the one this file already uses
+    return next((o for b in D['blocks'].values() if not b.get('added') for o in b['ents'] if o['k'] == e['k'] and o['lines'][:2] == e['lines'][:2]), e)
 for D in (A, W):
     for s in [s for s, b in D['blocks'].items() if b.get('added')]: del D['blocks'][s]
     have = {(s[0], tuple(map(tuple, s[1]))) for s in D['segs']}
@@ -146,7 +148,7 @@ for D in (A, W):
         k = (b['st'], tuple(map(tuple, b['lines'][0])))
         if k not in have: D['segs'].append([b['st'], b['lines'][0]])
     for s, b in new.items():
-        b = dict(b); c = (b['mid'][1], b['mid'][0]); b['near'] = [i for i, g in enumerate(D['segs']) if min((M(c, p) for p in g[1]), default=1e9) < 240]; D['blocks'][s] = b
+        b = dict(b); c = (b['mid'][1], b['mid'][0]); b['ents'] = [like(D, e) for e in b['ents']]; b['near'] = [i for i, g in enumerate(D['segs']) if min((M(c, p) for p in g[1]), default=1e9) < 240]; D['blocks'][s] = b
     N = {(b['st'], tuple(map(tuple, b['lines'][0]))) for b in new.values()}; idx = [i for i, g in enumerate(D['segs']) if (g[0], tuple(map(tuple, g[1]))) in N]
     for b in D['blocks'].values():
         if b.get('mid'): b['near'] += [i for i in idx if i not in b['near'] and min(M((b['mid'][1], b['mid'][0]), p) for p in D['segs'][i][1]) < 240]
